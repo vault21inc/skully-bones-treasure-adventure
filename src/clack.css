@@ -1,0 +1,456 @@
+/* Five fixed poses per row. Step only the horizontal axis to avoid
+   interpolating between props. Base positions double as reduced-motion art. */
+/* The atlases share a layout. Each actor has independent cues and holds. */
+#crew > div,
+.bill > div,
+.windfall > div {
+  background-size: 500% 600%;
+  background-repeat: no-repeat;
+  transform-origin: 50% 95%;
+}
+#crew .clack,
+.invoice,
+.tax {
+  background-image: url("/clack-accountant.webp");
+}
+#crew .skully,
+.captain-bill,
+.bow {
+  background-image: url("/skully-reactions.webp");
+}
+#crew > .clack[data-pose="idle"] {
+  animation: study 9s step-end infinite;
+}
+@keyframes study {
+  0%,
+  94% {
+    background-position-x: 0;
+  }
+  44% {
+    background-position-x: 25%;
+  }
+  53% {
+    background-position-x: 50%;
+    rotate: -2deg;
+  }
+  60% {
+    background-position-x: 75%;
+  }
+  73% {
+    background-position-x: 100%;
+  }
+}
+#crew > [data-pose="found"] {
+  background-position: 100% 20%;
+}
+#crew > .clack[data-pose="found"] {
+  animation: discovery var(--dig-reaction) step-end both;
+}
+@keyframes discovery {
+  0% {
+    background-position-x: 0;
+    rotate: -2deg;
+  }
+  18% {
+    background-position-x: 25%;
+  }
+  28% {
+    background-position-x: 50%;
+    scale: 1 0.95;
+  }
+  33% {
+    background-position-x: 50%;
+    scale: 1;
+  }
+  42% {
+    background-position-x: 75%;
+  }
+  57% {
+    background-position-x: 100%;
+  }
+}
+#crew > [data-pose="miss"] {
+  background-position: 100% 40%;
+}
+#crew > .clack[data-pose="miss"] {
+  animation: mistake var(--dig-reaction) step-end both;
+}
+@keyframes mistake {
+  0% {
+    background-position-x: 0;
+  }
+  17% {
+    background-position-x: 25%;
+  }
+  31% {
+    background-position-x: 50%;
+    rotate: -2deg;
+  }
+  40% {
+    background-position-x: 50%;
+    rotate: 1deg;
+  }
+  49% {
+    background-position-x: 75%;
+  }
+  62% {
+    background-position-x: 100%;
+  }
+}
+#crew > [data-pose="worried"] {
+  background-position: 100% 60%;
+}
+#crew > .clack[data-pose="worried"] {
+  animation: last-heart 7s step-end infinite;
+}
+@keyframes last-heart {
+  0% {
+    background-position-x: 0;
+  }
+  14% {
+    background-position-x: 25%;
+  }
+  24%,
+  34% {
+    background-position-x: 50%;
+    rotate: -2deg;
+  }
+  29%,
+  39% {
+    background-position-x: 50%;
+    rotate: 2deg;
+  }
+  44% {
+    background-position-x: 75%;
+  }
+  58% {
+    background-position-x: 100%;
+  }
+}
+#crew > [data-pose="victory"] {
+  background-position: 100% 20%;
+}
+#crew > [data-pose="defeat"] {
+  background-position: 100% 80%;
+}
+.bill,
+.windfall {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bill {
+  width: min(100%, 52dvh);
+  margin: auto;
+}
+.bill > div,
+.windfall > div {
+  width: 50%;
+  aspect-ratio: 1;
+}
+.bill > div {
+  background-position: 100% 80%;
+}
+.unfold .invoice {
+  animation: invoice 3.6s step-end both;
+}
+@keyframes invoice {
+  0% {
+    background-position-x: 0;
+  }
+  18% {
+    background-position-x: 25%;
+  }
+  34% {
+    background-position-x: 50%;
+  }
+  50% {
+    background-position-x: 75%;
+  }
+  69% {
+    background-position-x: 100%;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  dialog:has(.invoice) {
+    width: min(96vw, 600px);
+    padding: 10px;
+  }
+  .bill {
+    float: left;
+    width: 42%;
+  }
+  #panel:has(.invoice) button {
+    width: 54%;
+    font-size: 18px;
+    padding: 6px;
+    margin-top: 6px;
+  }
+}
+.reveal:has(.windfall) {
+  --tax-duration: 4.2s;
+  --opening-delay: calc(var(--tax-duration) - 0.3s);
+}
+.windfall {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: url("/lagoon.webp") center/cover;
+  animation: tax-fade var(--tax-duration) both;
+}
+.windfall > div {
+  background-position: 100% 100%;
+}
+.tax {
+  animation: tax var(--tax-duration) step-end both;
+}
+@keyframes tax {
+  0% {
+    background-position-x: 0;
+  }
+  14% {
+    background-position-x: 25%;
+  }
+  29% {
+    background-position-x: 50%;
+  }
+  51% {
+    background-position-x: 75%;
+  }
+  66% {
+    background-position-x: 100%;
+  }
+}
+@keyframes tax-fade {
+  0%,
+  93% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Skully reads ahead, then pauses to consider the upside-down map. */
+#crew > .skully[data-pose="idle"] {
+  animation: map-reading 10.7s step-end infinite;
+}
+@keyframes map-reading {
+  0%,
+  91% {
+    background-position-x: 0;
+  }
+  16% {
+    background-position-x: 25%;
+  }
+  29% {
+    background-position-x: 50%;
+  }
+  48% {
+    background-position-x: 75%;
+  }
+  66% {
+    background-position-x: 100%;
+  }
+}
+#crew > .skully[data-pose="found"] {
+  animation: coin-toss var(--dig-reaction) step-end both;
+}
+@keyframes coin-toss {
+  0% {
+    background-position-x: 0;
+  }
+  13% {
+    background-position-x: 25%;
+  }
+  25% {
+    background-position-x: 50%;
+  }
+  43% {
+    background-position-x: 75%;
+  }
+  61% {
+    background-position-x: 100%;
+  }
+}
+#crew > .skully[data-pose="miss"] {
+  animation: jaw-drop var(--dig-reaction) step-end both;
+}
+@keyframes jaw-drop {
+  0% {
+    background-position-x: 0;
+  }
+  12% {
+    background-position-x: 25%;
+  }
+  24% {
+    background-position-x: 50%;
+  }
+  47% {
+    background-position-x: 75%;
+  }
+  60% {
+    background-position-x: 100%;
+  }
+}
+#crew > .skully[data-pose="worried"] {
+  animation: guard-heart 8.6s step-end infinite;
+}
+@keyframes guard-heart {
+  0% {
+    background-position-x: 0;
+  }
+  21% {
+    background-position-x: 25%;
+  }
+  37% {
+    background-position-x: 50%;
+  }
+  56% {
+    background-position-x: 75%;
+  }
+  74% {
+    background-position-x: 100%;
+  }
+}
+/* Clack presents the bill before Skully reads it. */
+.unfold .captain-bill {
+  animation: read-bill 3.9s 0.35s step-end both;
+}
+@keyframes read-bill {
+  0% {
+    background-position-x: 0;
+  }
+  19% {
+    background-position-x: 25%;
+  }
+  36% {
+    background-position-x: 50%;
+  }
+  59% {
+    background-position-x: 75%;
+  }
+  75% {
+    background-position-x: 100%;
+  }
+}
+.bow {
+  animation: polish 3.8s step-end both;
+}
+@keyframes polish {
+  0% {
+    background-position-x: 0;
+  }
+  24% {
+    background-position-x: 25%;
+  }
+  43% {
+    background-position-x: 50%;
+  }
+  61% {
+    background-position-x: 75%;
+  }
+  82% {
+    background-position-x: 100%;
+  }
+}
+
+/* The receipt sits over the chest area, outside all playable squares. */
+#benefits,
+.benefitStamp {
+  color: #066344;
+  background: #ffffef;
+  border: 0.18em double currentColor;
+  font-weight: 700;
+  line-height: 1.02;
+  text-align: center;
+  border-radius: 0.38em;
+  padding: 0.26em 0.48em;
+  rotate: -6deg;
+}
+#benefits {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  left: calc(75% + 25vw);
+  translate: -50% 0;
+  top: 80cqw;
+  font-size: clamp(12px, min(1.45vw, 3.1dvh), 30px);
+  box-shadow:
+    0 0 0 0.15em #fffcec,
+    0 0.28em 0.4em #032b4066;
+  animation: benefit-slam 0.4s backwards;
+  white-space: nowrap;
+}
+#benefits span {
+  display: block;
+}
+#benefits span:last-child {
+  font-size: 1.31em;
+  letter-spacing: 0.03em;
+}
+.benefitStamp {
+  display: inline-block;
+  font-size: 0.76em;
+  rotate: -2deg;
+  padding: 0.15em 0.25em;
+}
+@media (max-aspect-ratio: 11/10) {
+  #benefits {
+    top: auto;
+    bottom: calc(100% + 1.5dvh);
+    left: 52%;
+    font-size: clamp(11px, min(3.1vw, 1.65dvh), 21px);
+  }
+}
+@keyframes benefit-slam {
+  from {
+    opacity: 0;
+    scale: 1.3;
+  }
+  45% {
+    opacity: 1;
+    scale: 0.86;
+  }
+  69% {
+    scale: 1.06;
+  }
+}
+.flyingHeart {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+  color: #ff2347;
+  filter: drop-shadow(0 0 4px #fff7a6);
+  translate: -50% -50%;
+  animation: heart-flight 0.88s both;
+}
+.flyingHeart svg {
+  display: block;
+}
+@keyframes heart-flight {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-12px) scale(1.15);
+  }
+  48% {
+    transform: translate(
+        calc(var(--dx) * 0.42 + var(--bend)),
+        calc(var(--dy) * 0.52)
+      )
+      scale(1.2) rotate(-15deg);
+  }
+  88% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(1.08);
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(0.6);
+    opacity: 0;
+  }
+}

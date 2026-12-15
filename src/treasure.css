@@ -1,0 +1,219 @@
+#chest {
+  position: absolute;
+  pointer-events: none;
+  width: min(19vw, 43cqw);
+  left: calc(75% + 25vw);
+  translate: -50% 0;
+  top: 76cqw;
+  filter: drop-shadow(0 4px 2px #70240077);
+}
+@media (aspect-ratio > 11/10) {
+  .clack {
+    bottom: 24%;
+    width: min(var(--side) * 0.95, 68cqw);
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  #chest {
+    width: min(30vw, 20dvh);
+    bottom: calc(100% + 0.5dvh);
+    top: auto;
+    left: 50%;
+  }
+}
+.coffer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.5;
+  container-type: inline-size;
+}
+.lid,
+.base {
+  position: absolute;
+  inset: 0;
+  background: url(/locks.webp) center/contain no-repeat;
+}
+.lid {
+  clip-path: inset(0 0 57% 0);
+  transform-origin: 50% 42%;
+}
+.base {
+  clip-path: inset(42% 0 0 0);
+}
+.base i {
+  position: absolute;
+  top: 50%;
+  width: 6.65%;
+  height: 11.5%;
+  translate: -50% 0;
+  border-radius: 20%;
+  background: linear-gradient(#007e82, #003243);
+  box-shadow: 0 0 0 0.55cqw #ffed5e;
+  transform-origin: 50% 0;
+}
+.base i:before {
+  content: "";
+  position: absolute;
+  left: 19%;
+  top: 22%;
+  width: 62%;
+  height: 53%;
+  background: white;
+  clip-path: polygon(0 49%, 20% 30%, 40% 55%, 81% 0, 100% 20%, 42% 100%);
+}
+.flip {
+  animation: unlock 0.4s ease-out;
+}
+@keyframes unlock {
+  from {
+    transform: perspective(70px) rotateX(-100deg);
+  }
+  70% {
+    transform: rotateX(20deg);
+    filter: brightness(2);
+  }
+}
+.glowing .coffer:before,
+.opening .coffer:before {
+  content: "";
+  position: absolute;
+  left: 7%;
+  width: 86%;
+  height: 2%;
+  top: 41%;
+  background: #fff;
+  box-shadow:
+    0 0 3cqw 1cqw #ffec3e,
+    0 0 8cqw 2cqw #ffae00;
+  z-index: 1;
+}
+#chest[data-count="7"] .coffer {
+  animation: jiggle 1.6s infinite;
+}
+@keyframes jiggle {
+  0%,
+  25%,
+  100% {
+    rotate: 0deg;
+  }
+  5%,
+  15% {
+    rotate: 3deg;
+  }
+  10%,
+  20% {
+    rotate: -3deg;
+  }
+}
+#board svg.dug {
+  animation: unearth 0.45s ease-out;
+}
+@keyframes unearth {
+  from {
+    transform: scale(0.25) rotate(-50deg);
+  }
+  55% {
+    transform: translateY(-16%) scale(1.15);
+  }
+}
+dialog:has(.reveal) {
+  width: min(94vw, 70dvh, 640px);
+  padding: clamp(8px, 1.6dvh, 18px);
+  font-size: clamp(15px, 2.1dvh, 20px);
+}
+dialog:has(.reveal) h2 {
+  font-size: clamp(23px, 4dvh, 40px);
+  margin-bottom: 0.25em;
+}
+#panel:has(.reveal) b {
+  font-size: clamp(30px, 5dvh, 52px);
+}
+#panel:has(.reveal) p {
+  margin: 0.25em 0;
+}
+#panel:has(.reveal) button {
+  font-size: clamp(17px, 2.6dvh, 24px);
+  margin-top: 1.4dvh;
+  padding: 0.35em;
+}
+#panel:has(.reveal) button:first-of-type {
+  background: linear-gradient(#a0ef19, #148900);
+}
+#panel:has(.reveal) button:not(:first-of-type) {
+  width: 48%;
+  margin-inline: 1%;
+  font-size: clamp(16px, 2.2dvh, 21px);
+}
+.reveal {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  aspect-ratio: 16/9;
+  background: #00bfe6;
+}
+.reveal img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle, #fff 5%, #ffdb29 30%, transparent 68%),
+    url(/lagoon.webp) center/cover;
+  animation: burst 1.2s var(--opening-delay, 0s) both;
+}
+.opening .coffer {
+  width: 60%;
+  margin-bottom: 3%;
+  animation: jiggle 1.5s var(--opening-delay, 0s);
+}
+.opening .lid {
+  animation: fly-open 0.55s calc(var(--opening-delay, 0s) + 0.38s) both;
+}
+.opening .coffer:before {
+  animation: shine 0.68s calc(var(--opening-delay, 0s) + 0.44s) both;
+}
+@keyframes fly-open {
+  to {
+    transform: perspective(400px) translateY(-30%) rotateX(72deg);
+  }
+}
+@keyframes shine {
+  to {
+    transform: scale(2, 45);
+    filter: blur(1px);
+  }
+}
+@keyframes burst {
+  0%,
+  76% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  dialog:has(.reveal) {
+    width: min(96vw, 160dvh);
+  }
+  .reveal {
+    float: left;
+    width: 50%;
+    margin-right: 2%;
+  }
+  #panel:has(.reveal) button {
+    width: 46%;
+    margin-inline: 1%;
+  }
+  #panel:has(.reveal) button:not(:first-of-type) {
+    width: 22%;
+    padding-inline: 0;
+  }
+}
