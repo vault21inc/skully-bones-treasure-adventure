@@ -38,7 +38,7 @@ main {
   --bar: clamp(44px, 9dvh, 94px);
   --gap: 1.45dvh;
   min-height: max(100dvh, 350px);
-  background: url("/beach.webp") center/cover no-repeat;
+  background: url("/lagoon.webp") center/cover no-repeat;
   isolation: isolate;
   position: relative;
   display: flex;
@@ -201,18 +201,22 @@ section {
   height: 95%;
   filter: drop-shadow(0 2px 0 #74390066);
 }
-.hint:before {
-  content: "";
-  position: absolute;
-  width: 67%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 3px dashed #235151;
-  animation: pulse 1.3s infinite alternate;
+#board button,
+#trainingGrid button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
 }
-.digging .hint:before {
-  background: #ffda30;
-  box-shadow: 0 0 0 4px white;
+#board button > *,
+#trainingGrid button > * {
+  pointer-events: none;
+}
+#board .mark svg,
+#trainingGrid .mark svg {
+  width: 61%;
+}
+#board .miss svg,
+#trainingGrid .miss svg {
+  width: 80%;
 }
 .boot {
   position: absolute;
@@ -238,7 +242,7 @@ section {
 nav {
   width: 110%;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.6%;
   margin-top: 0.5cqw;
 }
@@ -286,7 +290,7 @@ nav svg {
   overflow: visible;
   margin-bottom: 0.5cqw;
 }
-#dig {
+#tools {
   background: linear-gradient(#a2fa00, #49c300, #158700);
 }
 nav button[aria-pressed="true"] {
@@ -393,7 +397,8 @@ button:disabled {
     --bar: clamp(40px, 6.4dvh, 72px);
     /* Anchor the cast under the HUD without scaling faces vertically. */
     --sky: max(0px, calc(var(--bar) + 1dvh - 9vw));
-    background: #00bcef url("/shore.webp") center var(--sky) / 100% auto
+    background: #00bcef url("/shore.webp") center
+      min(var(--sky), calc(clamp(24dvh, 31vw, 29dvh) - 43vw)) / 100% auto
       no-repeat;
     justify-content: flex-start;
     padding-top: 1dvh;
@@ -482,20 +487,6 @@ button:disabled {
   }
 }
 
-.prize {
-  font-size: 68px;
-  animation: treasure 0.68s ease-out;
-  filter: drop-shadow(0 6px 3px #af780755);
-}
-@keyframes treasure {
-  0% {
-    opacity: 0;
-    transform: translateY(25px) scale(0.3) rotate(-40deg);
-  }
-  60% {
-    transform: translateY(-8px) scale(1.15) rotate(12deg);
-  }
-}
 @media (max-aspect-ratio: 1/2) {
   main {
     --gap: 2.2dvh;
@@ -541,7 +532,7 @@ button:disabled {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url("/beach.webp") center / cover no-repeat;
+    background: url("/lagoon.webp") center / cover no-repeat;
   }
   main::before {
     filter: blur(13px);
@@ -557,5 +548,75 @@ button:disabled {
       black calc(100% - var(--edge) - 4dvh),
       transparent calc(100% - var(--edge))
     );
+  }
+}
+
+/* Keep the performers outside board hit testing. */
+section {
+  position: relative;
+}
+#crew {
+  position: absolute;
+  pointer-events: none;
+  width: 100vw;
+  height: 100cqw;
+  left: calc(50% - 50vw);
+  top: 0;
+  overflow: clip;
+  --side: calc((100vw - var(--size)) / 2);
+}
+#crew > div {
+  position: absolute;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 4px 2px #41200752);
+}
+.skully {
+  width: min(var(--side) * 1.16, 95cqw);
+  left: calc(var(--side) * 0.5);
+  translate: -50% 0;
+  bottom: 0;
+}
+.clack {
+  width: min(var(--side) * 0.98, 70cqw);
+  right: calc(var(--side) * 0.5);
+  translate: 50% 0;
+  bottom: 4%;
+}
+@keyframes audit {
+  0%,
+  78% {
+    background-position: 0 0;
+  }
+  58% {
+    background-position: 50% 0;
+  }
+}
+body:has(#crew > :is([data-pose="victory"], [data-pose="defeat"]))
+  dialog::backdrop {
+  background: #00243940;
+}
+
+@media (max-aspect-ratio: 11/10) {
+  #crew {
+    top: auto;
+    bottom: 100%;
+    height: calc(clamp(24dvh, 31vw, 29dvh) - var(--bar) - 1dvh);
+  }
+  .skully {
+    height: 95%;
+    width: auto;
+    left: calc(50% - 30vw);
+    bottom: 0;
+  }
+  .clack {
+    height: min(94%, 36vw);
+    width: auto;
+    right: calc(50% - 30vw);
+    bottom: -2%;
+  }
+}
+@media (max-aspect-ratio: 1/2) {
+  #crew {
+    height: 36vw;
   }
 }

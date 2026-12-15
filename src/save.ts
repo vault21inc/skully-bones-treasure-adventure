@@ -7,7 +7,7 @@ const initial = {
   mute: false,
   contrast: false,
   quiet: false,
-  guide: true,
+  graduated: false,
 };
 // A complete guest save is tiny. Commit it synchronously before the next input
 // or navigation. Bump this key if the bundled puzzle layouts change.
