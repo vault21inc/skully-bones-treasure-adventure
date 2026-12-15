@@ -1,0 +1,374 @@
+[hidden] {
+  display: none !important;
+}
+#home {
+  font-size: 0.88em;
+  text-shadow: inherit;
+}
+#landing {
+  background: #13bde9 url("/lagoon.webp") center/cover;
+  overflow: clip;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+.stage {
+  position: relative;
+  width: min(100vw, 178dvh);
+  height: max(340px, 100dvh);
+  container-type: size;
+  isolation: isolate;
+}
+#logo,
+.choices,
+.loot {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+#logo {
+  width: min(36cqw, 48cqh);
+  top: 1%;
+  aspect-ratio: 1.5;
+  border-radius: 20%;
+}
+#logo:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#logo img,
+#logo span {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#logo span {
+  display: none;
+}
+.intro #logo {
+  width: min(44cqw, 67cqh);
+  top: 0;
+}
+.intro #logo span {
+  display: block;
+  opacity: 0;
+  background: url(/official.webp) center/contain no-repeat;
+}
+.intro #logo img {
+  animation: finish 1.32s steps(1);
+}
+@keyframes finish {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.intro .bones {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 73%,
+    74% 65%,
+    42% 64%,
+    46% 61%,
+    51% 54%,
+    51% 37%,
+    45% 33%,
+    39% 35%,
+    34% 43%,
+    34% 55%,
+    40% 65%,
+    0 76%
+  );
+  animation:
+    drop 0.65s both,
+    finish 1.32s steps(1, start) reverse;
+}
+.intro .skull {
+  clip-path: polygon(
+    33% 42%,
+    37% 35%,
+    44% 32%,
+    51% 36%,
+    52% 55%,
+    47% 64%,
+    39% 65%,
+    34% 57%
+  );
+  animation:
+    drop 0.5s 0.46s both,
+    finish 1.32s steps(1, start) reverse;
+}
+.intro .ribbon {
+  clip-path: polygon(
+    0 75%,
+    24% 69%,
+    38% 63%,
+    71% 63%,
+    100% 71%,
+    100% 100%,
+    0 100%
+  );
+  animation:
+    unroll 0.42s 0.87s both,
+    finish 1.32s steps(1, start) reverse;
+}
+@keyframes drop {
+  0% {
+    transform: translateY(-140%) rotate(-15deg);
+  }
+  68% {
+    transform: translateY(3%) rotate(2deg);
+  }
+  85% {
+    transform: translateY(-4%);
+  }
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(73% 50% 0);
+  }
+}
+.captain,
+.accountant {
+  position: absolute;
+  bottom: 9%;
+  width: min(44cqw, 74cqh);
+  aspect-ratio: 1;
+  background: url("/mapcast.webp") left center/200% 100%;
+  filter: drop-shadow(0 6px 3px #59230050);
+  pointer-events: none;
+  z-index: -1;
+}
+.captain {
+  left: -6%;
+  animation: ponder 5s infinite;
+  transform-origin: 50% 95%;
+}
+.accountant {
+  right: -6%;
+  background-position: right;
+  animation: ponder 6s 1s infinite reverse;
+  transform-origin: 50% 95%;
+}
+@keyframes ponder {
+  0%,
+  65%,
+  100% {
+    rotate: 0deg;
+  }
+  76%,
+  90% {
+    rotate: -3deg;
+  }
+}
+.intro .captain {
+  background: url("/skully.webp") 50% 100%/300% 200%;
+  left: -5%;
+}
+.intro .accountant {
+  background: url("/clack.webp") 0 0/300% 200%;
+  width: min(34cqw, 57cqh);
+  right: 1%;
+  animation: audit 7s steps(1) infinite;
+}
+.loot {
+  display: none;
+  background: url("/chest.webp") center/contain no-repeat;
+  aspect-ratio: 1.5;
+  width: min(34cqw, 47cqh);
+  bottom: 21%;
+  filter: drop-shadow(0 0 16px #ffe839);
+}
+.intro .loot {
+  display: block;
+  animation: pop 0.6s 0.95s backwards;
+}
+.loot:before,
+.loot:after {
+  content: "✦";
+  position: absolute;
+  color: white;
+  text-shadow: 0 0 8px gold;
+  font-size: 5cqh;
+  left: 29%;
+  top: 23%;
+  animation: glint 2s infinite;
+}
+.loot:after {
+  left: 65%;
+  top: 39%;
+  animation-delay: 0.7s;
+}
+@keyframes glint {
+  0%,
+  65%,
+  100% {
+    transform: scale(0);
+  }
+  82% {
+    transform: scale(1) rotate(45deg);
+  }
+}
+.choices {
+  bottom: 7%;
+  width: min(36cqw, 64cqh);
+  display: grid;
+  gap: 2.2cqh;
+  justify-items: center;
+}
+.choices button {
+  position: relative;
+  width: 92%;
+  height: 12cqh;
+  min-height: 38px;
+  background: linear-gradient(#24dcff, #0095ee 50%, #0062b0);
+  border: solid 0.44cqh #003666;
+  border-radius: 99px;
+  box-shadow:
+    inset 0 0 0 0.38cqh #ffffff75,
+    inset 0 -0.8cqh #00154340,
+    0 0.56cqh #002a54,
+    0 1cqh 1cqh #65320860;
+  text-shadow: 0 0.45cqh #002753;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  font:
+    bold min(3.35cqw, 5.8cqh)/1 Fredoka,
+    sans-serif;
+}
+.choices button:before {
+  content: "";
+  position: absolute;
+  top: 10%;
+  left: 9%;
+  width: 17%;
+  height: 6%;
+  background: white;
+  border-radius: 100%;
+  transform: rotate(-2deg);
+}
+.choices button:hover {
+  filter: brightness(1.1);
+}
+.choices button:active {
+  transform: translateY(4px);
+}
+.choices button:focus-visible,
+#logo:focus-visible {
+  outline: 4px solid white;
+  outline-offset: 4px;
+}
+.choices button span:first-child,
+.choices svg {
+  width: 1.1em;
+  font-size: 1.12em;
+}
+#select {
+  background: linear-gradient(#4fea2a, #02b747 48%, #007644);
+  border-color: #004624;
+}
+#play {
+  width: 100%;
+  height: 17cqh;
+  background: linear-gradient(#fff85e, #ffdf00 56%, #ffad00);
+  color: #001a48;
+  text-shadow: none;
+  border-color: #944000;
+  font-size: min(5cqw, 8cqh);
+  box-shadow:
+    inset 0 0 0 0.45cqh #fff79a,
+    inset 0 -1cqh #ef9200,
+    0 0.7cqh #632900,
+    0 1.3cqh 1cqh #92360055;
+  gap: 0.3em;
+}
+#action small {
+  display: block;
+  font-size: 0.41em;
+  margin-top: 0.14em;
+}
+.intro .choices {
+  bottom: 3.5%;
+  width: min(31cqw, 54cqh);
+}
+.intro .choices button:not(#play) {
+  display: none;
+}
+.intro #play {
+  height: 15cqh;
+}
+@media (max-aspect-ratio: 1/1) {
+  .stage {
+    width: 100%;
+    height: max(540px, 100dvh);
+  }
+  #logo {
+    width: min(70cqw, 37cqh);
+    top: 2%;
+  }
+  .captain,
+  .accountant {
+    width: min(61cqw, 32cqh);
+    bottom: 46%;
+  }
+  .captain {
+    left: -4%;
+  }
+  .accountant {
+    right: -4%;
+  }
+  .choices {
+    width: min(89cqw, 56cqh);
+    bottom: 6%;
+    gap: 1.7cqh;
+  }
+  .choices button {
+    font-size: min(7cqw, 4cqh);
+    height: 7.7cqh;
+  }
+  #play {
+    height: 11cqh;
+    font-size: min(10.6cqw, 5.6cqh);
+  }
+  .intro #logo {
+    width: min(98cqw, 52cqh);
+    top: 3%;
+  }
+  .intro .captain {
+    width: min(63cqw, 40cqh);
+    left: -6%;
+    bottom: 28%;
+  }
+  .intro .accountant {
+    width: min(49cqw, 35cqh);
+    right: 0;
+    bottom: 28%;
+  }
+  .intro .loot {
+    bottom: 22%;
+    width: min(47cqw, 30cqh);
+  }
+  .intro .choices {
+    bottom: 8%;
+    width: min(81cqw, 53cqh);
+  }
+  .intro #play {
+    height: 11cqh;
+    font-size: min(13cqw, 7cqh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loot:after {
+    animation: none;
+  }
+}
+.quiet .loot:after {
+  animation: none;
+}
