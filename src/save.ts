@@ -1,5 +1,6 @@
 import { fresh } from "./game.ts";
 const initial = {
+  started: false,
   run: fresh(),
   best: [0, 0, 0],
   gain: 0,
@@ -18,7 +19,19 @@ function warn() {
 export function load(): typeof initial {
   try {
     const raw = localStorage.getItem(key);
-    if (raw) return JSON.parse(raw);
+    // Existing saves predate the title screen.
+    if (raw) {
+      const data = { ...initial, started: true, ...JSON.parse(raw) };
+      // Earlier versions saved lives but not the coordinates of failed digs.
+      data.run.misses ??= [];
+      // Before recovery, every missing heart represented one mistake. Some
+      // older saves tracked lost hearts without the corresponding squares.
+      data.run.mistakes ??= Math.max(
+        data.run.misses.length,
+        3 - data.run.lives,
+      );
+      return data;
+    }
   } catch {
     warn();
   }

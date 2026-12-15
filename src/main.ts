@@ -39,6 +39,7 @@ const heart =
   '<svg viewBox="0 0 48 48"><path fill="currentColor" stroke="#571329" stroke-width="2" d="M24 44C-20 18 11 -8 24 10C37 -8 68 18 24 44Z"/><path d="M9 17Q10 10 16 11" stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/></svg>';
 const art = {
   empty: "",
+  miss: '<svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22" fill="#fff5de" stroke="#8b1526" stroke-width="3"/><path d="M15 15L35 35M35 15L15 35" stroke="#d41128" stroke-width="7" stroke-linecap="round"/></svg>',
   mark: '<svg viewBox="0 0 50 50"><path fill="#2b2430" d="M6 10L11 4 25 20 41 4 46 9 30 25 45 41 39 46 24 30 9 46 4 40 20 25Z"/></svg>',
   seal: '<svg viewBox="0 0 50 50"><path stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M10 33L40 45M10 45L40 33"/><path fill="currentColor" fill-rule="evenodd" d="M19 32V28C0 20 12 3 25 3S50 20 31 28V32Z M13 18a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M27 18a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/></svg>',
 };
