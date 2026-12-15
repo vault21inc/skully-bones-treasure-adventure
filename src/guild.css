@@ -1,0 +1,612 @@
+#camp {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2dvh, 32px);
+  padding: 1dvh 0 2dvh;
+  background: #22afe4 url(/lagoon.webp) center/cover;
+  color: var(--ink);
+  text-align: center;
+  font-size: clamp(16px, min(2.5dvh, 2.3vw), 29px);
+}
+#camp button:not(#trainingGrid button),
+.campBanner,
+#book,
+#membership {
+  color: white;
+  background: linear-gradient(#12b5c5, #006780);
+  border: 3px solid #042943;
+  border-radius: 99px;
+  box-shadow:
+    inset 0 3px #ffffff88,
+    0 4px #032943,
+    0 7px 7px #09254150;
+  padding: 0.45em 0.9em;
+  min-height: 40px;
+  text-shadow: 0 2px #032943;
+  font-weight: 700;
+}
+#camp :is(#train, #tryIt, #advance, #sail):not(#trainingGrid button) {
+  color: #051943;
+  background: linear-gradient(#fff955, #ffc700 60%, #ffa200);
+  border-color: #763100;
+  text-shadow: none;
+  box-shadow:
+    inset 0 4px #ffffa9,
+    0 4px #763100,
+    0 7px 8px #57291166;
+}
+.poster,
+.certificate,
+.rule,
+#lesson,
+.brief,
+.trainingTools {
+  background: #fff9de;
+  border: 4px solid #003954;
+  box-shadow:
+    0 5px #00273d,
+    0 9px 13px #12263844;
+  border-radius: 26px;
+}
+.poster,
+.certificate {
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  width: min(97vw, 68dvh, 700px);
+  background: #ffdb91;
+  gap: 0.45em;
+  padding-bottom: 0.7em;
+  font-size: clamp(16px, min(4.7vw, 3dvh), 32px);
+}
+.poster > div,
+.certificate > div {
+  width: 100%;
+  aspect-ratio: 1/1.198;
+  background: url(/welcome.webp) top center/100% auto;
+  mask-image: linear-gradient(black 96%, transparent);
+}
+.poster #train,
+.certificate #sail {
+  font-size: 1.28em;
+}
+.poster #skip {
+  font-size: 0.88em;
+}
+.certificate {
+  width: min(96vw, 160dvh, 1300px);
+}
+.certificate > div {
+  aspect-ratio: 2.13;
+  background-image: url(/graduation.webp);
+}
+.campBanner {
+  font-size: 1.55em;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  justify-content: center;
+  line-height: 1;
+}
+#camp #skip:not(#trainingGrid button) {
+  padding: 0.3em 1em;
+}
+.campBanner #skip {
+  font-size: 0.58em;
+}
+.ruleCards,
+.brief,
+.workshop,
+.coach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+.ruleCards {
+  align-items: stretch;
+  width: min(94vw, 140dvh);
+}
+.rule {
+  padding: 1em;
+  width: 33%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 0.65em;
+}
+.rule h3 {
+  margin: 0 0 0.25em;
+}
+.mini,
+#trainingGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+  aspect-ratio: 1;
+  background: white;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 3px solid var(--ink);
+  width: 70%;
+}
+.mini span,
+#trainingGrid button {
+  border: 1px solid var(--ink);
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+.mini svg,
+#trainingGrid svg {
+  width: 85%;
+  position: absolute;
+}
+.mini .r4 svg,
+#trainingGrid .seal svg {
+  width: 57%;
+  opacity: 0.75;
+}
+.brief {
+  max-width: min(90vw, 32em);
+  padding: 0 1em 0 0;
+  text-align: left;
+}
+.teacher {
+  flex: none;
+  width: min(20vw, 16dvh);
+  aspect-ratio: 1;
+  background: url(/clack-accountant.webp) 100% 0/500% 600%;
+}
+.workshop {
+  gap: 2vw;
+}
+.coach,
+.trainingTools {
+  width: min(22vw, 360px);
+}
+.coach {
+  flex-direction: column;
+  gap: 0;
+}
+.coach .teacher {
+  width: 100%;
+}
+#lesson,
+.trainingTools {
+  padding: 0.85em;
+}
+#trainingGrid {
+  grid-template-columns: repeat(4, 1fr);
+  width: min(46vw, 70dvh);
+  border: 6px solid #053451;
+  outline: 5px solid #16bec6;
+  box-shadow: 0 9px #08374b;
+}
+#trainingGrid button {
+  border-width: 1px 0 0 1px;
+}
+#trainingGrid button:focus-visible {
+  outline: 4px dashed #033348;
+  outline-offset: -6px;
+}
+#trainingGrid button:after {
+  content: attr(data-region);
+  position: absolute;
+  left: 4%;
+  top: 3%;
+  font-size: 0.8em;
+}
+#trainingGrid .flash {
+  box-shadow:
+    inset 0 0 0 4px white,
+    inset 0 0 0 8px #ff6505;
+}
+#trainingGrid .flash svg {
+  animation: pop 0.6s;
+}
+#moves {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  margin: 0.7em 0;
+}
+#camp #moves button:not(#trainingGrid button) {
+  font-size: 1.1em;
+  background: linear-gradient(#1ad0ff, #006295);
+}
+#camp :is(#again, #recap, #sweep):not(#trainingGrid button) {
+  font-size: 0.85em;
+  padding: 0.35em 0.6em;
+  margin: 0.4em 0.12em;
+}
+#advance {
+  margin: 0.5em auto;
+  display: block;
+}
+@media (max-aspect-ratio: 11/10) {
+  #camp {
+    font-size: clamp(15px, min(4.3vw, 2.5dvh), 25px);
+  }
+  .ruleCards {
+    flex-direction: column;
+    gap: 1.5dvh;
+  }
+  .rule {
+    width: 100%;
+    flex-direction: row;
+    text-align: left;
+    padding: 0.6em;
+  }
+  .mini {
+    width: min(24vw, 15dvh);
+    flex: none;
+  }
+  .workshop {
+    flex-direction: column;
+    gap: 2dvh;
+  }
+  #trainingGrid {
+    width: min(89vw, 50dvh);
+  }
+  .coach,
+  .trainingTools {
+    width: min(96vw, 64dvh);
+  }
+  .coach {
+    flex-direction: row;
+  }
+  .coach .teacher {
+    width: min(22vw, 14dvh);
+  }
+  .campBanner {
+    font-size: 1.23em;
+    gap: 0.5em;
+    padding: 0.25em 0.6em;
+  }
+  #lesson {
+    padding: 0.6em;
+  }
+  .trainingTools {
+    padding: 0.4em;
+  }
+  #moves {
+    flex-direction: row;
+    justify-content: center;
+    margin: 0.5em 0 0.25em;
+    gap: 0.3em;
+  }
+  #camp #moves button:not(#trainingGrid button) {
+    padding: 0.4em 0.65em;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .poster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    height: 92dvh;
+    width: min(95vw, 150dvh);
+    padding: 0 0 0 min(48vw, 76dvh);
+    gap: 1em;
+  }
+  .poster > div {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: auto;
+    height: 100%;
+  }
+  .coach .teacher {
+    width: 15dvh;
+  }
+  #lesson,
+  .trainingTools {
+    padding: 0.35em;
+  }
+  .trainingTools,
+  .coach {
+    width: 25vw;
+    font-size: 14px;
+  }
+  #moves {
+    gap: 0.45em;
+  }
+  #camp #moves button:not(#trainingGrid button) {
+    padding: 0.2em;
+  }
+  #camp.rules {
+    font-size: 14px;
+  }
+  .rule {
+    padding: 0.55em;
+  }
+  .mini {
+    width: 20dvh;
+  }
+  .campBanner {
+    font-size: 1.15em;
+    padding: 0.25em 0.65em;
+  }
+  .brief {
+    max-width: 80vw;
+  }
+}
+.portrait {
+  display: inline-block;
+  flex: none;
+  aspect-ratio: 0.6;
+  height: 100%;
+  background-image: url(/ranks.webp);
+  background-size: 510% auto;
+  background-repeat: no-repeat;
+  border-radius: 12px;
+}
+.award,
+.rankCard,
+#membership,
+.statusline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+}
+.award {
+  background: #ffe487;
+  border-radius: 12px;
+  border: 2px solid #c88825;
+  height: clamp(50px, 9dvh, 95px);
+  font-weight: 700;
+}
+.award small,
+.rankCard small {
+  display: block;
+  font-weight: 500;
+}
+.award .portrait {
+  border-radius: 5px;
+}
+dialog:has(.ranks) {
+  width: min(96vw, 930px);
+}
+.ranks {
+  display: flex;
+  gap: 0.34em;
+}
+.rankCard {
+  flex: 1;
+  flex-direction: column;
+  padding: 0.3em;
+  background: #ffedbd;
+  border-radius: 16px;
+}
+.rankCard.current {
+  background: #adffda;
+  outline: 3px solid #057162;
+}
+.rankCard .portrait {
+  height: min(22vw, 230px);
+}
+#membership {
+  position: absolute;
+  bottom: 2%;
+  left: 2%;
+  height: clamp(42px, 8cqh, 100px);
+  padding: 0.1em 0.6em 0.1em 0.25em;
+  font-size: min(2cqw, 3cqh);
+}
+.intro #membership {
+  display: none;
+}
+.statusline {
+  width: 116%;
+  gap: 0.25em;
+  font-size: clamp(12px, 3cqw, 20px);
+}
+#book {
+  padding: 0.35em 0.5em;
+  white-space: nowrap;
+  min-height: 32px;
+}
+#note {
+  padding: 0.35em 0.5em;
+}
+#board.survey .lit {
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    inset 0 0 0 5px #083657;
+}
+#board.survey {
+  cursor: crosshair;
+}
+@media (max-aspect-ratio: 11/10) {
+  .statusline {
+    width: 102%;
+  }
+  #note {
+    font-size: inherit;
+  }
+  #membership {
+    bottom: 45.5%;
+    left: 50%;
+    translate: -50%;
+    height: 6cqh;
+    font-size: min(4cqw, 2.5cqh);
+  }
+}
+@media (max-width: 720px) {
+  .ranks {
+    flex-direction: column;
+  }
+  .rankCard {
+    flex-direction: row;
+    text-align: left;
+    justify-content: start;
+    font-size: 16px;
+  }
+  .rankCard .portrait {
+    height: clamp(50px, 8.5dvh, 105px);
+  }
+  dialog:has(.ranks) {
+    padding: 12px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .rankCard .portrait {
+    height: 25dvh;
+  }
+  .statusline {
+    width: 150%;
+  }
+  .award {
+    width: 46%;
+    display: inline-flex;
+    font-size: 14px;
+  }
+  dialog:has(.reveal) {
+    font-size: 14px;
+  }
+  #panel:has(.reveal) p {
+    margin: 0.08em;
+  }
+}
+#crew .skully,
+.captain-bill,
+.bow {
+  position: relative;
+  background-image: url(/skully-reactions.webp), var(--cape, none);
+}
+#crew .skully {
+  position: absolute;
+}
+#crew .skully:after,
+.captain-bill:after,
+.bow:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--pin);
+  background-size: inherit;
+  background-repeat: no-repeat;
+  background-position: inherit;
+}
+#landing:not(.intro) .captain {
+  background-image: var(--menu-pin), url(/mapcast.webp), var(--menu-cape);
+  background-size:
+    100%,
+    200% 100%,
+    100%;
+  background-repeat: no-repeat;
+}
+#membership {
+  white-space: nowrap;
+}
+#camp .poster {
+  width: min(97vw, 63dvh, 700px);
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #camp .poster {
+    width: min(95vw, 150dvh);
+  }
+}
+@media (max-aspect-ratio: 11/10) and (max-height: 770px) {
+  #trainingGrid {
+    width: min(88vw, 44dvh);
+  }
+  .workshop {
+    gap: 1.6dvh;
+  }
+  #camp.practice {
+    font-size: 15px;
+    gap: 1.4dvh;
+  }
+}
+#trainingGrid .because {
+  box-shadow: inset 0 0 0 5px #074c62;
+}
+#trainingGrid .because svg {
+  width: 74%;
+}
+.brief {
+  padding-right: 1.2em;
+}
+.brief .teacher {
+  animation: study 6s step-end 1;
+}
+.volunteer {
+  display: inline-block;
+  position: relative;
+}
+.volunteer:before {
+  content: "";
+  position: absolute;
+  left: -4%;
+  top: 50%;
+  height: 4px;
+  background: #dc2526;
+  width: 108%;
+  rotate: -8deg;
+  transform-origin: left;
+  animation: cross-out 0.35s 1.4s backwards;
+}
+@keyframes cross-out {
+  from {
+    transform: scaleX(0);
+  }
+}
+.verified {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  color: #00714d;
+  rotate: -4deg;
+  padding: 0 0.25em;
+  font-size: 0.9em;
+  animation: pop 0.45s 0.2s backwards;
+}
+@media (max-height: 760px) {
+  dialog:has(.ranks) {
+    padding: 10px;
+    font-size: 15px;
+  }
+  dialog:has(.ranks) h2 {
+    font-size: 24px;
+  }
+  #panel:has(.ranks) p {
+    margin: 0.35em 0;
+  }
+  #panel:has(.ranks) button {
+    font-size: 17px;
+    margin-top: 9px;
+    padding: 7px;
+  }
+  .rankCard {
+    font-size: 15px;
+    padding: 0.18em;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .ranks {
+    flex-direction: row;
+  }
+  .rankCard {
+    flex-direction: column;
+    text-align: center;
+    font-size: 14px;
+  }
+  .rankCard .portrait {
+    height: 21dvh;
+  }
+  #panel:has(.ranks) button {
+    width: 47%;
+    margin-inline: 1%;
+    font-size: 15px;
+  }
+}
