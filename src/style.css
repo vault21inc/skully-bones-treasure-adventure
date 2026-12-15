@@ -1,0 +1,561 @@
+@font-face {
+  font-family: Fredoka;
+  src: url("@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #ffe099;
+  color: #fff;
+  font:
+    600 18px Fredoka,
+    sans-serif;
+  --ink: #032b40;
+  --wall: clamp(3px, 0.5vmin, 5px);
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible {
+  outline: 4px solid #fff;
+  box-shadow: 0 0 0 7px #132040;
+  z-index: 5;
+}
+main {
+  --size: min(42vw, 68dvh, 870px);
+  --bar: clamp(44px, 9dvh, 94px);
+  --gap: 1.45dvh;
+  min-height: max(100dvh, 350px);
+  background: url("/beach.webp") center/cover no-repeat;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+}
+header,
+nav button,
+dialog button,
+#board {
+  border: 3px solid var(--ink);
+  background: linear-gradient(#029fae, #007482 48%, #005063);
+  box-shadow:
+    inset 0 3px 1px #a9ffffa6,
+    inset 0 -5px 1px #002b4044,
+    0 4px 0 #18212c99;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 0.4em;
+  border-radius: 99px;
+  height: var(--bar);
+  padding: 0 0.6em;
+  min-width: calc(var(--size) * 1.25);
+  font-size: min(3.7dvh, 2.3vw);
+  text-shadow: 0 3px var(--ink);
+}
+h1 {
+  font-size: 1.22em;
+  letter-spacing: -0.025em;
+  margin: 0;
+  white-space: nowrap;
+}
+#maps {
+  color: var(--ink);
+  background: #fff;
+  border-radius: 60px;
+  padding: 0.15em 0.5em;
+  white-space: nowrap;
+  box-shadow: 0 3px #033749;
+  font-weight: 700;
+  font-size: 0.85em;
+}
+#lives {
+  display: flex;
+}
+#lives svg {
+  display: block;
+  width: 1.25em;
+  filter: drop-shadow(0 2px #55031e);
+}
+.full {
+  color: #ff2242;
+}
+.lost {
+  color: #203943;
+  opacity: 0.72;
+}
+.gear {
+  font:
+    bold 1.3em/1 Arial,
+    sans-serif;
+  text-shadow: 0 2px var(--ink);
+}
+section {
+  width: var(--size);
+  display: grid;
+  gap: var(--gap);
+  justify-items: center;
+  container-type: inline-size;
+}
+#board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1;
+  width: 100%;
+  padding: 1%;
+  border-radius: 3cqw;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+}
+#board:after {
+  content: "";
+  position: absolute;
+  inset: 1%;
+  border: 2px solid #102032;
+  pointer-events: none;
+  border-radius: 1.2cqw;
+  z-index: 2;
+}
+#board button {
+  display: grid;
+  position: relative;
+  place-items: center;
+  border: solid #1b1b27;
+  border-width: 1px 0 0 1px;
+  min-width: 0;
+  min-height: 0;
+}
+.r0 {
+  background: #aeffcc;
+}
+.r1 {
+  background: #ffbf94;
+}
+.r2 {
+  background: #97d4ff;
+}
+.r3 {
+  background: #d9afff;
+}
+.r4 {
+  background: #ffef89;
+}
+.r5 {
+  background: #ffabcd;
+}
+.r6 {
+  background: #89f4ef;
+}
+.r7 {
+  background: #d3ff8e;
+}
+#board button:focus-visible {
+  outline: 3px dashed #172031;
+  outline-offset: -5px;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  #board .empty:hover,
+  #board .mark:hover {
+    box-shadow: inset 0 0 0 4px #fff9;
+    filter: brightness(1.07);
+  }
+  nav button:hover,
+  header button:hover,
+  dialog button:hover {
+    filter: brightness(1.12);
+  }
+}
+#board svg {
+  position: absolute;
+  width: 82%;
+  height: 82%;
+  animation: pop 0.26s ease-out;
+}
+#board .seal svg {
+  width: 59%;
+  color: #112445;
+  opacity: 0.52;
+}
+#board .token svg {
+  width: 95%;
+  height: 95%;
+  filter: drop-shadow(0 2px 0 #74390066);
+}
+.hint:before {
+  content: "";
+  position: absolute;
+  width: 67%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px dashed #235151;
+  animation: pulse 1.3s infinite alternate;
+}
+.digging .hint:before {
+  background: #ffda30;
+  box-shadow: 0 0 0 4px white;
+}
+.boot {
+  position: absolute;
+  font-size: 8cqw;
+  animation: pop 0.25s;
+}
+.contrast #board button {
+  border-color: black;
+}
+.contrast #board button:after {
+  content: attr(data-region);
+  position: absolute;
+  top: 0;
+  left: 3%;
+  color: black;
+  font-size: clamp(10px, 2.1cqw, 18px);
+  line-height: 1;
+  background: #fffe;
+}
+.contrast #board .seal svg {
+  opacity: 1;
+}
+nav {
+  width: 110%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.6%;
+  margin-top: 0.5cqw;
+}
+nav button,
+dialog button {
+  position: relative;
+  background: linear-gradient(#27dcff, #0093d1 54%, #056ea2);
+  box-shadow:
+    inset 0 3px 1px #fff9,
+    inset 0 -6px 0 #00395850,
+    0 4px 0 #06314b,
+    0 7px 6px #46251370;
+  border-radius: 6cqw;
+  text-shadow: 0 2px #002a43;
+  -webkit-text-stroke: 0.09em #002a43;
+  paint-order: stroke fill;
+}
+nav button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: clamp(52px, 12dvh, 142px);
+  font-weight: 700;
+  font-size: 5.5cqw;
+  line-height: 1;
+  padding-bottom: 1cqw;
+}
+nav button:before {
+  content: "";
+  position: absolute;
+  top: 9%;
+  left: 10%;
+  width: 11%;
+  height: 6%;
+  background: #ffffffe8;
+  border-radius: 100%;
+  transform: rotate(-30deg);
+}
+nav svg {
+  height: 48%;
+  fill: white;
+  stroke: #13283b;
+  stroke-width: 2;
+  overflow: visible;
+  margin-bottom: 0.5cqw;
+}
+#dig {
+  background: linear-gradient(#a2fa00, #49c300, #158700);
+}
+nav button[aria-pressed="true"] {
+  color: #3a2000;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  background: linear-gradient(#ffef35, #ffbe00, #ff9d00);
+  border-color: #642c00;
+  box-shadow:
+    inset 0 0 0 3px #fff57b,
+    0 4px #733600,
+    0 0 0 3px white,
+    0 6px 12px #ff9d00;
+}
+nav button:active,
+dialog button:active {
+  transform: translateY(3px);
+}
+#note {
+  background: #fff9dcf2;
+  color: #053349;
+  padding: 0.28em 0.8em;
+  border-radius: 30px;
+  text-align: center;
+  font-size: clamp(13px, 2.85cqw, 21px);
+  box-shadow: 0 2px #a7743c55;
+  line-height: 1.14;
+}
+dialog {
+  border: 5px solid #033e53;
+  border-radius: 30px;
+  padding: 22px;
+  width: min(92vw, 390px);
+  text-align: center;
+  color: #04354b;
+  background: #fffae7;
+  box-shadow: 0 8px #002e41;
+  animation: pop 0.2s;
+}
+dialog::backdrop {
+  background: #00243999;
+}
+h2 {
+  margin: 0;
+  font-size: 32px;
+}
+dialog p {
+  font-weight: 500;
+  margin: 0.65em 0;
+}
+dialog b {
+  font-size: 48px;
+  color: #ffbf00;
+  -webkit-text-stroke: 2px #9e4600;
+}
+dialog button {
+  width: 100%;
+  padding: 10px;
+  color: white;
+  border-radius: 18px;
+  margin-top: 12px;
+  font-size: 22px;
+}
+dialog label {
+  display: flex;
+  gap: 10px;
+  text-align: left;
+  align-items: center;
+  padding: 0.35em;
+  cursor: pointer;
+}
+input {
+  width: 20px;
+  height: 20px;
+  accent-color: #006a79;
+}
+button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+#warning:not(:empty) {
+  position: fixed;
+  bottom: 0;
+  background: #700;
+  padding: 4px;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.55);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+}
+@keyframes pulse {
+  to {
+    transform: scale(0.78);
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  main {
+    --gap: 1.5dvh;
+    --size: min(94vw, 53dvh);
+    --bar: clamp(40px, 6.4dvh, 72px);
+    /* Anchor the cast under the HUD without scaling faces vertically. */
+    --sky: max(0px, calc(var(--bar) + 1dvh - 9vw));
+    background: #00bcef url("/shore.webp") center var(--sky) / 100% auto
+      no-repeat;
+    justify-content: flex-start;
+    padding-top: 1dvh;
+  }
+  header {
+    width: min(97vw, 72dvh);
+    min-width: 0;
+    font-size: min(4.25vw, 3.1dvh);
+    padding: 0 0.45em;
+    gap: 0.25em;
+  }
+  section {
+    margin-top: calc(clamp(24dvh, 31vw, 29dvh) - var(--bar) - 2.5dvh);
+  }
+  nav {
+    width: 100%;
+  }
+  nav button {
+    height: min(22cqw, 11dvh);
+    font-size: 5.75cqw;
+  }
+  #note {
+    max-width: 100%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  main {
+    --size: min(42vw, 57dvh);
+    --gap: 1.4dvh;
+  }
+  header {
+    font-size: 4dvh;
+  }
+  nav {
+    width: 130%;
+  }
+  nav button {
+    font-size: 6cqw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  :before {
+    animation: none !important;
+  }
+}
+.quiet *,
+.quiet :before {
+  animation: none !important;
+}
+.gear {
+  min-width: 40px;
+  min-height: 40px;
+  font-size: 1.65em;
+}
+#maps {
+  position: relative;
+}
+#maps:before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+#board button {
+  border-color: #132131;
+}
+@media (max-aspect-ratio: 11/10) {
+  #maps {
+    font-size: 1em;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #note {
+    width: 150%;
+    font-size: 12px;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  #note {
+    font-size: clamp(13px, 3.95cqw, 18px);
+  }
+}
+@media (max-aspect-ratio: 11/10) and (min-aspect-ratio: 3/4) {
+  nav button {
+    height: 9.5dvh;
+  }
+}
+
+.prize {
+  font-size: 68px;
+  animation: treasure 0.68s ease-out;
+  filter: drop-shadow(0 6px 3px #af780755);
+}
+@keyframes treasure {
+  0% {
+    opacity: 0;
+    transform: translateY(25px) scale(0.3) rotate(-40deg);
+  }
+  60% {
+    transform: translateY(-8px) scale(1.15) rotate(12deg);
+  }
+}
+@media (max-aspect-ratio: 1/2) {
+  main {
+    --gap: 2.2dvh;
+  }
+  section {
+    margin-top: calc(45vw + var(--sky) - var(--bar) - 3.2dvh);
+  }
+  nav button {
+    height: 24cqw;
+  }
+}
+@media (max-aspect-ratio: 11/10) and (orientation: portrait) {
+  #board button {
+    --wall: 3px;
+  }
+}
+
+/* Extend the sandy foreground on tall devices. Both layers keep their
+   intrinsic ratio. Only the featureless sand overlaps in the fade. */
+@media (max-aspect-ratio: 9/16) {
+  main::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("/shore.webp") center bottom / auto 100% no-repeat;
+    mask-image: linear-gradient(
+      transparent min(36dvh, 118vw),
+      black min(46dvh, 144vw)
+    );
+  }
+}
+/* On narrow desktops fit the characters between the screen edges and
+   board. Feather the scene into an out-of-focus extension at the edges. */
+@media (aspect-ratio > 11/10) and (max-aspect-ratio: 16/9) {
+  main {
+    overflow: clip;
+    background: #04baf3;
+  }
+  main::before,
+  main::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("/beach.webp") center / cover no-repeat;
+  }
+  main::before {
+    filter: blur(13px);
+    inset: -22px;
+  }
+  main::after {
+    --height: min(100dvh, 61vw);
+    background-size: auto var(--height);
+    --edge: calc((100% - var(--height)) / 2);
+    mask-image: linear-gradient(
+      transparent var(--edge),
+      black calc(var(--edge) + 4dvh),
+      black calc(100% - var(--edge) - 4dvh),
+      transparent calc(100% - var(--edge))
+    );
+  }
+}

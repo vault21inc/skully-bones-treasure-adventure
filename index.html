@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Skully Bones Treasure Adventure · Biscuit Beach</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main aria-label="Skully Bones Treasure Adventure">
+      <header>
+        <h1>Biscuit Beach</h1>
+        <button id="maps" title="Choose map"></button
+        ><span id="lives" role="img"></span
+        ><button class="gear" aria-label="Settings and rules" id="settings">
+          ⚙︎
+        </button>
+      </header>
+      <section>
+        <div
+          id="board"
+          role="group"
+          aria-label="Treasure map. Arrow keys move, X marks, Enter digs."
+        ></div>
+        <nav aria-label="Tools">
+          <button id="mark">
+            <svg viewBox="0 0 48 48">
+              <path
+                d="M8 8L40 40M8 40L40 8"
+                stroke="#342313"
+                stroke-width="9"
+              /></svg
+            >Mark
+          </button>
+          <button id="dig">
+            <svg
+              viewBox="0 0 48 48"
+              stroke="#182c39"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+            >
+              <path fill="#eee" d="M4 44Q0 28 15 18L30 33Q20 48 4 44Z" />
+              <path
+                fill="#8aa4b4"
+                stroke="none"
+                d="M5 43L22 26 28 33Q17 46 5 43Z"
+              />
+              <path
+                fill="#ffb320"
+                fill-rule="evenodd"
+                d="M16 27L30 13Q24 3 33 2L46 15Q45 24 35 18L21 32Z M33 8L40 15Q32 16 33 8"
+              /></svg
+            >Dig
+          </button>
+          <button id="undo">
+            <svg viewBox="0 0 48 48">
+              <path d="M22 4L2 21 22 36V26Q39 25 43 43Q51 13 22 13Z" /></svg
+            >Undo
+          </button>
+          <button id="restart">
+            <svg viewBox="0 0 48 48">
+              <path
+                d="M34 8L41 2 45 23 24 19 29 14A12 12 0 1 0 35 30L44 32A21 21 0 1 1 34 8Z"
+              /></svg
+            >Restart
+          </button>
+        </nav>
+        <div id="note" role="status"></div>
+      </section>
+    </main>
+    <div id="warning" role="alert"></div>
+    <dialog aria-labelledby="title">
+      <h2 id="title"></h2>
+      <div id="panel"></div>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
