@@ -51,12 +51,12 @@ Of 30,000 seeds (0–29,999), 2,043 filled the board within the 15-cell cap. Of 
 
 [Independent tests](test_opening.py) check full connected coverage, region sizes, the long-diagonal example, and all 40,320 column permutations per fixture. They replay each step from an empty board, checking the forced cell and candidate counts before comparing the result to the sole answer. The selected JSON and traces also survived Dart deserialization and a second generation run byte for byte.
 
-From this directory, run the independent tests with Python alone. The optional reproduction uses Python 3.15.2, Dart 3.11.5 and the resolved sibling TheGame workspace at revision 10fb98b05a9f548652ff4dd3202e61840a11deed. It writes into a temporary directory.
+From this directory, run the independent tests with Python alone. The optional reproduction uses Python 3.15.2, Dart 3.11.5 and the [local Dart workspace](../phase-1k.md). It writes into a temporary directory.
 
 ~~~sh
 python3 -B -m unittest -v test_opening.py
 source_dir="$PWD"
-config="$PWD/../../../TheGame/.dart_tool/package_config.json"
+config="$PWD/../../.dart_tool/package_config.json"
 work=$(mktemp -d)
 mkdir "$work/levels" "$work/traces"
 dart --packages="$config" survey.dart 3 5000

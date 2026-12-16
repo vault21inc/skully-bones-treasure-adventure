@@ -1,24 +1,39 @@
 # Skully Bones Treasure Adventure
 
-Play the three verified Biscuit Beach maps as a guest. On Node 24 or newer, use `npm ci` and `npm run dev`. Open the local URL printed by Vite. Use the same browser and URL to resume. The small save lives in localStorage. Clearing site data clears progress. No accounts, remote requests or payment flow.
+Play 25 verified maps across Biscuit Beach, Shipwreck Shore, Crooked Cove and Dead Man’s Lagoon as a guest. On Node 24 or newer, use `npm ci` and `npm run dev`. Open the local URL printed by Vite. Use the same browser and URL to resume. The small save lives in localStorage. Clearing site data clears progress. No accounts, remote requests or payment flow.
 
-**Tap or left-click** an empty square to dig. A miss costs one heart and leaves a locked red circled X. **Hold or right-click** to toggle a charcoal pencil X for free. Erase your note before digging. Undo only affects pencil notes. Each island, row and column needs one token. Tokens cannot touch, even diagonally. Skulls are automatic. The gear opens rules, accessibility and audio settings. Use the map menu for scores and replay. Switching maps clears the active attempt after confirmation.
+**Adventure and Focus** — Tap Focus below the map or choose Focus Mode in Settings for a flat grid, silent play and short results. Dots show automatic exclusions, X marks are your notes, checks are finds and red diamonds show misses. Tap Adventure to restore the scenery and your sound preferences. Both views share your attempt, tools and rewards. The choice is saved with the campaign or the current playtest map. See the [Phase 1K plan](docs/implementation-plan.md#phase-1k--validate-the-game) and [competitive research](docs/competitive-research.md).
+
+**Playtest shortcuts** — Append `?playtest=09` through `?playtest=25` to jump directly to a challenge, even on a fresh device. Try `?playtest=11` for the new Hard run, `?playtest=19` for Master or `?playtest=25` for the finale. Tap the map number or Playtest badge to switch between them. Each attempt survives refreshes in that tab. Restart for a clean board. The main menu returns to the normal campaign. Test solves leave campaign progress, unlocks and rewards unchanged.
+
+**Tap or left-click** an empty square to dig. A miss costs one heart and leaves a random piece of junk with a red badge. **Hold or right-click** to toggle a pebble-and-shell X for free. After the X appears, drag to mark more squares. Start on an X to erase marks instead. Undo works one square at a time. Erase your note before digging. Undo only affects removable marks. Each island, row and column needs one token. Tokens cannot touch, even diagonally. Skulls are automatic. The gear opens rules, accessibility and audio settings. Use the map menu for scores and replay. Switching maps clears the active attempt after confirmation.
+
+Each new dig plays a sandy scoop. A miss adds a short fart and uncovers a boot, can, fish skeleton, sock, bottle or banana peel. The item stays put through reloads. Mute silences both sounds.
+
+The [encore voyage](docs/phase-1k.md#encore-voyage) starts after the original ten maps. Maps 11–14 use 8×8 grids, 15–22 use 10×10 and 23–25 use 12×12. All Hard and Master boards now pass the [guess resistance checks](docs/phase-1k/resistance/README.md). Previous scores and in-progress campaign layouts carry over. Restart to try a replacement board.
 
 ## Hearts and scoring
 
 Start by looking for an island with just one square. Every island needs a coin, so that square is a sure find. Then look for a row, column or island with only one opening.
 
-All three current maps are Easy. A find refills all three hearts. A miss stays on your scorecard after a refill. Finish with zero mistakes for three stars and 100 coins, one or two mistakes for two stars and 60 coins, or three or more mistakes for one star and 30 coins. Improving a previous score pays the difference. Running out of hearts ends the attempt.
+Maps 01–03 are Easy and refill all three hearts on a find. Medium maps 04–06 restore one heart per find. Hard maps 07–09 and 11–18 start with three hearts. Master maps 10 and 19–25 start with two. Neither gives refills. A miss stays on your scorecard after a refill. Finish with zero mistakes for three stars and 100 coins, one or two mistakes for two stars and 60 coins, or three or more mistakes for one star and 30 coins. Improving a previous score pays the difference. Running out of hearts ends the attempt.
+
+## Ask Clack
+
+Tap Clack or **Ask Clack** for a hint. Practice is free. On campaign maps, confirming a new clue spends one heart. Clack never takes your last heart. Follow-ups are free until your next find. Investigate the options inside the blue dotted outlines. Place shell Xs on yellow outlines and ask again. A green ring means a dig is logically certain. Clack explains confinement, touch-all and blocking. Master leaves one advanced technique for you to discover. A hint leaves stars and coins intact. Complete a map without purchasing a hint to collect its gold **Unassisted** seal in the Guild book. You can earn it on a replay.
+
+After 30 seconds of inactivity Clack may offer help. The reminder is free. Settings lets you turn off crew chatter or disable Island music. Music starts on by default after player interaction and respects saved preferences. Each map has its own tune, shown beside that switch, and distinct gameplay cues. Beach sounds start quietly after Play. Switch them off separately in Settings. Mute silences the surf, music and effects. Reduce motion stops the water, palms and gulls. The puzzle updates ambient motion at 12 frames per second while taps, unlocks and reactions keep their normal timing. Ambient motion pauses behind dialogs, in hidden tabs and after 30 seconds without input. Tap or press a key to resume it.
 
 ## Bootcamp Beach and the Guild
 
-Choose Play for a skippable tour, or open the Guild book to practice again. Training uses two separate 4×4 maps and unlimited attempts. Tap a skull to see why a square is blocked. No campaign moves or rewards carry over from training.
+Choose Play for a skippable tour, or open the Guild book to practice again. Basic training uses two separate 4×4 maps and unlimited attempts. Before Map 04, choose Start practice or Skip to Map 04. Advanced Bootcamp offers a third practice map. Use five shell marks to prove the first dig. Ask Clack for free demonstrations, skip the lesson or replay it anytime from Help or the Guild book. Tap a skull to see why a square is blocked. No campaign moves or rewards carry over from training.
 
-Clear a new map to earn a Guild seal. The first seal unlocks the spyglass and the third unlocks chalk. Select Tools, choose a tool, then tap any square to inspect its row and column or island. Done returns to digging. Replays can improve scores without adding seals. First Mate and Captain are previews for longer voyages.
+Clear a new map to earn a Guild seal. The first seal unlocks the spyglass and the third unlocks chalk. Select Tools, choose a tool, then tap any square to inspect its row and column or island. Done returns to digging. Replays can improve scores without adding rank seals. Ten seals unlock First Mate and Clack’s ledger. All 25 seals earn the Captain portrait.
 
 ## Checks
 
-- `npm test` checks the three [verified traces](docs/phase-0a/README.md), scoring, undo and adjacency.
+- [Offline puzzle tools](docs/phase-1k.md) live in this repo. Run `dart pub get --enforce-lockfile` once, then `dart test packages/puzzle_core tools/level_generator` and `(cd docs/phase-1h && dart check.dart --current --report)`. Dart is optional for browser development.
+- `npm test` checks the [opening maps](docs/phase-0a/README.md), [Map 04](docs/phase-1f/README.md), [Maps 05–06](docs/phase-1h/README.md), [Maps 07–25 and their blind play odds](docs/phase-1k/resistance/README.md), Clack’s hints, scoring, undo and adjacency.
 - `npm run build` type-checks and creates the static site in dist.
-- `npm run test:browser` serves that build locally and tests all three maps with Playwright. Install its browser with `npx playwright install chromium` or set CHROME_PATH to a Chrome executable. Set SHOTS to an existing folder to capture viewport screenshots.
+- `npm run test:browser` serves that build locally and tests all 25 maps with Playwright. Install its browser with `npx playwright install chromium` or set CHROME_PATH to a Chrome executable. Set SHOTS to an existing folder to capture viewport screenshots.
 - See the [official implementation plan](docs/implementation-plan.md) for production scope and pending playtests.

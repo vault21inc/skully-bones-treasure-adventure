@@ -1,18 +1,101 @@
 # Skully Bones Treasure Adventure
 
-Browser edition • Official implementation plan • December 15, 2026
+Browser edition • Official implementation plan • December 16, 2026
 
 **Skelly is an apprentice undead pirate. She wants to earn her captain’s hat. Clack wants his desk job back.**
 
 Skully Bones is one of several guilds of undead pirates hunting buried treasure. Skelly belongs to Skully Bones. It assigns Clack, a Certified Pirate Accountant, to supervise her and certify every find. The Guild counts recovered chests. Clack calculates their value. They can both be right about a damp sock.
 
+## Phase 1K • Validate the game
+
+[Competitive research and playtest lessons](competitive-research.md) inform this phase. Keep the puzzle calm and make the voyage rewarding. Test whether people choose another map and return on their own before investing in production services.
+
+1. **Implemented for playtesting • Focus Mode.** Offer a persistent, reversible switch during play and in Settings. Use a muted background, flat regions, clear boundaries, simple marks, quiet controls and short results. Pause crew, ambient motion and sound during focused play. Preserve personal settings for Adventure.
+2. **Implemented for playtesting • Simpler Adventure.** Keep chapter art, crew and chest rewards. Quiet the toolbar, progress display and board marks. Preserve native page zoom. Both modes share the same attempt, tools, hint costs, accessibility options, scores and Guild progress.
+3. **Implemented • Export checks and difficulty grading.** The [local tools](phase-1k.md) verify complete answers before writing and on replay. Maps 01–25 pass uniqueness and proof checks. The new selection score compares opening effort, sustained deductions, variety and endgame pressure across eight orientations. The weights remain provisional until playtesting.
+4. **Implemented • 25-map sample.** [Maps 11–25](phase-1k.md#encore-voyage) add eight Hard and seven Master boards after the original voyage. The solver needs another deduction with three tokens left on every new map. Keep the complete campaign audit, symmetry check and independent enumeration in the release checks. Next, compare the predicted pacing with actual play and check small-screen mis-taps.
+5. **Implemented • Guess resistance.** Replaced all 11 Hard and eight Master layouts. The [selection limits and results](phase-1k/resistance/README.md) cover island size, repeated small islands, reaching five finds and clearing a map by guessing. Average blind clear rates fell from 45.28% to 12.10% on Hard and 9.61% to 1.20% on Master. Keep current digging, hearts and automatic exclusions. Compare first attempts and retries separately and ask testers which finds they guessed.
+6. **Explore motivation.** Prototype a useful treasure and a shared daily puzzle separately. See if either makes people return voluntarily.
+7. **Evaluate difficulty.** Assess two-token play on paper before any rules or solver change. Require separate approval and a verification plan. Keep the current one-token campaign intact.
+8. **External playtest.** Recruit 15–25 beginners and experienced solvers. Alternate starting mode and puzzle order across testers on comparable boards. Allow switching, then observe which mode they choose on the next map. Ask what they learned, what felt unfair, whether the reward mattered and what they would pay. Track voluntary next starts, next-day returns, hints, errors and device size with consent. No login required.
+
+Before Phase 2, compare [observed performance](phase-1k.md#playtest-calibration) with the predicted pacing by experience level, decide which changes to keep and document remaining usability issues. Treat stated price interest as preliminary. Keep guest play and local saves through Phase 3.
+
+### First browser checks
+
+The mode switch preserves moves, a paid hint and the selected spyglass line. The browser playthrough checks mode persistence, silent play and a Focus solve. Chrome layout checks covered one map per chapter at eight viewport sizes from 320×568 to 1440×900, including short landscape phones. Verify tap accuracy and legibility on physical phones before drawing conclusions.
+
+On a single headless Chrome run at 390×844, the first map used 2 ms of main-thread task time in Focus and 58 ms in Adventure over successive 4.5-second idle samples. Both reported zero layouts. This short check includes different sound and scenery settings and does not predict device battery use.
+
+## First chest and Brass spyglass
+
+Clack appraises the object inside each chest. The Guild pays for solving the map and awards the Brass spyglass with the first promotion, regardless of the object’s value. On first entry to Map 02, show a sample row with seven skulls and one possible coin spot. Offer free inspection or immediate digging. Keep the explanation in Tools. Inspection outlines a row and column without spending a heart, changing the board or consulting the solution. Done returns to digging.
+
+## Phase 1J • Compare larger boards
+
+[Map 09 and Map 10](phase-1j/README.md) now use 10×10 Hard and 12×12 Master boards. Maps 01–08 remain 8×8. Compare the two through the direct playtest links, recording tap accuracy and deduction difficulty separately.
+
+## Phase 1I • Larger Master playtest (superseded)
+
+[Map 10](phase-1i/README.md) expands to 10×10 with ten islands and ten tokens. Keep Maps 01–09 at 8×8 for comparison. Existing attempts finish on their original layouts. Restart, replay or open `?playtest=10` for the larger board. Test difficulty and tap accuracy separately before expanding other chapters.
+
+## Phase 1H • Sustained difficulty
+
+Playtest feedback identified an easy finale. Keep Maps 01–04 and use the [verified replacement pack](phase-1h/README.md) for 05–10. Compare reasoning after each find as well as the opening. Preserve all 8×8 rules, unique solutions, full logic proofs and Clack’s four-family hint limit. Resume original layouts for existing attempts until restart or replay.
+
+Before expanding the pack, have experienced players try Maps 07–10 and report where the puzzle becomes automatic. The solver verifies a logical path. Players determine whether the challenge feels right.
+
+## Phase 1G • Four chapters
+
+The [approved concept sheet](concept-art/phase-1g-chapters.png) is the official visual reference for this voyage. Keep Skelly’s rank outfit, Clack’s proportions and the board consistent across destinations. Use the existing clear beach at the start and standalone paintings without title ribbons for the next three chapters.
+
+| Chapter | Maps | Difficulty | Ambient details | Music |
+| --- | --- | --- | --- | --- |
+| Biscuit Beach | 01–03 | Easy | Daylight surf, swaying palms and occasional gulls | Sand Dollar Strut, Coconut Skip, Glass Float Waltz |
+| Shipwreck Shore | 04–06 | Medium | Sunset reflections around the wreck | Timbers at Dusk, The Spar and the Starfish, Sunken Brass |
+| Crooked Cove | 07–09 | Hard | Warm lanterns in the cove | Ledger by Lantern, Smuggler’s Shuffle, Past Due |
+| Dead Man’s Lagoon | 10 | Master | Moonlight on water and a faint glow in the skull cliff | The Moon Keeps Watch |
+
+Use the verified map difficulty to select the scene. Select the score by map number, including replays and saved attempts. The title and Bootcamp use the first score. Settings shows the track name beside Island music. Music defaults on after player interaction and respects saved preferences. Each eight-bar tune adds an offbeat bass response on alternate passes.
+
+Keep one music timer active at most. Reuse the two surf buffers at map-specific speeds. A mark slides in pitch, a find plays the map’s short coin phrase and a clear resolves in its key. Keep the shovel and comic miss recognizable by varying playback speed. Music and beach sounds have independent switches. Mute covers all three sound categories.
+Preserve saved map numbers and unlocks. Group the map picker by chapter. Clack welcomes the player on Map 01 and introduces the new heart rules at 04, 07 and 10. Advanced Bootcamp comes before the Map 04 arrival. Leave restarts free of repeated introductions.
+
+Keep ambient motion outside the puzzle. Sample small glints and light fades on the shared 12 fps clock. Stop the clock during dialogs, rest, quiet mode and reduced motion. Reuse the surf and audio engine across chapters.
+
+A 1440 × 900 headless Brave check with audio muted measured 110, 102, 90 and 112 ms of main-thread work respectively over 4.5 seconds of foreground idle time. The same maps previously measured 117, 117, 113 and 115 ms. All samples had zero layouts. Use these short runs as a regression check only. Complete the [five-player phone playtest](phase-1g-playtest.md) before Phase 2.
+
+## Phase 1F • Difficulty progression
+
+- [Maps 04–10](phase-1f/README.md) add three Medium, three Hard and one Master challenge with verified deduction traces. Existing guests keep their scores and unlock the next map in order. The three approved finds rotate through the voyage.
+- Clack uses confirmed tokens and misses. He explains one deduction at a time. Dotted squares show candidates and yellow outlines identify safe pencil marks for eliminations. Only independently proven marks advance the explanation. One heart covers follow-ups until the next find. No charge if Clack runs out of player-facing deductions.
+- Offer Advanced Bootcamp before Map 04. Use a separate, unscored 4×4 board. Practice confinement, touch-all and blocking with five marks before the first dig. Early digs receive coaching without a penalty. Players can skip the course and replay it from Help or the Guild book.
+- Use blue dotted outlines for options to investigate, yellow boxes for eliminations and a green ring only for a proven dig. A purchased clue can progress through all three cues before another heart is needed.
+- Playtest the shift from Easy to Medium and the Master stopping point. Check whether players recognize the difference between a group with one opening and a square to eliminate.
+
+## Phase 1E • Crew dialogue and rewards
+
+- Clack offers help after 30 seconds without input, once per pause between digs. A reminder never purchases a hint. He suggests counting openings at one heart and offers free rereading when a clue is active. Skelly replies if play stays idle. Crew chatter is optional.
+- Keep the grid clear on phones and desktops. Fade board marks and coins into place. Keep the chest still until the reveal. Show the benefits stamp only when hearts actually refill during a solve. Pause chatter during tools, dialogs and hidden tabs. Respect reduced motion.
+- Reveal the appraisal after the chest opens. Show the old and new portraits at promotion. The field book lists a separate gold Unassisted seal for each map finished without buying a hint. Misses still cost hearts and affect stars. Rereading never charges twice. Keep rank seals and coins independent. Start a fresh attempt for eligibility when older saves lack hint history.
+- Keep slow surf, shimmer, palm movement and occasional distant gulls behind the board. Disable scenery motion with either reduced-motion setting. Start quiet stereo surf on interaction, save the Beach sounds preference and stop ambient loops in hidden tabs.
+- Play an original optional island tune with separate dig and promotion sounds. Mute covers all audio.
+- Keep the preview local until the owner is ready. Pending checks include physical phones, audio balance and the five-player test below. Record whether each solve used Clack.
+
 ## Phase 1D • Bootcamp Beach and the Guild
 
 ### Browser implementation
 
-Play opens Bootcamp Beach for new guests. The Guild book and How to Play let returning players revisit it without clearing a saved attempt. The disposable 4×4 practice boards are the only exceptions to the 8×8 campaign format. Training starts over on reload. Completing the tour records graduation locally when the player leaves the certificate. A sweep advances every 3.2 seconds or on demand. Reduced motion makes it entirely player-paced. Tap an automatic skull for the source coin and reason. The optional long-press or right-click exercise shows a removable X becoming a locked skull.
+Play opens Bootcamp Beach for new guests. The Guild book and How to Play let returning players revisit it without clearing a saved attempt. Practice uses disposable 4×4 boards. Training starts over on reload. Completing the tour records graduation locally when the player leaves the certificate. A sweep advances every 3.2 seconds or on demand. Reduced motion makes it entirely player-paced. Tap an automatic skull for the source coin and reason. The optional long-press or right-click exercise shows a removable X becoming a locked skull.
 
 The field book and promotion panel use portraits from the official rank sheet. The current menu and reaction sprites add a brass pin and a short cape as separate layers. Chest illustrations remain fixed. The two higher uniforms appear in the book until enough maps exist to earn them. Future art work includes full costume-specific reaction sheets and rank-specific reveals.
+
+### Ask Clack
+
+1. Offer free coaching on both practice boards. Teach the campaign price before graduation. Keep practice separate from campaign hearts.
+2. Use Giveaway Cell on visible islands, rows and columns. Count pencil Xs as possible openings. Outline the group and explain the rule. Leave the dig to the player.
+3. Show the campaign fee of one heart and the resulting balance before confirmation. Protect the last heart. Save the clue with the attempt until the next find. Rereading, canceling and unavailable clues cost nothing. Keep mistakes, rewards and heart recovery unchanged.
+4. Verify all five boards, pencil notes, confirmation, reload, recovery and last-heart protection before outside playtesting.
 
 ### Delivery and checks
 
@@ -26,7 +109,7 @@ The field book and promotion panel use portraits from the official rank sheet. T
 2. **Make one deduction.** Show [Clack’s rule cards](concept-art/bootcamp-rules.png), then the [practice map](concept-art/bootcamp-practice.png). Every island must contain one coin. Ask players to find a one-square island and explain why it guarantees a coin. After the first sweep, teach them to look for one remaining opening in any row, column or island. Never point to a campaign square. Let the player tap or click the square to dig. Replay the [skull sweep](concept-art/bootcamp-elimination.png) on demand. Explain each automatic mark from the visible board.
 3. **Make one decision alone.** Ask which island now has only one spot left. Leave the choice to the player. Teach removable X marks and give unlimited retries. Finish with an independent practice solve and the [graduation stamp](concept-art/bootcamp-graduation.png). Skipping and graduating both lead to Biscuit Beach as an apprentice. Training never reveals a campaign move or awards campaign credit.
 4. **Set up the payoff.** Eight successful digs release eight latches. Skelly braces for a mountain of gold. The chest contains a single damp sock. Clack pinches his nose and presents the receipt stamped **WORTHLESS**.
-5. **Make returning easy.** Show score, coins, the Guild verdict and **Next map**. Add **Save across devices** with Phase 2. Never interrupt a solve with an account prompt.
+5. **Make returning easy.** Show score, coins, the Guild verdict and **Next map**. Add **Save across devices** with Phase 4. Never interrupt a solve with an account prompt.
 
 The first minute should get players through their first independent deduction. The chest can wait until they finish. Teach removable ink marks and Confinement when the player encounters a board that needs them.
 
@@ -50,7 +133,7 @@ On the first beach, Clack stamps the sock **WORTHLESS**, then reluctantly stamps
 
 ![Skelly in the five official uniforms from Apprentice through Captain](concept-art/skelly-guild-ranks.png)
 
-The approved lineup governs every rank, including the Captain’s red plume and embroidered coat. Keep all five visible in the field book. The three-map prototype can award Beachcomber and Treasure Scout. First Mate and Captain require future maps.
+The approved lineup governs every rank, including the Captain’s red plume and embroidered coat. Keep all five visible in the field book. Ten maps allow promotion through First Mate. Captain requires future maps.
 
 Give each distinct campaign map one space in Clack’s ledger. Its first successful clear earns one seal, regardless of lives left or appraisal. Derive rank from completed map IDs so replays and merged saves cannot duplicate seals. Keep existing star and coin scoring separate. Show the next milestone beside Next map without delaying play.
 
@@ -66,9 +149,11 @@ Skelly starts Bootcamp Beach and her first campaign map in the [ragged apprentic
 
 Show the new outfit when Clack certifies the promotion. Use the highest earned rank on return and replay. Keep the First Mate illustration as a costume reference only. The welcome screen introduces the apprentice.
 
-Use the first two promotions with the three playable maps. Playtest the later thresholds as the campaign grows. Tools only reorganize visible information. They never consult the solution, flag a correct move or spend coins. Keep basic rules, accessible board cues and explanations of automatic marks available from the start.
+Use the first three promotions with the ten playable maps. Playtest the later thresholds as the campaign grows. Tools only reorganize visible information. They never consult the solution, flag a correct move or spend coins. Keep basic rules, accessible board cues and explanations of automatic marks available from the start.
 
 ### Phase 1C • Official Skelly animations
+
+The Phase 1C storyboards below document the original artwork. Phase 1E supersedes their timing and pose changes. Keep a single illustration per reaction, including on results screens.
 
 Use the [expression sheet](concept-art/phase-1c-skully-faces.png) for Skelly’s face. Her resting expression is a kind, closed grin. Let his eyes and eyebrows tell the story. Save the wide jaw drop for surprise.
 
@@ -98,15 +183,15 @@ Read each storyboard row from left to right. Each sequence now has five illustra
 
 The final dig goes directly to results. Show the tax gag only for a fresh zero-mistake clear, before the map’s treasure reveal. Taxes are a visual joke and never affect rewards. Keep navigation available immediately. Reduced motion and returning to completed maps skip the animated introduction.
 
-**Art direction.** Use the [approved character sheet](concept-art/skully-and-clack-googly-eyes.png) for all illustrations and animation. The [day](../../TheGame/assets/example%20board1.jpg) and [night](../../TheGame/assets/example%20board2.jpg) boards suggest a lovely change of scenery. Move dense foliage, waves and ruins to the margins. Inside each region use a flat wash, a faint repeated pattern and a heavy ink edge. Keep grid lines crisp. Redraw production layers with real transparency and confirm rights before shipping any reference art.
+**Art direction.** Use the [approved character sheet](concept-art/skully-and-clack-googly-eyes.png) for all illustrations and animation. Use the [chapter designs](concept-art/phase-1g-chapters.png) for day and night scenery. Move dense foliage, waves and ruins to the margins. Trace one continuous sandy shoreline around each colored island, with turquoise water separating neighboring islands. Put small palms and rocks along the shore. Keep the grid lines crisp and the center of every square clear for coins and marks. Base scenery only on the island layout, never on the solution. High contrast keeps flat fills, heavy boundaries and region letters. Redraw production layers with real transparency and confirm rights before shipping any reference art.
 
 **Stage the comedy around the board.** On phones, put Skelly, the chest and three life icons in a narrow strip above the square map. Keep Undo, Tools and Restart below it. On desktop, move the performers to the sides and cap the board size. Nothing wanders over an unsolved cell. At 360 CSS pixels wide, aim for a 336-pixel board with 42-pixel cells. Keep browser zoom available.
 
 | Moment | Sight and sound | Pacing |
 |---|---|---|
-| Mark | Ink scratches into a crooked X | Immediate. Vary the pencil sound slightly. |
-| Correct dig | Token springs up, seals stamp down, a latch pings | Unlock input immediately. Let eight pings form a shanty. |
-| Wrong dig | A boot sprouts, Skelly drops her jaw, one life cracks | Keep the board legible. Never ridicule the player. |
+| Mark | Shells and pebbles form an X | Immediate. Vary the pencil sound slightly. |
+| Correct dig | A shovel scoops sand, the token appears and a latch pings | Unlock input immediately. Let eight pings form a shanty. |
+| Wrong dig | A scoop and a short fart reveal a random piece of junk. Store the item with the miss and deduct one heart | Keep the board legible. Never ridicule the player. |
 | Last life lost | Clack hands Skelly a tiny shovel and a very large invoice | One tap to retry. No waiting. |
 | Perfect clear | Skelly celebrates. Clack delivers the map’s verdict. | Skippable. Next map is already active. |
 
@@ -114,10 +199,10 @@ Start with three reward jokes and a rare alternate ending. Save the last few jok
 
 ## Puzzle contract
 
-Keep the [original rules and scoring](../../TheGame/README.md) except for the proposed browser controls and account changes below.
+Use the [browser rules and scoring](../README.md#hearts-and-scoring) and the constraints below.
 
-- Each 8×8 map has eight connected regions. Place eight tokens, one per row, column and region. Touching, including corner contact, is forbidden. Long diagonals are legal. Preserve the valid placement fixture `[0, 2, 4, 6, 1, 3, 5, 7]` with compatible regions.
-- Tap or left-click an empty square to dig. Hold for 480 ms or right-click to toggle a removable charcoal X for free. Clear this note before digging. A missed dig leaves a red circled X until the attempt ends. Ignore repeated digs on it, including after reload. Automatic skulls remain distinct. Tool inspection never spends hearts. Done resumes digging.
+- Each campaign map has eight, ten or twelve connected regions, matching its side length. Place one token per row, column and region. Touching, including corner contact, is forbidden. Long diagonals are legal. Preserve the valid placement fixture `[0, 2, 4, 6, 1, 3, 5, 7]` with compatible regions.
+- Tap or left-click an empty square to dig. Hold for 480 ms or right-click to toggle a removable X made of pebbles and shells for free. Clear this note before digging. A missed dig leaves a random piece of junk with a red X badge until the attempt ends. Ignore repeated digs on it, including after reload. Automatic skulls remain distinct. Tool inspection never spends hearts. Done resumes digging.
 - Arrow keys move focus, X marks, Enter digs and Ctrl/Cmd+Z undoes. Announce coordinates, region, mark state and results to screen readers. Offer reduced motion, mute, high contrast and visible focus. Give every sound a visual counterpart.
 - Check digs against the unique solution immediately, including visually plausible wrong guesses. Each new miss costs one heart and counts as one mistake. At zero hearts the attempt ends. Locked squares, inspection and pencil marks cost nothing. Undo affects only player marks and cannot overwrite later automatic marks. Restart clears the board and restores all lives.
 - Advance linearly. Score completed maps by total mistakes in this attempt, including mistakes before a refill. Zero earns three stars and 100 coins. One or two earn two stars and 60 coins. Three or more earn one star and 30 coins. Failed runs earn nothing. The replay rule awards only improvements to each level’s best result, so a replay from one to three stars adds two stars and 70 coins. Defer spending.
@@ -132,35 +217,35 @@ Keep the [original rules and scoring](../../TheGame/README.md) except for the pr
 | Hard | 3 | None |
 | Master | 2 | None |
 
-Apply recovery immediately, including the final coin. Keep all mistakes and red marks until restart. Save each move before playing effects. The three Biscuit Beach maps are Easy. Bootcamp Beach has unlimited attempts and no score.
+Apply recovery immediately, including the final coin. Keep all mistakes and junk until restart. Save each move before playing effects. The first three Biscuit Beach maps are Easy. Bootcamp Beach has unlimited attempts and no score.
 
-On Easy and Medium maps, little hearts fly toward the meter and Clack stamps **HEALTH BENEFITS APPROVED** with his existing approval gesture. A find at full health sends a celebratory heart without adding lives. Show the stamp in the results on the final dig. Reduced motion skips the flight and shows the stamp immediately. Resuming a save never repeats a payout or stamp.
+When a find restores hearts, update the meter and fade in **HEALTH BENEFITS APPROVED**. A find at full health leaves the meter alone. Show the stamp in the results on the final dig. Reduced motion shows the stamp immediately. Resuming a save never repeats a payout or stamp.
 
 Preserve prior best scores. For older attempts without a mistake count, use the larger of the saved miss count and the number of hearts lost under the original three-heart rules.
 
 ## A fresh web project
 
-Create a clean web codebase alongside the original during implementation. Preserve the original TheGame checkout as a reference and test oracle. The proposed production stack needs no Flutter runtime or native installation.
+The browser game and its offline Dart tooling share this repository. Players need only a browser. The original TheGame checkout remains untouched and can be archived separately.
 
 | Area | Proposed choice | Reason |
 |---|---|---|
-| Browser | TypeScript, Vite, semantic HTML, CSS Grid, SVG art and Web Audio | A 64-cell board is small. Native controls simplify touch, keyboard navigation and accessibility. Load audio after interaction and defer later scenery. |
+| Browser | TypeScript, Vite, semantic HTML, CSS Grid, SVG art and Web Audio | Campaign boards contain up to 144 cells. Native controls simplify touch, keyboard navigation and accessibility. Load audio after interaction and defer later scenery. |
 | Game rules | Pure TypeScript functions shared by browser and Node tooling | One set of rules for moves, housekeeping and tests. Keep rendering, storage and login out of the engine. |
 | Content | Node CLI producing versioned static JSON packs | Generate before release. Ship the first map immediately and fetch later packs in small batches. Keep full solve traces in QA artifacts. |
 | Saves | Versioned localStorage for the small guest save, Supabase Auth and Postgres for signed-in players | Play through a connection drop. Sync only when signed in. Use per-user database access policies and test cross-account isolation. |
 | Delivery | Static HTTPS hosting with a CDN, separate staging and production domains | A URL is sufficient. Cache the shell and current pack after first load. Pin active attempts to a content version. |
 
-**What the review found.** The [status notes](../../TheGame/docs/status.md), [Dart core](../../TheGame/packages/puzzle_core/lib/puzzle_core.dart) and [candidate builder](../../TheGame/tools/level_generator/lib/src/candidate_generator.dart) show real progress beyond the initial design. The core includes validation, deductions, uniqueness checking and grading. Placement, region growth and uniqueness filtering exist separately. The [export pipeline](../../TheGame/tools/level_generator/lib/src/level_generation_pipeline.dart) still explicitly rejects nonzero counts. There is no playable app or verified launch pack. Use the existing tests and 17 deduction scenarios as specifications. Do not assume difficulty thresholds are calibrated.
+**Current tools.** The [Dart core](../packages/puzzle_core/lib/puzzle_core.dart), [candidate builder](../tools/level_generator/lib/src/candidate_generator.dart), tests and lockfile live here. Use the [Phase 1K workflow](phase-1k.md) for campaign verification, ranking and calibration. Python and C++ still generate candidates. The generic [Dart pipeline](../tools/level_generator/lib/src/level_generation_pipeline.dart) stops at an empty pack. The phase scripts handle selected exports.
 
 **Phase 0A complete.** The [three opening puzzles and verification report](phase-0a/README.md) are ready for playtesting. The default three-cell minimum prevents a first Giveaway. Lowering the minimum alone yielded no unique boards in 5,000 attempts. An experimental growth method yielded 317 distinct verified Easy boards with one single-cell region each. Adopt this growth method for Easy. Require exactly one single-cell region and seven connected regions of 3–15 cells. Keep other bands unchanged and verify each generated puzzle with the solver and grader.
 
-**Keep the first build small.** Build only the browser move rules for the first playtest. After the playtest, port the full [eight-stage pipeline](../../TheGame/docs/level-generation.md) to TypeScript and compare outcomes with Dart on identical inputs before retiring the reference. If the temporary harness yields too few boards, measure rejection rates by stage before changing any constraints.
+**Phase 2.** Port the [eight-stage pipeline](level-generation.md) to TypeScript. Compare uniqueness, answers, proofs, bands, selection scores and blind play probabilities against the local Dart fixtures before retiring the reference. Measure rejection rates by stage before changing constraints.
 
 **Trust boundary.** A local solution can be inspected by a determined player. Accept this for private solo scores. Keep payment entitlements server-side if selling access. Revisit score verification before offering competitive rewards.
 
-## Accounts and launch dependencies
+## Phase 4 • Accounts and launch dependencies
 
-**Check Apple eligibility first.** [Apple’s web authentication requirements](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple?changes=_5) specify an existing App Store app using Sign in with Apple. Verify the developer account has an eligible related app. [Apple’s setup guide](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/) covers linking a Services ID to a primary App ID, domains and return URLs. If eligibility is unclear, confirm it with Apple before promising a release date. Keep guest and Google development moving. Both providers remain release requirements unless the owner changes scope. Players should never have to install an app.
+**At the start of the final phase, check Apple eligibility.** [Apple’s web authentication requirements](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple?changes=_5) specify an existing App Store app using Sign in with Apple. Verify the developer account has an eligible related app. [Apple’s setup guide](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/) covers linking a Services ID to a primary App ID, domains and return URLs. If eligibility is unclear, confirm it with Apple before promising a release date. Keep guest play available. Both providers remain release requirements unless the owner changes scope. Players should never have to install an app.
 
 1. Prove [Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [Apple OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) on the staging domain. Register callbacks, restrict redirects and keep signing credentials off the client. Assign an owner for Apple client-secret renewal before the six-month expiry.
 2. Save each move locally before any redirect. On first login show what guest progress will be imported. Use a stable account ID. Never infer account ownership from matching emails. Test Apple’s Hide My Email and canceled login.
@@ -170,17 +255,18 @@ Create a clean web codebase alongside the original during implementation. Preser
 
 ## Phase 1 guest build
 
-Run the [browser project](../README.md) to play the three maps. The prototype draws the board over responsive beach illustrations. Phase 1A separates the cast into two transparent six-pose sprite sheets. In Phase 1C, Skelly studies her map while Clack checks the ledger. A find triggers a jump and a stamp. A miss gets a dropped jaw and a new ledger entry. The crew stays worried at one life, celebrates with the map’s treasure on victory and presents an invoice on defeat. Reduced motion keeps static reactions and disables idle animation. The game records each guest action synchronously so an immediate reload retains the latest move. No login or server is required for saving.
+Run the [browser project](../README.md) to play all 25 maps. The prototype draws the board over responsive beach illustrations. Phase 1A separates the cast into two transparent six-pose sprite sheets. Each map uses a distinct pair of resting drawings from the existing reaction sheets. Map 01 keeps the original reading poses and matching independent eyelid animations. On Maps 02–10, omit the reading eyelids, which would land off the faces. Keep both characters still between short actions. After roughly four seconds, one character acts for two to three seconds. Allow four to eight seconds of quiet before the other acts. Skelly checks a chart, examines treasure or reads a bill. Clack turns a page, works the adding machine or stamps paperwork. Crossfade fixed drawings from the existing sheets on the shared beach clock. Interrupt for misses, results, dialogs and inactivity. Resume from the map’s resting poses. A miss triggers a single reaction for 2.4 seconds. Skelly drops her jaw or, when one heart remains, Clack checks the expense. Neither loops. The crew presents an invoice on defeat. Reduced motion keeps static reactions and disables idle animation. The game records each guest action synchronously so an immediate reload retains the latest move. No login or server is required for saving.
 
 ## Production sequence
 
 | Phase | Deliverable | Exit test |
 |---|---|---|
-| 0 • Remove launch risks | Apple eligibility result, staging login experiments, three verified tutorial candidates and a phone-size art study | Document provider blockers. Verify each board’s solution, trace and first teaching move. |
-| 1 • Make three maps delightful | Guest play from link to chest, one beach scene, Skelly and Clack, sound, local resume, accessible controls and three payoffs | Five new players try it on phones. Aim for four to solve the first board unaided and three to start the next voluntarily. Ask what made them laugh and what felt unfair. |
-| 2 • Save the voyage | Google and Apple sign-in, cloud saves, offline retry and conflict handling | Start on a phone, sign in, continue on desktop, disconnect, reconnect and replay. Verify no lost progress, duplicated coins or leaked saves. |
-| 3 • Prove the content | Full generator, Easy/Medium/Hard trace fixtures, Master checks and a 25-board playtest | Compare against Dart, reject duplicates under symmetry, reproduce packs by seed, measure difficulty and tune ordering from observed stalls. |
-| 4 • Ship | 500 verified levels, polished scenery and joke rotations, production auth, purchase restoration if paid, privacy and support pages | Verify 200 Easy, 175 Medium, 100 Hard and 25 Master. Test iPhone Safari, Android Chrome and desktop Safari, Chrome, Firefox and Edge. Both sign-ins must work in production. |
+| 0 • Remove launch risks | Three verified tutorial candidates and a phone-size art study | Document provider blockers. Verify each board’s solution, trace and first teaching move. |
+| 1 • Make ten maps delightful | Guest play from link to chest, four chapters, Skelly and Clack, sound, local resume, accessible controls and three payoffs | Five new players try it on phones. Aim for four to solve the first board unaided and three to start the next voluntarily. Ask what made them laugh and what felt unfair. |
+| 1K • Validate the game | Focus and Adventure, export verification, difficulty grading, guess resistance, 25-map sample, reward and return experiments | Review external playtests and decide which features merit further production. |
+| 2 • Prove the content | Complete the generator, verify difficulty fixtures and calibrate against the 25-map sample | Compare with Dart, reject symmetry duplicates, reproduce packs by seed and tune ordering from observed stalls. |
+| 3 • Quality and content | 500 verified levels, pacing, accessibility, performance, scenery and joke rotations | Verify 200 Easy, 175 Medium, 100 Hard and 25 Master. Test both modes on iPhone Safari, Android Chrome and desktop Safari, Chrome, Firefox and Edge. |
+| 4 • Save the voyage and ship | Provider eligibility and staging, Google and Apple sign-in, guest import, cloud saves, offline retry, conflict handling, production auth, purchase restoration if paid, privacy and support | Start on a phone, sign in, continue on desktop, disconnect, reconnect and replay. Test both providers, cancellation, stale tabs and account isolation. Verify no lost progress, duplicated coins or leaked saves. |
 
 Automate rule and save tests alongside each behavior change. Use browser tests for gestures, keyboard, refresh, login cancellation, stale tabs and network loss. Check real devices for 60 fps during mark sweeps, legibility in both themes and responsive input on slow connections. Playtest the first three boards before commissioning the full art set.
 
@@ -188,7 +274,7 @@ Automate rule and save tests alongside each behavior change. Use browser tests f
 
 ## Phase 0 • Concept art and viewport requirements
 
-The Biscuit Beach layouts show the approved characters on phone and desktop. Use sky blue, turquoise water, leafy greens and natural golden sand. Keep whites crisp and purple limited to small accents. Use smooth rounded controls and a thin teal frame without driftwood textures. The original project references above point to the sibling TheGame directory. The concepts below live in this project.
+The Biscuit Beach layouts show the approved characters on phone and desktop. Use sky blue, turquoise water, leafy greens and natural golden sand. Keep whites crisp and purple limited to small accents. Use smooth rounded controls and a thin teal frame without driftwood textures. The concepts and verification tools live in this repository.
 
 ### Official logo and title screens
 
@@ -235,7 +321,7 @@ Skelly’s rounded sockets frame mismatched white eyes. In the front view, the e
 ### Acceptance checks for the playable build
 
 - Support ordinary resizable PC browser windows without requiring full screen. Test at 1280×720, 1366×768 and 1920×1080 CSS pixels, plus a half-width window. Test portrait phones at 360×640 and 390×844 with browser controls visible.
-- Fit the board to available width and height. Shrink scenery and collapse character staging before sacrificing controls. Keep all 64 cells and four actions visible at default zoom. At enlarged zoom allow scrolling to preserve accessibility.
+- Fit the board to available width and height. Shrink scenery and collapse character staging before sacrificing controls. Keep all 64, 100 or 144 cells and four actions visible at default zoom. At enlarged zoom allow scrolling to preserve accessibility.
 - Keep pointer, touch and keyboard controls available across layouts. Show focus and active mode without relying on color. Never hide actions behind hover.
 - These are separate illustrations of the same setting. Their region shapes differ and neither is a verified puzzle. Render the live grid from verified data. Resizing, rotating or resuming a synced game must preserve the level, regions, marks, tokens, mistakes and remaining lives.
-- Phase 0B and all authentication work are deferred. Phase 1 supports guest play on the three verified boards. A five-player phone playtest is still pending.
+- Phase 0B and all authentication work are deferred. Phase 1 supports guest play on ten verified boards across four chapters. A five-player phone playtest is still pending.
