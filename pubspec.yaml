@@ -1,0 +1,13 @@
+name: skully_bones_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+workspace:
+  - packages/puzzle_core
+  - tools/level_generator
+
+dev_dependencies:
+  level_generator: ^0.1.0
+  puzzle_core: ^0.1.0
