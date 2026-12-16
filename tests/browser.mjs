@@ -1,3 +1,4 @@
+import { scores } from "../src/scores.ts";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -7,6 +8,153 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
 });
 try {
+  // Deep links work on a completely fresh phone. The campaign remains separate.
+  const tester = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  tester.setDefaultTimeout(5000);
+  const base = server.resolvedUrls.local[0];
+  const campaign = () =>
+    tester.evaluate(() => localStorage.getItem("skully-biscuit-v1"));
+  const testCells = tester.locator("#board button");
+  const testMap = async (num, hearts) => {
+    await tester
+      .locator("#maps")
+      .filter({ hasText: "Map " + num })
+      .waitFor();
+    assert.equal(await testCells.count(), num === "09" ? 100 : 144);
+    assert.equal(await tester.locator("#lives .full").count(), hearts);
+    assert.equal(await tester.locator("#book").innerText(), "⚑ Playtest");
+    assert.equal(await tester.locator("dialog[open]").count(), 0);
+  };
+  // On phones the browser zooms the entire page, even over puzzle cells.
+  const phone = await browser.newPage({
+    viewport: { width: 360, height: 640 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  await phone.goto(base + "?playtest=10");
+  const gridBox = await phone.locator("#board").boundingBox();
+  const device = await phone.context().newCDPSession(phone);
+  const pinch = (type, radius) =>
+    device.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: radius
+        ? [-1, 1].map((sign, id) => ({
+            x: gridBox.x + gridBox.width / 2 + sign * radius,
+            y: gridBox.y + gridBox.height / 2,
+            id,
+          }))
+        : [],
+    });
+  await pinch("touchStart", 35);
+  await phone.waitForTimeout(520);
+  for (let r = 45; r <= 125; r += 10) await pinch("touchMove", r);
+  await pinch("touchEnd");
+  await phone.waitForFunction(() => window.visualViewport.scale > 1.1, null, {
+    timeout: 3000,
+  });
+  assert.equal(
+    await phone
+      .locator("#board")
+      .evaluate((el) => getComputedStyle(el).transform),
+    "none",
+  );
+  assert.equal(await phone.locator("#board button:not(.empty)").count(), 0);
+  assert.equal(await phone.locator("#lives .full").count(), 2);
+  await phone.close();
+  await tester.goto(base + "?playtest=09");
+  await testMap("09", 3);
+  await testCells.first().press("x");
+  await tester.locator("#mode").tap();
+  await tester.locator("#maps").tap();
+  await tester.getByText("Map 10 · Master 12×12", { exact: true }).tap();
+  await testMap("10", 2);
+  assert.equal(await tester.locator("#board .mark").count(), 0);
+  assert.equal(await campaign(), null);
+  await tester.locator("#home").tap();
+  await tester.locator("#play").waitFor();
+  await tester.locator("#play").tap();
+  await tester.locator("#skip").tap();
+  await tester.locator("#board").waitFor();
+  const prior = await campaign();
+  assert.ok(prior);
+  await tester.goto(base + "?playtest=10");
+  await testMap("10", 2);
+  for (const letter of ["K", "L"])
+    assert.ok(
+      await testCells
+        .locator("xpath=self::*[@data-region='" + letter + "']")
+        .count(),
+    );
+  await testCells.first().press("x");
+  await tester.getByRole("button", { name: "Switch to Focus Mode" }).tap();
+  assert.equal(await tester.locator("#board .mark").count(), 1);
+  assert.ok(await tester.locator("#crew").isHidden());
+  assert.ok(await tester.locator("#chest").isHidden());
+  assert.equal(
+    await tester
+      .locator("#game")
+      .evaluate((game) => getComputedStyle(game).backgroundColor),
+    "rgb(244, 247, 246)",
+  );
+  await tester.reload();
+  await testMap("10", 2);
+  assert.equal(await tester.locator("#mode").innerText(), "Adventure");
+  await tester.locator("#undo").tap();
+  assert.equal(await tester.locator("#board .mark").count(), 0);
+  await tester.locator("#mode").tap();
+  assert.ok(await tester.locator("#crew").isVisible());
+  await testCells.nth(131).press("ArrowDown");
+  assert.equal(
+    await testCells.nth(143).evaluate((c) => document.activeElement === c),
+    true,
+  );
+  assert.match(
+    await testCells.last().getAttribute("aria-label"),
+    /Row 12, column 12, region [A-L]/,
+  );
+  await testCells.last().press("x");
+  await tester.reload();
+  await testMap("10", 2);
+  assert.equal(await testCells.last().getAttribute("data-state"), "mark");
+  await testCells.last().press("x");
+  const proof = JSON.parse(
+    readFileSync("docs/phase-1k/resistance/traces/level_0010.json"),
+  );
+  for (const { placed } of proof)
+    if (placed) await testCells.nth(placed[0] * 12 + placed[1]).press("Enter");
+  assert.equal(await tester.locator("#chest i:visible").count(), 12);
+  await tester.getByText("Map 10 complete!", { exact: true }).waitFor();
+  await tester.getByText("Map 09 · Hard 10×10", { exact: true }).tap();
+  await testMap("09", 3);
+  assert.equal(await testCells.first().getAttribute("data-state"), "mark");
+  assert.ok(await tester.locator("#chest").isHidden());
+  await tester.locator("#undo").tap();
+  const hardProof = JSON.parse(
+    readFileSync("docs/phase-1k/resistance/traces/level_0009.json"),
+  );
+  for (const { placed } of hardProof)
+    if (placed) await testCells.nth(placed[0] * 10 + placed[1]).press("Enter");
+  await tester.getByText("Map 09 complete!", { exact: true }).waitFor();
+  assert.equal(await tester.locator("#panel .reveal").count(), 0);
+  assert.match(await tester.locator("#panel").innerText(), /Unassisted/);
+  assert.equal(await campaign(), prior);
+  await tester.goto(base + "?playtest=25");
+  await testMap("25", 2);
+  await tester.locator("#maps").tap();
+  await tester.getByText("Map 11 · Hard 8×8", { exact: true }).tap();
+  await tester.locator("#maps").filter({ hasText: "Map 11" }).waitFor();
+  assert.equal(await testCells.count(), 64);
+  assert.equal(await campaign(), prior);
+  await tester.goto(base + "?playtest=08");
+  await tester.locator("#play").waitFor();
+  assert.equal(await tester.locator("#game").isHidden(), true);
+  assert.equal(await campaign(), prior);
+  await tester.close();
   const page = await browser.newPage({
     hasTouch: true,
     reducedMotion: "reduce",
@@ -14,8 +162,233 @@ try {
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    window.digCues = [];
+    window.musicTimers = new Map();
+    const schedule = window.setInterval.bind(window);
+    const cancel = window.clearInterval.bind(window);
+    window.setInterval = (callback, ms, ...args) => {
+      const id = schedule(callback, ms, ...args);
+      if (ms >= 200) window.musicTimers.set(id, ms);
+      return id;
+    };
+    window.clearInterval = (id) => {
+      window.musicTimers.delete(id);
+      cancel(id);
+    };
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (!this.loop && this.buffer && this.buffer.duration < 1) {
+        const samples = this.buffer.getChannelData(0);
+        if (
+          !samples.every(Number.isFinite) ||
+          !samples.some((v) => Math.abs(v) > 0.08)
+        )
+          throw Error("Invalid dig audio");
+        window.digCues.push(Math.round(this.buffer.duration * 1000));
+      }
+      return start.apply(this, args);
+    };
+  });
+  const digCues = () => page.evaluate(() => window.digCues);
   await page.goto(server.resolvedUrls.local[0]);
+  const coach = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  coach.setDefaultTimeout(4500);
+  coach.on("pageerror", (e) => errors.push(e.message));
+  // Count only long-running surf sources, excluding individual dig effects.
+  await coach.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    const stop = AudioBufferSourceNode.prototype.stop;
+    window.washes = 0;
+    window.renderedWaves = 0;
+    const render = OfflineAudioContext.prototype.startRendering;
+    OfflineAudioContext.prototype.startRendering = async function () {
+      window.renderedWaves++;
+      const result = await render.call(this);
+      const samples = result.getChannelData(0);
+      if (!samples.some((sample) => Math.abs(sample) > 0.01))
+        throw Error("Silent surf");
+      return result;
+    };
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) window.washes++;
+      return start.apply(this, args);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      if (this.loop) window.washes--;
+      return stop.apply(this, args);
+    };
+  });
+  const washes = () => coach.evaluate(() => window.washes);
+  await coach.clock.install();
+  await coach.goto(server.resolvedUrls.local[0]);
+  const press = (id) => coach.locator("#" + id).click();
+  assert.equal(await washes(), 0);
+  await press("play");
+  await coach.waitForFunction(() => window.washes === 2);
+  assert.equal(await coach.locator("#camp .beach").count(), 1);
+  await press("skip");
+  assert.ok(await coach.locator("#game .beach").isHidden());
+  const speech = coach.locator(".speech");
+  await coach.clock.fastForward(30100);
+  assert.match(await speech.innerText(), /1 heart/);
+  assert.equal(await coach.locator("#lives .full").count(), 3);
+  assert.equal(await coach.locator("dialog[open]").count(), 0);
+  for (const [width, height] of [
+    [360, 640],
+    [390, 844],
+    [680, 768],
+    [1280, 720],
+    [844, 390],
+  ]) {
+    await coach.setViewportSize({ width, height });
+    const bubble = await speech.boundingBox(),
+      grid = await coach.locator("#board").boundingBox();
+    assert.ok(
+      bubble.x >= 0 && bubble.y >= 0 && bubble.x + bubble.width <= width + 1,
+    );
+    assert.ok(
+      bubble.x >= grid.x + grid.width || bubble.y + bubble.height <= grid.y,
+    );
+    if (process.env.SHOTS)
+      await coach.screenshot({
+        path: process.env.SHOTS + "/clack" + width + ".png",
+      });
+  }
+  await coach.clock.fastForward(6600);
+  assert.match(await speech.innerText(), /Skelly/);
+  await coach.setViewportSize({ width: 390, height: 844 });
+  if (process.env.SHOTS)
+    await coach.screenshot({ path: process.env.SHOTS + "/reply.png" });
+  await press("askClack");
+  assert.ok(await speech.isHidden());
+  await coach.getByText("Spend 1 heart").click();
+  await coach.getByText("Show me on the map", { exact: true }).click();
+  await coach.locator("#board .clue").click();
+  assert.equal(await coach.locator(".spray").count(), 0);
+  assert.equal(await coach.locator(".fresh-dig,.gold-coast").count(), 0);
+  await coach.clock.fastForward(5000);
+  assert.ok(await speech.isHidden());
+  await press("settings");
+  await coach.getByText("Crew chatter", { exact: false }).click();
+  assert.ok(await coach.getByLabel("Island music").isChecked());
+  await coach.getByLabel("Island music").uncheck();
+  assert.equal(await washes(), 2);
+  await coach.getByLabel("Beach sounds").uncheck();
+  assert.equal(await washes(), 0);
+  await coach.getByLabel("Beach sounds").check();
+  await coach.waitForFunction(() => window.washes === 2);
+  assert.equal(await coach.evaluate(() => window.renderedWaves), 2);
+  await coach.getByLabel("Beach sounds").uncheck();
+  await coach.getByText("Done", { exact: true }).click();
+  await coach.emulateMedia({ reducedMotion: "no-preference" });
+  // The ambient clock advances paused CSS timelines in batches. Inspect
+  // their actual progress, since playState alone cannot show motion.
+  const ambientTimes = () =>
+    coach.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect.getTiming().iterations === Infinity)
+        .map((a) => a.currentTime),
+    );
+  const expectAmbient = async (state) => {
+    await coach.clock.runFor(110);
+    const before = await ambientTimes();
+    await coach.clock.runFor(210);
+    const after = await ambientTimes();
+
+    assert.ok(before.length > 0);
+    assert.equal(before.length, after.length);
+    assert.ok(
+      after.every((time, i) =>
+        state === "paused" ? time === before[i] : time > before[i],
+      ),
+      state,
+    );
+  };
+  await coach.waitForFunction(() =>
+    document
+      .querySelector("#game .sea")
+      .getAnimations({ subtree: true })
+      .some((a) => a.playState === "paused" && a.currentTime > 0),
+  );
+  await expectAmbient("running");
+  await coach.clock.fastForward(31000);
+  await expectAmbient("paused");
+  await coach.keyboard.press("Shift");
+  await expectAmbient("running");
+  await press("settings");
+  await expectAmbient("paused");
+  await coach.getByText("Done", { exact: true }).click();
+  await expectAmbient("running");
+  await coach.emulateMedia({ reducedMotion: "reduce" });
+  assert.ok(await speech.isHidden());
+  await coach.reload();
+  await press("play");
+  await press("settings");
+  assert.equal(await coach.getByLabel("Island music").isChecked(), false);
+  assert.equal(
+    await coach.getByLabel("Crew chatter", { exact: false }).isChecked(),
+    false,
+  );
+  assert.equal(await coach.getByLabel("Beach sounds").isChecked(), false);
+  assert.equal(await washes(), 0);
+  await coach.getByLabel("Beach sounds").check();
+  await coach.waitForFunction(() => window.washes === 2);
+  await coach.getByText("Mute sounds").click();
+  assert.equal(await washes(), 0);
+  await coach.getByText("Done", { exact: true }).click();
+  const path = JSON.parse(readFileSync("docs/phase-0a/traces/level_0001.json"));
+  for (const {
+    placed: [r, c],
+  } of path.slice(1))
+    await coach
+      .locator("#board button")
+      .nth(8 * r + c)
+      .press("Enter");
+  assert.equal(await coach.locator(".soloSeal").count(), 0);
+  assert.equal(await coach.locator("#panel b").innerText(), "★★★");
+  await coach.close();
   const cells = page.locator("#board button");
+  // Check the actual background layer and its alignment with every cell.
+  async function checkIslands(selector, visible = true) {
+    const result = await page.locator(selector).evaluate((grid, visible) => {
+      const layer = getComputedStyle(grid, "::before");
+      if (!visible) return layer.backgroundImage === "none";
+      if (
+        layer.pointerEvents !== "none" ||
+        !layer.backgroundImage.includes("image/svg+xml")
+      )
+        return false;
+      const svg = decodeURIComponent(
+        layer.backgroundImage.split(",").slice(1).join(",").split('")')[0],
+      );
+      const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+      const outlines = Array.from(
+        doc.querySelectorAll("path[id^=land]"),
+        (p) => new Path2D(p.getAttribute("d")),
+      );
+      const ctx = document.createElement("canvas").getContext("2d");
+      const buttons = Array.from(grid.querySelectorAll("button"));
+      const size = Math.sqrt(buttons.length);
+      return buttons.every((button, i) => {
+        const x = ((i % size) + 0.5) * 100,
+          y = (Math.floor(i / size) + 0.5) * 100;
+        const land = outlines.filter((path) => ctx.isPointInPath(path, x, y));
+        return (
+          land.length === 1 &&
+          land[0] === outlines[button.dataset.region.charCodeAt(0) - 65]
+        );
+      });
+    }, visible);
+    assert.ok(
+      result,
+      selector + " island artwork matches the playable regions",
+    );
+  }
   const resume = async () => {
     await page.locator("#play").click();
     await cells.first().waitFor();
@@ -83,12 +456,16 @@ try {
     await guest.evaluate(
       () => JSON.parse(localStorage.getItem("skully-biscuit-v1")).best,
     ),
-    [0, 0, 0],
+    Array(25).fill(0),
   );
   const attempt = guest.locator("#board button");
   const dig = async (i) => attempt.nth(i).press("Enter");
   await dig(0);
   await dig(1);
+  assert.equal(await guest.locator("#lives .full").count(), 1);
+  await guest.locator("#askClack").click();
+  assert.equal(await guest.getByText("Spend 1 heart").count(), 0);
+  await guest.getByText("Back", { exact: true }).click();
   assert.equal(await guest.locator("#lives .full").count(), 1);
   await dig(53);
   assert.equal(await guest.locator("#lives .full").count(), 3);
@@ -96,7 +473,7 @@ try {
     await guest.locator("#note").innerText(),
     /2 hearts · 2 mistakes/,
   );
-  assert.equal(await guest.locator(".flyingHeart").count(), 2);
+  assert.equal(await guest.locator(".flyingHeart").count(), 0);
   await guest.waitForTimeout(2100);
   assert.equal(
     await guest
@@ -150,13 +527,34 @@ try {
   await tap("play");
   await tourShot("welcome");
   await tap("skip");
+  await tap("askClack");
+  assert.match(await page.locator("#panel").innerText(), /3 hearts → 2 hearts/);
+  await page.getByText("Cancel", { exact: true }).click();
+  assert.equal(await page.locator("#lives .full").count(), 3);
+  await tap("askActor");
+  await page.getByText("Spend 1 heart").click();
+  assert.equal(await page.locator("#lives .full").count(), 2);
+  await page.reload();
+  await resume();
+  assert.equal(await page.locator("#board .clue").count(), 1);
+  await tap("askClack");
+  await page.getByText("Show me on the map", { exact: true }).click();
+  assert.equal(await page.locator("#lives .full").count(), 2);
+  await page.locator("#board .clue").click();
+  assert.equal(await page.locator("#lives .full").count(), 3);
+  assert.equal(await page.locator("#board .clue").count(), 0);
+  await tap("restart");
+  await page.getByText("Restart map", { exact: true }).click();
   await tap("home");
   await tap("help");
   await page.getByText("Bootcamp Beach", { exact: true }).click();
   await tap("train");
   await tourShot("rules");
   await tap("tryIt");
+  await tap("coachClack");
+  assert.equal(await page.locator("#trainingGrid .clue").count(), 1);
   await tourShot("practice");
+  await checkIslands("#trainingGrid");
   const practice = page.locator("#trainingGrid button");
   // Use a real emulated touchscreen so release generates a native click.
   const touch = await page.context().newCDPSession(page);
@@ -179,12 +577,23 @@ try {
     });
     await page.waitForTimeout(80);
   };
+  const outline = (cell) =>
+    cell.evaluate((node) => getComputedStyle(node).outlineStyle);
+  assert.equal(await outline(practice.first()), "none");
+  await practice.first().press("ArrowRight");
+  assert.equal(await outline(practice.nth(1)), "dashed");
+  const beforeMiss = (await digCues()).length;
   await practice.nth(0).tap();
+  assert.equal(await outline(practice.first()), "none");
+  assert.deepEqual((await digCues()).slice(beforeMiss), [450, 470]);
+  assert.equal(await practice.nth(0).locator("svg[data-junk]").count(), 1);
   assert.equal(await practice.nth(0).getAttribute("data-state"), "miss");
   await practice.nth(0).click({ button: "right" });
   assert.equal(await practice.nth(0).getAttribute("data-state"), "miss");
+  assert.equal((await digCues()).length, beforeMiss + 2);
   await tap("again");
   await hold(practice.first());
+  assert.equal(await practice.first().locator("svg.pencil").count(), 1);
   assert.equal(await practice.first().getAttribute("data-state"), "mark");
   await hold(practice.first());
   assert.equal(await practice.first().getAttribute("data-state"), "empty");
@@ -209,6 +618,8 @@ try {
   assert.equal(await practice.nth(11).getAttribute("data-state"), "seal");
   for (const i of [8, 14]) await practice.nth(i).press("Enter");
   await tap("advance");
+  await tap("coachClack");
+  assert.equal(await page.locator("#trainingGrid .clue").count(), 1);
   for (const i of [4, 2, 13, 11]) await practice.nth(i).press("Enter");
   await tap("advance");
   await tourShot("grad");
@@ -256,12 +667,14 @@ try {
     [1366, 768],
     [1920, 1080],
     [680, 768],
+    [900, 1000],
     [360, 640],
     [390, 844],
     [340, 1043],
     [510, 1565],
     [1024, 768],
     [2560, 1080],
+    [3000, 1544],
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
@@ -276,6 +689,13 @@ try {
       return [...el.children].map((actor) => {
         const rect = actor.getBoundingClientRect();
         return (
+          Array.from(actor.querySelectorAll(".rest, .reaction")).length === 2 &&
+          Array.from(actor.querySelectorAll(".rest, .reaction")).every(
+            (layer) =>
+              layer.offsetWidth === actor.offsetWidth &&
+              layer.offsetHeight === actor.offsetHeight &&
+              layer.offsetWidth > 0,
+          ) &&
           rect.top >= box.top - 1 &&
           Math.abs(rect.width - rect.height) < 1 &&
           getComputedStyle(actor).pointerEvents === "none"
@@ -285,14 +705,37 @@ try {
     assert.deepEqual(cast, [true, true]);
     const chest = await page.locator("#chest").boundingBox();
     const grid = await page.locator("#board").boundingBox();
+    const skelly = await page.locator("#crew .skully").boundingBox();
+    const clack = await page.locator("#crew .clack").boundingBox();
+    assert.ok(clack.height < skelly.height * 0.7);
     assert.ok(
-      chest.y + chest.height <= grid.y + 1 || chest.x >= grid.x + grid.width,
-      "Chest covers grid at " + width,
+      Math.abs(clack.y + clack.height - skelly.y - skelly.height) <
+        grid.height * 0.03,
     );
+    assert.ok(Math.abs(chest.x + chest.width / 2 - width / 2) < 1);
+    if (width / height > 1.1) {
+      const tools = await page.locator("#tools").boundingBox();
+      const ask = await page.locator("#askClack").boundingBox();
+      assert.ok(chest.y >= grid.y + grid.height);
+      assert.ok(
+        chest.x >= tools.x + tools.width && chest.x + chest.width <= ask.x,
+      );
+      assert.ok(chest.y + chest.height <= tools.y + tools.height + 1);
+    } else {
+      assert.ok(chest.y + chest.height <= grid.y + 1);
+      assert.ok(chest.x + chest.width <= clack.x);
+    }
     const sizing = await page.evaluate(
       () => getComputedStyle(document.querySelector("main")).backgroundSize,
     );
     assert.match(sizing, /cover|auto|^100%$/);
+    if (width / height <= 1.1) {
+      const background = await page
+        .locator("main")
+        .evaluate((el) => getComputedStyle(el).backgroundImage);
+      assert.match(background, /lagoon\.webp/);
+      assert.equal(await page.locator("#game .coffer").count(), 1);
+    }
     const dims = await page.evaluate(() =>
       ["header", "#board", "nav", "#note"].map((s) =>
         document.querySelector(s).getBoundingClientRect().toJSON(),
@@ -319,84 +762,232 @@ try {
       );
   await pose("idle");
   assert.deepEqual(await animations(), []);
+  assert.equal(await page.locator("#crew .rest svg:visible").count(), 0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  assert.deepEqual(await animations(), ["map-reading", "study"]);
-  // Seek each sequence to its five poses without relying on wall-clock delays.
-  const checkFrames = async (
-    name,
-    row,
-    fractions,
-    selector = "#crew > div",
-  ) => {
-    const actors = page.locator(selector);
-    assert.equal(await actors.count(), 2);
-    for (const [index, sheet] of [
-      "skully-reactions",
-      "clack-accountant",
-    ].entries()) {
-      const actor = actors.nth(index);
-      const skully = [
-        ["map-reading", 10700, [0, 0.2, 0.35, 0.53, 0.8]],
-        ["coin-toss", 3500, [0, 0.18, 0.32, 0.51, 0.78]],
-        ["jaw-drop", 3500, [0, 0.19, 0.3, 0.51, 0.76]],
-        ["guard-heart", 8600, [0, 0.26, 0.46, 0.63, 0.8]],
-        ["read-bill", 3900, [0, 0.22, 0.42, 0.65, 0.81]],
-        ["polish", 3800, [0, 0.29, 0.5, 0.69, 0.89]],
-      ][row];
-      const [animation, ms, samples] =
-        index === 0
-          ? skully
-          : [name, [9000, 3200, 3200, 7000, 3600, 4200][row], fractions];
-      await page.waitForFunction(
-        ({ selector, index, animation }) =>
-          document
-            .querySelectorAll(selector)
-            [index]?.getAnimations()
-            .some((a) => a.animationName === animation),
-        { selector, index, animation },
+  const scenery = page.locator("#game .beach");
+  const scene = await scenery.evaluate((el) => ({
+    pointer: getComputedStyle(el).pointerEvents,
+    hidden: el.getAttribute("aria-hidden"),
+    effects: el.getAnimations({ subtree: true }).map((a) => a.animationName),
+    order: getComputedStyle(el).zIndex,
+  }));
+  assert.equal(scene.pointer, "none");
+  assert.equal(scene.hidden, "true");
+  assert.ok(Number(scene.order) < 0);
+  for (const effect of [
+    "glide",
+    "wash",
+    "breeze",
+    "glimmer",
+    "wings",
+    "tide",
+    "ripple",
+  ])
+    assert.ok(scene.effects.includes(effect), effect);
+  assert.equal(scene.effects.filter((name) => name === "wings").length, 1);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const central = scenery.locator(".sparkles .central");
+  assert.equal(await central.count(), 5);
+  assert.equal(
+    await central.evaluateAll((nodes) =>
+      nodes.every((node) => node.getAnimations().length === 0),
+    ),
+    true,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await central.evaluateAll((nodes) =>
+      nodes.every((node) => node.getAnimations().length === 1),
+    ),
+    true,
+  );
+  await scenery.locator(".gull").evaluate((el) => {
+    const glide = el.getAnimations()[0];
+    glide.pause();
+    glide.currentTime = 0;
+    if (getComputedStyle(el).opacity !== "0")
+      throw Error("Gull must start out of sight");
+    glide.currentTime = 5500;
+    if (Number(getComputedStyle(el).opacity) < 0.4)
+      throw Error("Gull never arrived");
+  });
+  // A running animation can still be hidden by the HUD or indistinguishable
+  // from the background. Compare the exposed water above the phone chest.
+  const waterFrames = [];
+  for (const delay of [150, 2500]) {
+    await page.waitForTimeout(delay);
+    waterFrames.push(
+      (
+        await page.screenshot({
+          clip: { x: 130, y: 70, width: 130, height: 42 },
+        })
+      ).toString("base64"),
+    );
+  }
+  const movingPixels = await page.evaluate(async (frames) => {
+    const pixels = await Promise.all(
+      frames.map(async (frame) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + frame;
+        await image.decode();
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        return ctx.getImageData(0, 0, 130, 42).data;
+      }),
+    );
+    let count = 0;
+    for (let i = 0; i < pixels[0].length; i += 4)
+      if (Math.abs(pixels[0][i] - pixels[1][i]) > 20) count++;
+    return count;
+  }, waterFrames);
+  assert.ok(
+    movingPixels > 200,
+    "Surf must visibly move in the exposed water strip: " + movingPixels,
+  );
+  const seenFrames = [new Set(), new Set()];
+  async function checkStance(n) {
+    const frames = await page
+      .locator("#crew .rest")
+      .evaluateAll((nodes) =>
+        nodes.map(
+          (node) => getComputedStyle(node).backgroundPosition.split(",")[0],
+        ),
       );
-      assert.ok(
-        (
-          await actor.evaluate((el) => getComputedStyle(el).backgroundImage)
-        ).includes(sheet),
-      );
-      const { positions, duration } = await actor.evaluate(
-        (el, { name, fractions }) => {
-          const anim = el.getAnimations().find((a) => a.animationName === name);
-          const duration = anim.effect.getTiming().duration;
-          const positions = fractions.map((f) => {
-            anim.currentTime = anim.effect.getTiming().delay + duration * f;
-            const style = getComputedStyle(el);
-            return [
-              style.backgroundPositionX,
-              style.backgroundPositionY.replace("0px", "0%"),
-            ];
-          });
-          anim.currentTime = 0;
-          return { positions, duration };
-        },
-        { name: animation, fractions: samples },
-      );
-      assert.equal(duration, ms);
+    assert.equal(frames.length, 2);
+    frames.forEach((frame, i) => {
+      seenFrames[i].add(frame);
+      assert.equal(seenFrames[i].size, n, "Distinct crew stance on Map " + n);
+    });
+    return frames;
+  }
+  async function checkRest(originalFrames) {
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll("#crew .rest")).every(
+        (el) => getComputedStyle(el).opacity === "1",
+      ),
+    );
+    const rest = page.locator("#crew .rest");
+    const poses = await rest.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const style = getComputedStyle(node);
+        return [style.backgroundPosition.split(",")[0], style.transform];
+      }),
+    );
+    assert.deepEqual(
+      poses.map((p) => p[1]),
+      ["none", "none"],
+    );
+    if (originalFrames)
       assert.deepEqual(
-        positions,
-        [0, 25, 50, 75, 100].map((x) => [x + "%", row * 20 + "%"]),
-        name,
+        poses.map((p) => p[0]),
+        originalFrames,
       );
+    if (poses[0][0] === "0% 0%") {
+      const blinks = await rest.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const lid = node.querySelector("svg");
+          const blink = lid.getAnimations()[0];
+          const { duration, delay } = blink.effect.getTiming();
+          const original = blink.currentTime;
+          const states = [0.1, 0.5, 0.9].map((f) => {
+            blink.currentTime = delay + duration * (1 + f);
+            return getComputedStyle(lid).clipPath;
+          });
+          blink.currentTime = original;
+          return { duration, states };
+        }),
+      );
+      assert.notEqual(blinks[0].duration, blinks[1].duration);
+      for (const { states } of blinks) {
+        assert.equal(states[0], states[2]);
+        assert.notEqual(states[0], states[1]);
+      }
     }
-  };
-  await checkFrames("study", 0, [0, 0.48, 0.55, 0.65, 0.84]);
+    assert.equal(await page.locator(".spray,.boot,.flyingHeart").count(), 0);
+  }
+  async function checkAction(actor) {
+    const active = page.locator("#crew ." + actor + " .gesture.shown");
+    await active.waitFor({ timeout: 16000 });
+    const first = await active.evaluate((el) => el.style.backgroundPosition);
+    await page.waitForFunction(
+      ({ actor, first }) => {
+        const layer = document.querySelector(
+          "#crew ." + actor + " .gesture.shown",
+        );
+        return (
+          layer &&
+          layer.style.backgroundPosition !== first &&
+          getComputedStyle(layer).opacity === "1"
+        );
+      },
+      { actor, first },
+    );
+    assert.equal(await page.locator("#crew .acting").count(), 1);
+    await checkRest();
+  }
+  // Start a fresh cycle after the viewport and surf checks.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await checkAction("skully");
+  await checkAction("clack");
+  async function checkReaction(actor) {
+    const target = page.locator("#crew ." + actor + " .reaction");
+    await page.waitForFunction(
+      (name) =>
+        getComputedStyle(
+          document.querySelector("#crew ." + name + " .reaction"),
+        ).opacity === "1",
+      actor,
+    );
+    assert.equal(await page.locator('#crew [data-pose="miss"]').count(), 1);
+    assert.equal(
+      await target.evaluate((el) => getComputedStyle(el).animationName),
+      "surprise",
+    );
+    assert.equal(
+      await target.evaluate((el) => getComputedStyle(el).backgroundPosition),
+      actor === "skully" ? "50% 40%" : "75% 40%",
+    );
+  }
+  await checkRest();
   const click = (s) => page.locator(s).click();
   await click("#maps");
-  assert.equal(await page.locator("dialog button:disabled").count(), 2);
+  assert.equal(await page.locator("dialog button:disabled").count(), 24);
   await page.getByText("Back", { exact: true }).click();
   assert.deepEqual(
     await page
       .locator("nav button")
       .allTextContents()
       .then((a) => a.map((s) => s.trim())),
-    ["Undo", "Tools", "Restart"],
+    ["Undo", "Tools", "−1 ♥Ask Clack", "Restart"],
   );
+  await click("#tools");
+  assert.match(
+    await page.locator("#panel").innerText(),
+    /Guild will give you a brass spyglass/,
+  );
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  const stroke = async () => {
+    const box = await cells.first().boundingBox();
+    for (const i of [0, 4, 2]) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: i === 0 ? "touchStart" : "touchMove",
+        touchPoints: [
+          { x: box.x + (i + 0.5) * box.width, y: box.y + box.height / 2 },
+        ],
+      });
+      if (!i) await page.waitForTimeout(550);
+    }
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  };
+  await stroke();
+  assert.equal(await page.locator("#board .mark").count(), 5);
+  await stroke();
+  assert.equal(await page.locator("#board .mark").count(), 0);
+  assert.equal(await page.locator("#board .miss,#board .token").count(), 0);
   await hold(cells.first(), true);
   assert.equal(await cells.first().getAttribute("data-state"), "empty");
   await hold(cells.first());
@@ -421,22 +1012,78 @@ try {
   await page.locator(".mark").waitFor();
   await click("#undo");
   await cells.first().focus();
+  assert.equal(await outline(cells.first()), "none");
   await page.keyboard.press("ArrowRight");
+  assert.equal(await outline(cells.nth(1)), "dashed");
+  await cells.nth(1).click({ button: "right" });
+  assert.equal(await outline(cells.nth(1)), "none");
+  await click("#undo");
+  await cells.first().focus();
+  await page.keyboard.press("ArrowRight");
+  const changes = await page.evaluateHandle(() => {
+    const touched = new Set();
+    const observer = new MutationObserver((records) => {
+      for (const { target } of records)
+        touched.add(target.closest("button") || target);
+    });
+    for (const id of ["board", "lives", "maps", "book", "note"]) {
+      observer.observe(document.getElementById(id), {
+        childList: true,
+        attributes: true,
+        subtree: true,
+      });
+    }
+    return { touched, observer };
+  });
   await page.keyboard.press("x");
+  assert.equal(
+    await changes.evaluate(({ touched, observer }) => {
+      observer.disconnect();
+      return (
+        touched.size === 1 &&
+        touched.has(document.querySelectorAll("#board button")[1])
+      );
+    }),
+    true,
+    "Only the penciled square should change",
+  );
+  await changes.dispose();
+  const effects = (locator) =>
+    locator.evaluate((el) =>
+      el.getAnimations({ subtree: true }).map((a) => a.animationName),
+    );
+  assert.equal(
+    (await effects(cells.nth(1))).filter((name) => name === "pencil-line")
+      .length,
+    2,
+  );
   assert.equal(await cells.nth(1).getAttribute("data-state"), "mark");
   await page.keyboard.press("Control+z");
   for (let i = 0; i < 3; i++) {
     await cells.nth(i).tap();
     assert.equal(await cells.nth(i).getAttribute("data-state"), "miss");
     assert.equal(await page.locator("#lives .full").count(), 2 - i);
-    await pose(["miss", "miss", "defeat"][i]);
+    if (i === 2) await pose("defeat");
     if (i === 0) {
-      await checkFrames("mistake", 2, [0, 0.23, 0.36, 0.54, 0.85]);
+      const junkName = await cells
+        .first()
+        .locator("svg")
+        .getAttribute("data-junk");
+      assert.ok(junkName);
+      const missEffects = await effects(cells.first());
+      assert.ok(
+        missEffects.includes("miss-stamp") && missEffects.includes("sand-puff"),
+      );
+      await checkReaction("skully");
       await page.reload();
       await resume();
       // Hit the locked square directly, as a second accidental tap would.
       const missed = cells.first();
       assert.equal(await missed.getAttribute("aria-disabled"), "true");
+      assert.equal(
+        await missed.locator("svg").getAttribute("data-junk"),
+        junkName,
+      );
       const { x, y, width, height } = await missed.boundingBox();
       await page.touchscreen.tap(x + width / 2, y + height / 2);
       await page.mouse.click(x + width / 2, y + height / 2, {
@@ -444,16 +1091,22 @@ try {
       });
       await page.keyboard.press("Control+z");
       assert.equal(await cells.first().getAttribute("data-state"), "miss");
+      assert.deepEqual(await digCues(), []);
       assert.equal(await page.locator("#lives .full").count(), 2);
       if (process.env.SHOTS)
         await page.screenshot({ path: process.env.SHOTS + "/miss.png" });
     }
     if (i === 1) {
-      await pose("worried");
-      await checkFrames("last-heart", 3, [0, 0.2, 0.32, 0.5, 0.76]);
+      await checkReaction("clack");
+      await checkRest();
     }
   }
-  await checkFrames("invoice", 4, [0, 0.25, 0.4, 0.58, 0.83], ".bill > div");
+  assert.equal(
+    await page
+      .locator(".bill .invoice")
+      .evaluate((el) => getComputedStyle(el).animationName),
+    "unroll",
+  );
   await page
     .locator(".bill")
     .evaluate((el) =>
@@ -470,8 +1123,36 @@ try {
       String(count),
     );
   };
+  const activeBeats = () =>
+    page.evaluate(() => [...window.musicTimers.values()]);
+  await click("#settings");
+  assert.deepEqual(await activeBeats(), [scores[0].beat]);
+  const attemptBefore = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("skully-biscuit-v1")).run,
+  );
+  await page.getByRole("checkbox", { name: /Focus Mode/ }).check();
+  assert.deepEqual(await activeBeats(), []);
+  assert.ok(await page.getByLabel("Island music").isChecked());
+  await page.getByText("Done", { exact: true }).click();
+  assert.ok(await page.locator("#game .beach").isHidden());
+  await page.locator("#mode").click();
+  assert.deepEqual(await activeBeats(), [scores[0].beat]);
+  assert.deepEqual(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("skully-biscuit-v1")).run,
+    ),
+    attemptBefore,
+  );
+  await click("#settings");
+  await page.getByLabel("Island music").uncheck();
+  assert.deepEqual(await activeBeats(), []);
+  await page.getByLabel("Island music").check();
+  await page.getByText("Done").click();
   for (let n = 1; n <= 3; n++) {
+    assert.deepEqual(await activeBeats(), [scores[n - 1].beat]);
+    const frames = await checkStance(n);
     await locks(0);
+    await checkIslands("#board");
     const trace = JSON.parse(
       readFileSync("docs/phase-0a/traces/level_000" + n + ".json"),
     );
@@ -488,33 +1169,50 @@ try {
       } else {
         await cell.tap();
       }
+      if (n === 1 && i === 0) {
+        const active = await effects(page.locator("#board"));
+        for (const name of [
+          "sand-puff",
+          "coin-turn",
+          "coin-glint",
+          "shore-light",
+          "settle-ink",
+        ])
+          assert.ok(active.includes(name), name);
+        const delays = await page
+          .locator("#board .seal svg")
+          .evaluateAll((icons) => icons.map((el) => el.style.animationDelay));
+        assert.ok(new Set(delays).size > 1);
+        assert.equal(
+          await page
+            .locator(".gold-coast")
+            .evaluate((el) => getComputedStyle(el).pointerEvents),
+          "none",
+        );
+        await page.waitForFunction(
+          () => !document.querySelector("#board .gold-coast,#board .fresh-dig"),
+        );
+        const box = await cell.boundingBox();
+        await page.touchscreen.tap(
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        );
+        assert.deepEqual(await effects(cell), []);
+      }
       await locks(i + 1);
       if (i === 6 && n === 1) {
         assert.ok(
           await page
             .locator("#chest .coffer")
-            .evaluate((el) => getComputedStyle(el).animationName === "jiggle"),
+            .evaluate((el) => getComputedStyle(el).animationName === "none"),
         );
         if (process.env.SHOTS)
           await page.screenshot({ path: process.env.SHOTS + "/seven.png" });
       }
-      await pose(i === 7 ? "victory" : "found");
-      if (i === 0 && n === 1) {
-        assert.deepEqual(await animations(), ["coin-toss", "study"]);
-        await checkFrames("discovery", 1, [0, 0.21, 0.35, 0.48, 0.85]);
-        await page.waitForTimeout(2100);
-        assert.equal(
-          await page.locator("#crew .skully").getAttribute("data-pose"),
-          "found",
-        );
-        assert.equal(
-          await page
-            .locator(".clack")
-            .evaluate((el) => getComputedStyle(el).backgroundPositionX),
-          "100%",
-        );
-        await pose("idle");
-        await page.locator('#crew .clack[data-pose="idle"]').waitFor();
+      await pose(i === 7 ? "victory" : "idle");
+      if (i < 7) {
+        await checkRest(frames);
+        assert.equal(await page.locator("#benefits").count(), 0);
       }
       if (i === 2) {
         assert.equal(await page.locator(".token").count(), 3);
@@ -539,7 +1237,12 @@ try {
         4,
       );
     }
-    await checkFrames("tax", 5, [0, 0.2, 0.4, 0.6, 0.78], ".windfall > div");
+    assert.equal(
+      await page
+        .locator(".windfall .tax")
+        .evaluate((el) => getComputedStyle(el).animationName),
+      "recoil",
+    );
     if (n === 1 && process.env.SHOTS) {
       await page.locator(".windfall").evaluate((el) =>
         el.getAnimations({ subtree: true }).forEach((a) => {
@@ -601,6 +1304,11 @@ try {
       }
       await page.emulateMedia({ reducedMotion: "no-preference" });
     }
+    assert.equal(await page.locator(".soloSeal").count(), 1);
+    assert.equal(
+      await page.locator(".uniformChange .portrait").count(),
+      n === 2 ? 0 : 2,
+    );
     assert.match(
       await page.locator(".award").innerText(),
       [
@@ -609,9 +1317,46 @@ try {
         /Promoted! Treasure Scout/,
       ][n - 1],
     );
+    if (n === 1) {
+      assert.equal(await page.locator("#title").innerText(), "Chest opened!");
+      assert.match(
+        await page.locator(".appraisal").innerText(),
+        /rating for the sock/,
+      );
+      assert.match(
+        await page.locator("#panel").innerText(),
+        /Guild pay \+100 coins/,
+      );
+      assert.match(
+        await page.locator(".award").innerText(),
+        /Brass spyglass unlocked/,
+      );
+    }
     if (n < 3) await page.getByText("Next map").click();
     if (n === 1) {
+      assert.equal(await page.locator(".sampleLine svg").count(), 7);
+      assert.match(
+        await page.locator("#panel").innerText(),
+        /one possible spot/,
+      );
+      if (process.env.SHOTS)
+        await page.screenshot({ path: process.env.SHOTS + "/spyglass.png" });
+      await page.getByText("Try spyglass").click();
+      await cells.nth(18).tap();
+      assert.equal(await page.locator("#board .lit").count(), 15);
+      assert.equal(await page.locator("#lives .full").count(), 3);
+      assert.equal(
+        await page.locator("#board .mark,#board .token,#board .miss").count(),
+        0,
+      );
+      assert.equal(await page.locator("#toolLabel").innerText(), "Done");
       await tap("tools");
+      assert.equal(await page.locator("#board .lit").count(), 0);
+      await tap("tools");
+      assert.match(
+        await page.locator("#panel").innerText(),
+        /outline its row and column/,
+      );
       await page.getByText("Brass spyglass", { exact: true }).click();
       await cells.nth(4).tap();
       assert.equal(await page.locator("#board .lit").count(), 15);
@@ -619,7 +1364,7 @@ try {
       await tap("tools");
     }
   }
-  await page.getByText("Voyage complete!").waitFor();
+  await page.getByText("Chest opened!").waitFor();
   assert.match(await page.locator("dialog").innerText(), /300 coins/);
   await page.reload();
   await resume();
@@ -662,6 +1407,8 @@ try {
   await page.getByText("Reduce motion").click();
   await page.getByText("Done").click();
   assert.deepEqual(await animations(), []);
+  assert.ok(await scenery.isHidden());
+  await checkIslands("#board", false);
   // Imperfect replay: neither taxes nor a second payout.
   const solved = JSON.parse(
     readFileSync("docs/phase-0a/traces/level_0003.json"),
@@ -679,6 +1426,206 @@ try {
   await pose("victory");
   assert.equal(await page.locator(".windfall").count(), 0);
   assert.match(await page.locator("dialog").innerText(), /300 coins/);
+  // Simulate a completed save from the three-map release.
+  await page.evaluate(() => {
+    const key = "skully-biscuit-v1";
+    const save = JSON.parse(localStorage.getItem(key));
+    save.best = save.best.slice(0, 3);
+    save.contrast = false;
+    localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
+  await resume();
+  for (let n = 4; n <= 25; n++) {
+    await page.getByText("Next map").click();
+    if (n === 4) {
+      await page.getByText("Skip to Map 04").waitFor();
+      assert.equal(await practice.count(), 0);
+      await page.getByText("Start practice").click();
+      await page.locator("#camp .campBanner").waitFor();
+      assert.equal(await page.locator("#skip").innerText(), "Skip to Map 04");
+      assert.match(
+        await page.locator(".campBanner").innerText(),
+        /Optional practice/,
+      );
+      await checkIslands("#trainingGrid");
+      await practice.nth(2).press("Enter");
+      assert.match(await page.locator("#lesson").innerText(), /Don’t dig/);
+      await practice.nth(0).press("x");
+      assert.equal(await page.locator("#trainingGrid .mark").count(), 0);
+      await practice.nth(1).press("x");
+      await tap("pUndo");
+      for (const i of [1, 8, 10, 6, 14]) {
+        await tap("coachClack");
+        assert.ok((await page.locator("#trainingGrid .evidence").count()) >= 2);
+        assert.equal(
+          await practice.nth(i).evaluate((c) => c.classList.contains("clue")),
+          true,
+        );
+        await practice.nth(i).press("x");
+      }
+      assert.equal(await page.locator("#trainingGrid .mark").count(), 5);
+      await page.locator("#trainingGrid .safeDig").click();
+      await page.getByText("Play Map 04").click();
+      assert.equal(
+        await page.locator("#board .mark, #board .token").count(),
+        0,
+      );
+    }
+    assert.deepEqual(await activeBeats(), [scores[n - 1].beat]);
+    await checkStance(n);
+    const num = String(n).padStart(2, "0");
+    const chapter =
+      n <= 6
+        ? "Shipwreck Shore"
+        : n <= 9 || (n >= 11 && n <= 18)
+          ? "Crooked Cove"
+          : "Dead Man’s Lagoon";
+    assert.ok((await page.locator("#home").innerText()).includes(chapter));
+    if ([4, 7, 10, 11, 19].includes(n)) {
+      assert.equal(await page.locator("#title").innerText(), chapter);
+      await page.locator(".arrival img").evaluate((img) => img.decode());
+      assert.match(
+        await page.locator(".arrival + p + p").innerText(),
+        n === 4 ? /restores one/ : /No refills/,
+      );
+      await page.getByText("Dig in · Map " + num).click();
+    }
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.ok(await scenery.isHidden());
+    if ([4, 7, 10, 11, 19].includes(n)) {
+      const toggleMotion = async () => {
+        await click("#settings");
+        await page.getByText("Reduce motion").click();
+        await page.getByText("Done").click();
+      };
+      await toggleMotion();
+      const currents = scenery.locator(".current");
+      const positions = () =>
+        currents.evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const style = getComputedStyle(node);
+            return [style.backgroundImage, style.transform, node.offsetWidth];
+          }),
+        );
+      const initial = await positions();
+      assert.equal(initial.length, 2);
+      await page.waitForTimeout(550);
+      const moved = await positions();
+      const scene = await page.locator("#game").getAttribute("data-chapter");
+      for (const [i, [image, transform, width]] of moved.entries()) {
+        assert.ok(image.includes(scene + ".webp") && width > 0);
+        assert.notEqual(transform, initial[i][1]);
+      }
+      await toggleMotion();
+      assert.ok(await scenery.isHidden());
+    }
+    assert.ok(
+      await page.locator("#game").evaluate((el) =>
+        getComputedStyle(el)
+          .getPropertyValue("--scene")
+          .includes(el.dataset.chapter + ".webp"),
+      ),
+    );
+    assert.match(
+      await page.locator("#maps").innerText(),
+      new RegExp("Map " + num),
+    );
+    await checkIslands("#board");
+    const lives = n === 10 || n >= 19 ? 2 : 3;
+    assert.equal(await page.locator("#lives .full").count(), lives);
+    await tap("maps");
+    assert.equal(await page.locator("dialog button:disabled").count(), 25 - n);
+    assert.deepEqual(await page.locator("#panel h3").allTextContents(), [
+      "Biscuit Beach",
+      "Shipwreck Shore",
+      "Crooked Cove",
+      "Dead Man’s Lagoon",
+      "Encore · Crooked Cove",
+      "Encore · Dead Man’s Lagoon",
+    ]);
+    await page.getByText("Back", { exact: true }).click();
+    if (n <= 10) {
+      await tap("askClack");
+      await page.getByText("Spend 1 heart").click();
+      if (n === 8) {
+        assert.match(
+          await page.locator("#panel").innerText(),
+          /Island B has 5 possible spots/,
+        );
+        await page.getByText("Let’s mark them").waitFor();
+      }
+      if (n === 4) {
+        const locator = page.locator(".islandLocator");
+        await locator.waitFor();
+        assert.deepEqual(
+          await locator
+            .locator("span")
+            .evaluateAll((nodes) =>
+              nodes.flatMap((node, i) => (node.textContent === "E" ? [i] : [])),
+            ),
+          [24, 32, 40],
+        );
+      }
+      await page.getByText(/Let’s mark them|Show me on the map/).click();
+      if (n === 4) {
+        assert.equal(await page.locator("#board .namedIsland").count(), 3);
+        for (const i of [24, 32, 40])
+          assert.equal(
+            await cells
+              .nth(i)
+              .evaluate((cell) => getComputedStyle(cell, "::after").content),
+            '"E"',
+          );
+      }
+      const targets = page.locator("#board .clue");
+      assert.ok(await targets.count());
+      assert.ok((await page.locator("#board .evidence").count()) >= 2);
+      for (const target of await targets.all()) await target.press("x");
+      await tap("askClack");
+      await page.getByText(/Let’s mark them|Show me on the map/).click();
+      assert.equal(await page.locator("#lives .full").count(), lives - 1);
+    }
+    const trace = JSON.parse(
+      readFileSync(
+        (n >= 7
+          ? "docs/phase-1k/resistance/"
+          : n === 4
+            ? "docs/phase-1f/"
+            : "docs/phase-1h/") +
+          "traces/level_00" +
+          num +
+          ".json",
+      ),
+    );
+    for (const { placed } of trace)
+      if (placed)
+        await cells
+          .nth(
+            (n === 10 || n >= 23 ? 12 : n === 9 || n >= 15 ? 10 : 8) *
+              placed[0] +
+              placed[1],
+          )
+          .press("Enter");
+    assert.equal(await page.locator("#board .namedIsland").count(), 0);
+    await page
+      .getByText(n === 25 ? "Voyage complete!" : "Chest opened!")
+      .waitFor();
+    assert.match(
+      await page.locator("dialog").innerText(),
+      new RegExp(n * 100 + " coins"),
+    );
+    assert.ok(
+      await page
+        .locator(".reveal img")
+        .first()
+        .evaluate(async (img) => {
+          await img.decode();
+          return img.naturalWidth > 0;
+        }),
+    );
+  }
+  assert.match(await page.locator("dialog").innerText(), /Promoted! Captain/);
   assert.deepEqual(errors, []);
   console.log("Browser playthrough passed");
 } finally {

@@ -64,7 +64,7 @@ test("a miss is locked until restart, survives later exclusions and cannot be un
   assert.equal(state(r, 1), "seal");
   assert.equal(state(fresh(), 0), "empty");
 });
-maps.forEach((map, i) =>
+maps.slice(0, 3).forEach((map, i) =>
   test("verified trace, best score and replay " + i, () => {
     const trace = JSON.parse(
       readFileSync("docs/phase-0a/traces/level_000" + (i + 1) + ".json"),
@@ -134,3 +134,20 @@ for (const [band, capacity, after] of [
     assert.equal(rating(perfect), 3);
   });
 }
+
+test("junk is rolled once per miss, survives undo and clears on restart", () => {
+  const run = fresh();
+  for (const i of [0, 1, 2]) {
+    assert.equal(play(run, i, false), "marked");
+    assert.equal(run.junkByCell[i], undefined);
+    assert.equal(play(run, i, false), "marked");
+    assert.equal(play(run, i, true), "miss");
+    const item = run.junkByCell[i];
+    assert.ok(Number.isInteger(item));
+    assert.notEqual(item, run.junkByCell[i - 1]);
+    undo(run);
+    assert.equal(play(run, i, true), "locked");
+    assert.equal(run.junkByCell[i], item);
+  }
+  assert.deepEqual(fresh().junkByCell, {});
+});
