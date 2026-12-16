@@ -12,3 +12,10 @@ export const lessons: Puzzle[] = [
     solution: [2, 4, 11, 13],
   },
 ];
+
+// Five eliminations before the first dig. This board never awards campaign credit.
+export const advancedLesson: Puzzle = {
+  band: "medium",
+  regions: [0, 0, 1, 1, 0, 2, 1, 1, 0, 2, 1, 3, 0, 2, 3, 3],
+  solution: [2, 4, 11, 13],
+};

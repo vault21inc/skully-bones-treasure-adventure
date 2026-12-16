@@ -1,3 +1,56 @@
+import { pickJunk } from "./beachFinds.ts";
+import { blocked, clueFor, type Clue } from "./hints.ts";
+export { blocked, conflict, clueFor, explainClue } from "./hints.ts";
+import map4 from "../docs/phase-1f/levels/level_0004.json" with { type: "json" };
+import map5 from "../docs/phase-1h/levels/level_0005.json" with { type: "json" };
+import map6 from "../docs/phase-1h/levels/level_0006.json" with { type: "json" };
+import map7 from "../docs/phase-1k/resistance/levels/level_0007.json" with { type: "json" };
+import v4Map7 from "../docs/phase-1h/levels/level_0007.json" with { type: "json" };
+import map8 from "../docs/phase-1k/resistance/levels/level_0008.json" with { type: "json" };
+import v4Map8 from "../docs/phase-1h/levels/level_0008.json" with { type: "json" };
+import map9 from "../docs/phase-1k/resistance/levels/level_0009.json" with { type: "json" };
+import v4Map9 from "../docs/phase-1j/levels/level_0009.json" with { type: "json" };
+import map10 from "../docs/phase-1k/resistance/levels/level_0010.json" with { type: "json" };
+import v4Map10 from "../docs/phase-1j/levels/level_0010.json" with { type: "json" };
+import map11 from "../docs/phase-1k/resistance/levels/level_0011.json" with { type: "json" };
+import v4Map11 from "../docs/phase-1k/levels/level_0011.json" with { type: "json" };
+import map12 from "../docs/phase-1k/resistance/levels/level_0012.json" with { type: "json" };
+import v4Map12 from "../docs/phase-1k/levels/level_0012.json" with { type: "json" };
+import map13 from "../docs/phase-1k/resistance/levels/level_0013.json" with { type: "json" };
+import v4Map13 from "../docs/phase-1k/levels/level_0013.json" with { type: "json" };
+import map14 from "../docs/phase-1k/resistance/levels/level_0014.json" with { type: "json" };
+import v4Map14 from "../docs/phase-1k/levels/level_0014.json" with { type: "json" };
+import map15 from "../docs/phase-1k/resistance/levels/level_0015.json" with { type: "json" };
+import v4Map15 from "../docs/phase-1k/levels/level_0015.json" with { type: "json" };
+import map16 from "../docs/phase-1k/resistance/levels/level_0016.json" with { type: "json" };
+import v4Map16 from "../docs/phase-1k/levels/level_0016.json" with { type: "json" };
+import map17 from "../docs/phase-1k/resistance/levels/level_0017.json" with { type: "json" };
+import v4Map17 from "../docs/phase-1k/levels/level_0017.json" with { type: "json" };
+import map18 from "../docs/phase-1k/resistance/levels/level_0018.json" with { type: "json" };
+import v4Map18 from "../docs/phase-1k/levels/level_0018.json" with { type: "json" };
+import map19 from "../docs/phase-1k/resistance/levels/level_0019.json" with { type: "json" };
+import v4Map19 from "../docs/phase-1k/levels/level_0019.json" with { type: "json" };
+import map20 from "../docs/phase-1k/resistance/levels/level_0020.json" with { type: "json" };
+import v4Map20 from "../docs/phase-1k/levels/level_0020.json" with { type: "json" };
+import map21 from "../docs/phase-1k/resistance/levels/level_0021.json" with { type: "json" };
+import v4Map21 from "../docs/phase-1k/levels/level_0021.json" with { type: "json" };
+import map22 from "../docs/phase-1k/resistance/levels/level_0022.json" with { type: "json" };
+import v4Map22 from "../docs/phase-1k/levels/level_0022.json" with { type: "json" };
+import map23 from "../docs/phase-1k/resistance/levels/level_0023.json" with { type: "json" };
+import v4Map23 from "../docs/phase-1k/levels/level_0023.json" with { type: "json" };
+import map24 from "../docs/phase-1k/resistance/levels/level_0024.json" with { type: "json" };
+import v4Map24 from "../docs/phase-1k/levels/level_0024.json" with { type: "json" };
+import map25 from "../docs/phase-1k/resistance/levels/level_0025.json" with { type: "json" };
+import v4Map25 from "../docs/phase-1k/levels/level_0025.json" with { type: "json" };
+import priorHard from "../docs/phase-1h/levels/level_0009.json" with { type: "json" };
+import priorMaster from "../docs/phase-1i/levels/level_0010.json" with { type: "json" };
+import smallerFinale from "../docs/phase-1h/levels/level_0010.json" with { type: "json" };
+import original5 from "../docs/phase-1f/levels/level_0005.json" with { type: "json" };
+import original6 from "../docs/phase-1f/levels/level_0006.json" with { type: "json" };
+import original7 from "../docs/phase-1f/levels/level_0007.json" with { type: "json" };
+import original8 from "../docs/phase-1f/levels/level_0008.json" with { type: "json" };
+import original9 from "../docs/phase-1f/levels/level_0009.json" with { type: "json" };
+import original10 from "../docs/phase-1f/levels/level_0010.json" with { type: "json" };
 import first from "../docs/phase-0a/levels/level_0001.json" with { type: "json" };
 import second from "../docs/phase-0a/levels/level_0002.json" with { type: "json" };
 import third from "../docs/phase-0a/levels/level_0003.json" with { type: "json" };
@@ -15,8 +68,8 @@ function band(value: string): Band {
   return value as Band;
 }
 
-const index = ([row, col]: number[]) => row * 8 + col;
-export const maps = [first, second, third].map((level) => {
+function unpack(level: typeof map5) {
+  const index = ([row, col]: number[]) => row * level.size + col;
   const regions: number[] = [];
   for (const region of level.regions)
     for (const cell of region.cells) regions[index(cell)] = region.id;
@@ -25,41 +78,106 @@ export const maps = [first, second, third].map((level) => {
     regions,
     solution: level.solution.map(index),
   };
-});
+}
+export const maps = [
+  first,
+  second,
+  third,
+  map4,
+  map5,
+  map6,
+  map7,
+  map8,
+  map9,
+  map10,
+  map11,
+  map12,
+  map13,
+  map14,
+  map15,
+  map16,
+  map17,
+  map18,
+  map19,
+  map20,
+  map21,
+  map22,
+  map23,
+  map24,
+  map25,
+].map(unpack);
+const originalMaps = [
+  original5,
+  original6,
+  original7,
+  original8,
+  original9,
+  original10,
+].map(unpack);
+
+export const layoutVersion = 5;
+// Preserve the original Hard and Master boards for campaign saves.
+const versionFour = [
+  v4Map7,
+  v4Map8,
+  v4Map9,
+  v4Map10,
+  v4Map11,
+  v4Map12,
+  v4Map13,
+  v4Map14,
+  v4Map15,
+  v4Map16,
+  v4Map17,
+  v4Map18,
+  v4Map19,
+  v4Map20,
+  v4Map21,
+  v4Map22,
+  v4Map23,
+  v4Map24,
+  v4Map25,
+].map(unpack);
+const previousHard = unpack(priorHard);
+const previousMaster = unpack(priorMaster);
+const previousFinale = unpack(smallerFinale);
+/** Keep earlier attempts on their original board until restart or replay. */
+export function puzzleFor(run: Run) {
+  if (run.level === 8 && (run.layoutVersion === 2 || run.layoutVersion === 3))
+    return previousHard;
+  if (run.level === 9 && run.layoutVersion === 3) return previousMaster;
+  if (run.level === 9 && run.layoutVersion === 2) return previousFinale;
+  if (run.layoutVersion === 1 && run.level >= 4 && run.level < 10)
+    return originalMaps[run.level - 4];
+  if (run.layoutVersion < 5 && run.level >= 6)
+    return versionFour[run.level - 6];
+  return maps[run.level];
+}
 export const coins = [0, 30, 60, 100];
 export function fresh(level = 0, puzzle = maps[level]) {
   return {
     level,
+    layoutVersion,
     lives: health[puzzle.band].capacity,
     mistakes: 0,
+    assisted: false,
+    clue: undefined as Clue | undefined,
     tokens: [] as number[],
     misses: [] as number[],
+    junkByCell: {} as Record<number, number>,
     marks: [] as number[],
     undo: [] as number[],
   };
 }
 export type Run = ReturnType<typeof fresh>;
 export type Puzzle = (typeof maps)[number];
-/** Explain exclusions from visible tokens alone, including on smaller training boards. */
-export function conflict(a: number, b: number, regions: number[]) {
-  const size = Math.sqrt(regions.length);
-  const row = Math.abs(Math.floor(a / size) - Math.floor(b / size)),
-    col = Math.abs((a % size) - (b % size));
-  if (!row) return "same row";
-  if (!col) return "same column";
-  if (row === 1 && col === 1) return "touching corners";
-  if (regions[a] === regions[b]) return "same island";
-}
-export function blocked(a: number, b: number, regions: number[]) {
-  return !!conflict(a, b, regions);
-}
-export function state(run: Run, i: number, puzzle = maps[run.level]) {
+export function state(run: Run, i: number, puzzle = puzzleFor(run)) {
   if (run.tokens.includes(i)) return "token";
   if (run.misses.includes(i)) return "miss";
   if (run.tokens.some((t) => blocked(t, i, puzzle.regions))) return "seal";
   return run.marks.includes(i) ? "mark" : "empty";
 }
-export function finished(run: Run, puzzle = maps[run.level]) {
+export function finished(run: Run, puzzle = puzzleFor(run)) {
   return !run.lives || run.tokens.length === puzzle.solution.length;
 }
 function toggle(run: Run, i: number) {
@@ -67,7 +185,7 @@ function toggle(run: Run, i: number) {
     ? run.marks.filter((m) => m !== i)
     : [...run.marks, i];
 }
-export function undo(run: Run, puzzle = maps[run.level]) {
+export function undo(run: Run, puzzle = puzzleFor(run)) {
   if (finished(run, puzzle)) return;
   const i = run.undo.pop();
   if (i !== undefined) toggle(run, i);
@@ -76,7 +194,7 @@ export function play(
   run: Run,
   i: number,
   dig: boolean,
-  puzzle = maps[run.level],
+  puzzle = puzzleFor(run),
 ) {
   const current = state(run, i, puzzle);
   if (finished(run, puzzle) || (current !== "empty" && current !== "mark"))
@@ -88,6 +206,10 @@ export function play(
   }
   if (current === "mark") return "clear";
   if (!puzzle.solution.includes(i)) {
+    const previous = run.misses.at(-1);
+    run.junkByCell[i] = pickJunk(
+      previous === undefined ? undefined : run.junkByCell[previous],
+    );
     run.misses.push(i);
     run.mistakes++;
     // Prior pencil toggles must never undo a confirmed miss.
@@ -95,6 +217,7 @@ export function play(
     run.lives--;
     return "miss";
   }
+  run.clue = undefined;
   run.tokens.push(i);
   const { capacity, refill } = health[puzzle.band];
   run.lives = Math.min(capacity, run.lives + refill);
@@ -105,13 +228,41 @@ export function play(
 }
 /** Recovery protects the attempt, but only a clean solve earns three stars. */
 export function rating(run: Run) {
-  if (!run.lives || run.tokens.length !== 8) return 0;
+  if (!run.lives || run.tokens.length !== puzzleFor(run).solution.length)
+    return 0;
   return run.mistakes === 0 ? 3 : run.mistakes <= 2 ? 2 : 1;
 }
-export function record(run: Run, best: number[]) {
+export function record(run: Run, best: number[], solo?: number[]) {
   const stars = rating(run);
   if (!stars) return 0;
-  const old = best[run.level];
+  if (solo && run.assisted === false && !solo.includes(run.level))
+    solo.push(run.level);
+  const old = best[run.level] ?? 0;
   best[run.level] = Math.max(old, stars);
   return coins[best[run.level]] - coins[old];
+}
+
+/** A confirmed consultation covers follow-up deductions until the next find, even after reload. */
+export function consult(run: Run, puzzle = puzzleFor(run)) {
+  if (finished(run, puzzle)) return;
+  if (run.clue) {
+    if (run.clue.family || run.clue.derived || run.clue.squares.length > 1) {
+      const next = clueFor(run, puzzle.regions);
+      if (!next) {
+        // Keep the paid consultation if a mark is undone, but retire its highlights.
+        run.clue.squares = [];
+        run.clue.evidence = [];
+        return;
+      }
+      run.clue = next;
+    }
+    return run.clue;
+  }
+  if (run.lives <= 1) return;
+  const clue = clueFor(run, puzzle.regions);
+  if (!clue) return;
+  run.lives--;
+  run.assisted = true;
+  run.clue = clue;
+  return clue;
 }

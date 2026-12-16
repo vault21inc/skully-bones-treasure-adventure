@@ -30,7 +30,7 @@ export const ranks = [
   {
     name: "Captain",
     seals: 25,
-    prize: "Name your ship",
+    prize: "Captain’s portrait",
     uniform: "Plumed tricorn and gold epaulettes",
     x: 95.5,
   },
@@ -63,7 +63,11 @@ export function highlighted(
   regions: number[],
 ) {
   if (selected < 0) return false;
+  const size = Math.sqrt(regions.length);
   if (tool === "Spyglass")
-    return i >> 3 === selected >> 3 || i % 8 === selected % 8;
+    return (
+      Math.floor(i / size) === Math.floor(selected / size) ||
+      i % size === selected % size
+    );
   return !!tool && regions[i] === regions[selected];
 }

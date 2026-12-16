@@ -1,7 +1,19 @@
+import { junk } from "./beachFinds.ts";
+import { showMove } from "./dig.ts";
+import { addBeach } from "./beach.ts";
+import { islandMap } from "./islands.ts";
 import { bindSquare } from "./gestures.ts";
 import { coin } from "./coin.ts";
-import { conflict, fresh, state, play, undo } from "./game.ts";
-import { lessons } from "./practice.ts";
+import {
+  clueFor,
+  explainClue,
+  conflict,
+  fresh,
+  state,
+  play,
+  undo,
+} from "./game.ts";
+import { advancedLesson, lessons } from "./practice.ts";
 
 const camp = document.getElementById("camp")!;
 const colors = [0, 4, 2, 5];
@@ -19,9 +31,12 @@ const hints = [
 /** The entire tour owns a disposable practice run. The host alone can resume the campaign. */
 export function training(
   art: Record<string, string>,
-  chime: (notes: number[]) => void,
+  chime: (notes: number[], duration?: number, delay?: number) => void,
+  soundDig: (miss: boolean) => void,
   exit: (passed: boolean) => void,
   returning: boolean,
+  advanced = false,
+  onward = false,
 ) {
   let timer: number | undefined;
   const finish = (passed = false) => {
@@ -34,10 +49,32 @@ export function training(
     camp.className = mode;
     window.scrollTo(0, 0);
     camp.innerHTML = html;
+    addBeach(camp);
     camp.querySelector("button")?.focus({ preventScroll: true });
   };
-  const leave = returning ? "Back to game" : "Skip tour";
+  const leave = onward
+    ? "Skip to Map 04"
+    : returning
+      ? "Back to game"
+      : "Skip tour";
   camp.hidden = false;
+  if (advanced) {
+    if (!onward) return practice(2);
+    page(
+      "welcome",
+      `<section class="practiceInvite" aria-labelledby="practiceTitle">
+      <div class="teacher" aria-hidden="true"></div>
+      <strong>Optional practice · Before Map 04</strong>
+      <h2 id="practiceTitle">Advanced Bootcamp</h2>
+      <p>Join Clack on a small practice board. Learn to rule out five squares without guessing. No hearts or scores are at stake.</p>
+      ${btn("train", "Start practice")}${btn("skip", leave)}
+      <small>Replay anytime from the Guild book.</small>
+    </section>`,
+    );
+    get("train").onclick = () => practice(2);
+    get("skip").onclick = () => finish();
+    return;
+  }
   page(
     "welcome",
     `<div class="poster"><div role="img" aria-label="Bootcamp Beach · Treasure Hunting Academy. Skelly raises her shovel as Clack reviews his checklist."></div>${btn("train", "▶ Start training")}${btn("skip", leave)}</div>`,
@@ -69,6 +106,12 @@ export function training(
     <div>${btn("tryIt", "Try it →")} ${btn("skip", leave)}</div>`,
     );
     get("skip").onclick = () => finish();
+    const example = camp.querySelector<HTMLElement>(".mini")!;
+    example.classList.add("islandExample");
+    example.style.setProperty(
+      "--islands",
+      islandMap([...cards[0][2]].map((c) => (c === "A" ? 0 : -1))),
+    );
     get("tryIt").onclick = () => practice(0);
   };
   function graduate() {
@@ -81,32 +124,58 @@ export function training(
   }
   function practice(level: number) {
     clearTimeout(timer);
-    const puzzle = lessons[level],
+    const puzzle = advanced ? advancedLesson : lessons[level],
       run = fresh(0, puzzle);
+    let reveal = false;
+    const complete = () => run.tokens.length === (advanced ? 1 : 4);
     let stage = -1;
     page(
-      "practice",
-      `<div class="campBanner">${level ? "Solo challenge" : "Bootcamp Beach"} ${btn("skip", leave)}</div>
-   <div class="workshop"><div class="coach"><div class="teacher"></div><div id="lesson" role="status"></div></div>
-   <div id="trainingGrid" role="group" aria-label="Practice map. Tap to dig, hold or right-click to mark. Arrow keys move, X marks, Enter digs."></div>
+      advanced ? "practice advanced" : "practice",
+      `<div class="campBanner">${advanced ? "<span>Advanced Bootcamp<small>Optional practice</small></span>" : level ? "Solo challenge" : "Bootcamp Beach"} ${btn("skip", leave)}</div>
+   <div class="workshop"><div class="coach"><button id="coachClack" class="teacher"><span>Ask Clack<br>Free</span></button><div id="lesson" role="status"></div></div>
+   <div id="trainingGrid" role="group" aria-label="Practice map. Tap to dig, hold then drag to mark several squares, or right-click to toggle one. Arrow keys move, X marks, Enter digs."></div>
    <div class="trainingTools"><div id="tally"></div><div id="moves">${btn("pUndo", "↶ Undo")}</div>
    ${btn("advance", "Continue")}${btn("again", "Restart")}${btn("sweep", "Replay sweep")}${btn("recap", "Rules")}</div></div>`,
     );
     get("skip").onclick = () => finish();
+    get("coachClack").onclick = () => {
+      if (advanced) {
+        reveal = true;
+        paint();
+        return;
+      }
+      const clue = clueFor(run, puzzle.regions);
+      if (!clue) return;
+      paint(explainClue(clue, run));
+      for (const i of clue.squares) {
+        cells[i].classList.add("clue", "safeDig");
+        cells[i].setAttribute(
+          "aria-label",
+          "Clack’s clue. " + cells[i].getAttribute("aria-label"),
+        );
+      }
+    };
     get("again").onclick = () => practice(level);
     get("recap").onclick = () => {
       get("lesson").textContent =
-        "One per island, row and column. No touching. Tap to dig. Hold or right-click for a free X. Circled X = miss.";
+        "One per island, row and column. No touching. Tap to dig. Hold or right-click for a free X. Junk = miss.";
     };
     get("pUndo").onclick = () => {
       undo(run, puzzle);
-      paint(
-        "Undo only changes pencil marks. Red misses and skulls stay locked.",
-      );
+      if (advanced) {
+        reveal = false;
+        paint();
+        return;
+      }
+      paint("Undo only changes shell marks. Junk and skulls stay locked.");
     };
     get("sweep").onclick = () => {
       sweep(0);
     };
+    get("trainingGrid").style.setProperty(
+      "--islands",
+      islandMap(puzzle.regions, colors),
+    );
     const cells = puzzle.regions.map((region, i) => {
       const cell = document.createElement("button");
       cell.style.borderLeftWidth =
@@ -116,7 +185,7 @@ export function training(
       cell.tabIndex = i === 0 ? 0 : -1;
       cell.onfocus = () =>
         cells.forEach((c) => (c.tabIndex = c === cell ? 0 : -1));
-      bindSquare(cell, (dig) => act(i, dig));
+      bindSquare(cell, i, act);
       cell.onkeydown = (e) => {
         const key = e.key.toLowerCase();
         const next: Record<string, number> = {
@@ -131,7 +200,7 @@ export function training(
         }
         if ((e.ctrlKey || e.metaKey) && key === "z") {
           e.preventDefault();
-          if (stage < 0 && run.tokens.length < 4) get("pUndo").click();
+          if (stage < 0 && !complete()) get("pUndo").click();
         }
         if (key === "x" || key === "enter") {
           e.preventDefault();
@@ -172,7 +241,7 @@ export function training(
     }
     function paint(message = "") {
       const n = run.tokens.length,
-        done = n === 4,
+        done = complete(),
         watch = stage >= 0,
         steps = sweepSteps();
       const tip = level
@@ -188,7 +257,7 @@ export function training(
         message ||
         (done
           ? level
-            ? "Four coins! On Easy maps, each find refills your hearts. Fewer mistakes earn more stars."
+            ? "Four coins! My hints cost one heart outside Bootcamp. Easy finds refill hearts. Fewer mistakes earn more stars."
             : "Try a new map. Start with a one-square island, then look for just one open spot in a row, column or island."
           : tip);
       get("tally").textContent = watch
@@ -203,10 +272,38 @@ export function training(
         : level
           ? "Graduate!"
           : "Solo challenge →";
+      get("coachClack").disabled = watch || done;
       get("sweep").hidden = watch || !n || !!level || done;
       get("recap").hidden = watch || done;
 
-      if (done)
+      const clue = advanced && !done ? clueFor(run, puzzle.regions) : undefined;
+      if (advanced) {
+        get("recap").hidden = true;
+        get("tally").textContent = done
+          ? "Lesson complete"
+          : "Practice · Free · " + run.marks.length + " / 5 marked";
+        if (done) {
+          get("lesson").textContent =
+            "Five marks, one certain dig! On larger maps, keep marking until only one spot remains. Ask me again for free until your next find.";
+          get("advance").textContent = onward ? "Play Map 04" : "Back to game";
+          get("advance").onclick = () => finish(true);
+        } else if (clue) {
+          const questions = [
+            "Investigate the blue dots. Island C needs Column 2. Which square outside C must be empty? Hold or right-click to mark it.",
+            "A coin touching every blue dot would block Island C. Which square just left of C touches all three, even at corners?",
+            "Same rule, other side. Mark the square just right of Island C that touches all three blue dots.",
+            "Look at the two dotted squares in Row 3. Mark the square above the gap. A coin there would touch both corners.",
+            "Now look below that gap. Which square would leave Row 3 without a coin? Mark it too.",
+            "Safe to dig! Three Xs in Column 3 leave one opening. Tap the green ring for your first guaranteed coin.",
+          ];
+          get("lesson").textContent =
+            message ||
+            (reveal && clue.family
+              ? explainClue(clue, run) +
+                " Hold or right-click the yellow square."
+              : questions[run.marks.length]);
+        }
+      } else if (done)
         get("advance").onclick = () => (level ? graduate() : practice(1));
       cells.forEach((cell, i) => {
         const region = puzzle.regions[i];
@@ -228,19 +325,60 @@ export function training(
           " " +
           status +
           (watch && stage === phase && status === "seal" ? " flash" : "");
+        const evidence = clue?.evidence?.includes(i);
+        const target = clue?.squares.includes(i) && (reveal || !clue.family);
+        if (evidence) cell.classList.add("evidence");
+        if (target)
+          cell.classList.add("clue", clue?.family ? "markTarget" : "safeDig");
         if (cell.dataset.state !== status) {
-          cell.innerHTML = status === "token" ? coin(200 + i) : art[status];
+          cell.innerHTML =
+            status === "token"
+              ? coin(200 + i)
+              : status === "miss"
+                ? junk[run.junkByCell[i]].svg
+                : art[status];
           cell.dataset.state = status;
         }
         cell.setAttribute(
           "aria-label",
-          `Row ${1 + Math.floor(i / 4)}, column ${1 + (i % 4)}, island ${cell.dataset.region}, ${status === "seal" ? "skull, tap to explain" : status === "miss" ? "miss, already dug" : status === "mark" ? "pencil mark" : status}`,
+          (evidence
+            ? "Investigate here. "
+            : target
+              ? clue?.family
+                ? "Mark this. "
+                : "Safe to dig. "
+              : "") +
+            `Row ${1 + Math.floor(i / 4)}, column ${1 + (i % 4)}, island ${cell.dataset.region}, ${status === "seal" ? "skull, tap to explain" : status === "miss" ? junk[run.junkByCell[i]].name + ", miss, already dug" : status === "mark" ? "shell mark" : status}`,
         );
       });
       if (watch || done) get("advance").focus({ preventScroll: true });
     }
     function act(i: number, dig: boolean) {
-      if (run.tokens.length === 4) return;
+      if (complete()) return;
+      if (advanced) {
+        const clue = clueFor(run, puzzle.regions);
+        if (!clue) return;
+        if (run.marks.includes(i) && !dig) {
+          if (i === run.marks.at(-1)) get("pUndo").click();
+          else paint("Use Undo to retrace your deductions in order.");
+          return;
+        }
+        if (dig && clue.family) {
+          paint(
+            "Don’t dig yet! Hold or right-click to mark. Ask Clack for a free demonstration.",
+          );
+          return;
+        }
+        if (!clue.squares.includes(i) || (!dig && !clue.family)) {
+          paint(
+            clue.family
+              ? "Keep that square open for now. Ask Clack to see why another spot is impossible."
+              : "Look for the green ring. Tap it to dig.",
+          );
+          return;
+        }
+        reveal = false;
+      }
       if (cells[i].dataset.state === "seal") {
         const source = run.tokens.find((t) => conflict(t, i, puzzle.regions))!;
         const reason = conflict(source, i, puzzle.regions);
@@ -259,9 +397,7 @@ export function training(
       }
       if (stage >= 0) return;
       if (run.misses.includes(i)) {
-        paint(
-          "The red circled X means you already dug here. It stays until you restart.",
-        );
+        paint("Junk means you already dug here. It stays until you restart.");
         return;
       }
       const result = play(run, i, dig, puzzle);
@@ -269,16 +405,17 @@ export function training(
 
       if (result === "miss") {
         run.lives = 3;
-        chime([220, 165]);
+        soundDig(true);
         paint(
           !level && !run.tokens.length
             ? "Try counting squares. A one-square island must hold its coin. Practice misses cost no hearts."
-            : "Just sand! The red X is a miss. Practice is free. On Easy maps, a miss costs a heart and a find refills all hearts.",
+            : "Junk! A red badge means a miss. Practice is free. On Easy maps, a miss costs a heart and a find refills all hearts.",
         );
       }
-      if (result === "marked") {
+      if (advanced && result === "marked") paint();
+      else if (result === "marked") {
         if (!run.marks.includes(i))
-          paint("Pencil X erased. You can tap that square to dig.");
+          paint("Shell X erased. You can tap that square to dig.");
         else if (
           !level &&
           run.tokens.length === 1 &&
@@ -286,20 +423,22 @@ export function training(
           i === 11
         )
           paint(
-            "Exactly! Tap the opening on C to dig. Watch your pencil X become a skull.",
+            "Exactly! Tap the opening on C to dig. Watch your shell X become a skull.",
           );
         else
           paint(
-            "A pencil X is a free note. Hold or right-click again to erase it, or use Undo.",
+            "Hold until you see an X, then drag to mark more squares. Start on an X to erase.",
           );
       }
       if (result === "clear")
-        paint("Hold or right-click to erase your pencil X before digging.");
+        paint("Hold or right-click to erase your shell X before digging.");
       if (result === "found") {
-        chime([523, 784]);
+        soundDig(false);
+        chime([523, 784], 0.4, 0.23);
         if (!level && run.tokens.length === 1) sweep(0);
         else paint();
       }
+      showMove(cells[i], result, puzzle.regions, i);
     }
     paint();
     cells[0].focus({ preventScroll: true });
