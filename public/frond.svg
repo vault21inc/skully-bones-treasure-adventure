@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 127">
+  <defs>
+    <linearGradient id="leaf" x2=".34" y2="1">
+      <stop stop-color="#bdeb1e"/><stop offset=".42" stop-color="#58b407"/><stop offset="1" stop-color="#006036"/>
+    </linearGradient>
+    <path id="blade" d="M0 0Q24 4 19 47L15 41 16 54Q8 66 0 74Q6 51 1 31Q-5 13 0 0" fill="url(#leaf)" stroke="#185d1a" stroke-width="1.2"/>
+    <g id="pair"><use href="#blade"/><path d="M2 3Q14 22 8 54Q10 29 2 3" fill="#d9ff47" opacity=".8"/></g>
+  </defs>
+  <g transform="translate(-3 -5)">
+    <path d="M0 0H126Q171 4 209 51Q163 24 117 22L0 51Z" fill="#356f0c"/>
+    <use href="#pair" transform="translate(145 13) rotate(-69) scale(.62 .98)"/>
+    <use href="#pair" transform="translate(129 11) rotate(-51) scale(.79 .96)"/>
+    <use href="#pair" transform="translate(110 10) rotate(-36) scale(.94 .97)"/>
+    <use href="#pair" transform="translate(90 12) rotate(-23) scale(1.05 .98)"/>
+    <use href="#pair" transform="translate(70 15) rotate(-8) scale(1.16 1.05)"/>
+    <use href="#pair" transform="translate(49 17) rotate(8) scale(1.3 1.18)"/>
+    <use href="#pair" transform="translate(27 22) rotate(17) scale(1.42 1.35)"/>
+    <path d="M0 21Q91 -14 174 20Q95 0 0 37" fill="#a0d914"/>
+    <path d="M0 23Q88 -8 160 15" fill="none" stroke="#eaff74" stroke-width="2"/>
+  </g>
+</svg>

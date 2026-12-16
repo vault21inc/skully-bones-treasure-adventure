@@ -28,7 +28,7 @@ button {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-button:focus-visible {
+button:focus-visible:not(:where(#board *, #trainingGrid *)) {
   outline: 4px solid #fff;
   box-shadow: 0 0 0 7px #132040;
   z-index: 5;
@@ -38,7 +38,7 @@ main {
   --bar: clamp(44px, 9dvh, 94px);
   --gap: 1.45dvh;
   min-height: max(100dvh, 350px);
-  background: url("/lagoon.webp") center/cover no-repeat;
+  background: var(--scene, url("/lagoon.webp")) center/cover no-repeat;
   isolation: isolate;
   position: relative;
   display: flex;
@@ -116,8 +116,8 @@ section {
 }
 #board {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
+  grid-template-columns: repeat(var(--side, 8), 1fr);
+  grid-template-rows: repeat(var(--side, 8), 1fr);
   aspect-ratio: 1;
   width: 100%;
   padding: 1%;
@@ -165,10 +165,26 @@ section {
 .r6 {
   background: #89f4ef;
 }
+.r8 {
+  background: #ff8370;
+}
+.r10 {
+  background: #f2a7ea;
+}
+.r11 {
+  background: #57c6a2;
+}
+.r9 {
+  background: #b1b9ed;
+}
 .r7 {
   background: #d3ff8e;
 }
-#board button:focus-visible {
+:is(#board, #trainingGrid) button:focus {
+  outline: none;
+}
+.keyboard-nav #board button:focus {
+  z-index: 5;
   outline: 3px dashed #172031;
   outline-offset: -5px;
   box-shadow: none;
@@ -189,7 +205,14 @@ section {
   position: absolute;
   width: 82%;
   height: 82%;
-  animation: pop 0.26s ease-out;
+}
+#board .seal svg {
+  animation: settle-ink 0.22s ease-out backwards;
+}
+@keyframes settle-ink {
+  from {
+    opacity: 0;
+  }
 }
 #board .seal svg {
   width: 59%;
@@ -210,18 +233,9 @@ section {
 #trainingGrid button > * {
   pointer-events: none;
 }
-#board .mark svg,
-#trainingGrid .mark svg {
-  width: 61%;
-}
 #board .miss svg,
 #trainingGrid .miss svg {
   width: 80%;
-}
-.boot {
-  position: absolute;
-  font-size: 8cqw;
-  animation: pop 0.25s;
 }
 .contrast #board button {
   border-color: black;
@@ -242,7 +256,7 @@ section {
 nav {
   width: 110%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 1.6%;
   margin-top: 0.5cqw;
 }
@@ -395,11 +409,10 @@ button:disabled {
     --gap: 1.5dvh;
     --size: min(94vw, 53dvh);
     --bar: clamp(40px, 6.4dvh, 72px);
-    /* Anchor the cast under the HUD without scaling faces vertically. */
     --sky: max(0px, calc(var(--bar) + 1dvh - 9vw));
-    background: #00bcef url("/shore.webp") center
-      min(var(--sky), calc(clamp(24dvh, 31vw, 29dvh) - 43vw)) / 100% auto
-      no-repeat;
+    /* Only the live coffer belongs in the play area. */
+    background: #ffda92 var(--scene, url("/lagoon.webp")) center
+      min(-3dvh, calc(20dvh - 35vw)) / max(100vw, 67dvh) auto no-repeat;
     justify-content: flex-start;
     padding-top: 1dvh;
   }
@@ -504,19 +517,16 @@ button:disabled {
   }
 }
 
-/* Extend the sandy foreground on tall devices. Both layers keep their
-   intrinsic ratio. Only the featureless sand overlaps in the fade. */
-@media (max-aspect-ratio: 9/16) {
+/* Use only the sand below the painted chest in the old portrait art.
+   Its lower edge is above 29% of the image at every cover crop. */
+@media (max-aspect-ratio: 11/10) {
   main::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url("/shore.webp") center bottom / auto 100% no-repeat;
-    mask-image: linear-gradient(
-      transparent min(36dvh, 118vw),
-      black min(46dvh, 144vw)
-    );
+    background: url("/shore.webp") center bottom / cover no-repeat;
+    mask-image: linear-gradient(transparent 30dvh, black 34dvh);
   }
 }
 /* On narrow desktops fit the characters between the screen edges and
@@ -532,7 +542,7 @@ button:disabled {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url("/lagoon.webp") center / cover no-repeat;
+    background: var(--scene, url("/lagoon.webp")) center / cover no-repeat;
   }
   main::before {
     filter: blur(13px);
@@ -568,7 +578,13 @@ section {
 #crew > div {
   position: absolute;
   aspect-ratio: 1;
-  filter: drop-shadow(0 4px 2px #41200752);
+}
+/* Keep the shadow on the sand instead of filtering a moving sprite. */
+#crew > div::before {
+  content: "";
+  position: absolute;
+  inset: 89% 14% 0;
+  background: radial-gradient(ellipse closest-side, #58260055, transparent);
 }
 .skully {
   width: min(var(--side) * 1.16, 95cqw);
@@ -577,10 +593,10 @@ section {
   bottom: 0;
 }
 .clack {
-  width: min(var(--side) * 0.98, 70cqw);
+  width: min(var(--side) * 0.66, 52cqw);
   right: calc(var(--side) * 0.5);
   translate: 50% 0;
-  bottom: 4%;
+  bottom: 1%;
 }
 @keyframes audit {
   0%,
@@ -609,14 +625,37 @@ body:has(#crew > :is([data-pose="victory"], [data-pose="defeat"]))
     bottom: 0;
   }
   .clack {
-    height: min(94%, 36vw);
+    height: min(63%, 25vw);
     width: auto;
     right: calc(50% - 30vw);
-    bottom: -2%;
+    bottom: 0;
   }
 }
 @media (max-aspect-ratio: 1/2) {
   #crew {
     height: 36vw;
   }
+}
+
+.arrival {
+  margin: 12px auto;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #004c63;
+  color: white;
+}
+.arrival img {
+  display: block;
+  width: 100%;
+}
+.arrival strong {
+  display: block;
+  padding: 7px;
+}
+#panel .mapTotals ~ h3 {
+  margin: 12px 0 2px;
+  font-size: 18px;
+}
+#panel .mapTotals ~ button[aria-current] {
+  outline: 3px solid #db8209;
 }

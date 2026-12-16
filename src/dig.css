@@ -1,0 +1,137 @@
+/* One puff painted once, moved as a unit. Leave the button and its hit box still. */
+:is(#board, #trainingGrid) button:is(.token, .miss):has(> .fresh-dig)::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 8%;
+  background:
+    radial-gradient(circle at 12% 54%, #fff2b9 4%, #de9336 5%, transparent 6%),
+    radial-gradient(circle at 24% 33%, #ffdf87 3%, transparent 4%),
+    radial-gradient(circle at 80% 40%, #fff2b9 4%, #e59831 5%, transparent 6%),
+    radial-gradient(circle at 92% 60%, #f3ad47 3%, transparent 4%),
+    radial-gradient(
+      ellipse at 50% 74%,
+      #ffcd70 20%,
+      #ffdf91aa 38%,
+      transparent 56%
+    );
+  animation: sand-puff 380ms ease-out both;
+}
+@keyframes sand-puff {
+  from {
+    transform: translateY(14%) scale(0.36);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  to {
+    transform: translateY(-10%) scale(1.14);
+    opacity: 0;
+  }
+}
+:is(#board, #trainingGrid) .token svg.fresh-dig {
+  animation: coin-turn 620ms ease-out;
+}
+@keyframes coin-turn {
+  from {
+    transform: translateY(13%) scale(0.52);
+    opacity: 0;
+  }
+  24% {
+    transform: translateY(-6%) scale(0.76) rotateY(80deg);
+    opacity: 1;
+  }
+  53% {
+    transform: translateY(-9%) scale(0.95) rotateY(270deg);
+  }
+  78% {
+    transform: translateY(2%) scale(0.97) rotateY(360deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+/* Leave the SVG artwork static. The tiny glint sits over its existing shine. */
+body:not(.contrast) #board .token:has(> .fresh-dig)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: 10%;
+  top: 10%;
+  width: 35%;
+  aspect-ratio: 1;
+  background: white;
+  clip-path: polygon(
+    50% 0,
+    60% 40%,
+    100% 50%,
+    60% 60%,
+    50% 100%,
+    40% 60%,
+    0 50%,
+    40% 40%
+  );
+  animation: coin-glint 260ms 360ms ease-out both;
+}
+@keyframes coin-glint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+:is(#board, #trainingGrid) .miss svg.fresh-dig {
+  animation: miss-stamp 300ms 100ms ease-out backwards;
+}
+@keyframes miss-stamp {
+  from {
+    opacity: 0;
+    transform: translateY(-8%) rotate(-8deg) scale(0.78);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+/* Lay down each diagonal as a unit. No per-pebble animation. */
+:is(#board, #trainingGrid) .mark svg.pencil {
+  width: 74%;
+  height: 74%;
+}
+.pencil.fresh-dig > g:nth-child(-n + 2) {
+  transform-origin: 32px 32px;
+  animation: pencil-line 130ms ease-out backwards;
+}
+.pencil.fresh-dig > g:nth-child(2) {
+  animation-delay: 130ms;
+}
+@keyframes pencil-line {
+  from {
+    opacity: 0;
+    scale: 0.66;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.gold-coast {
+  position: absolute;
+  background-size: 100% 100%;
+  pointer-events: none;
+  animation: shore-light 560ms 160ms ease-out both;
+}
+@keyframes shore-light {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.72;
+  }
+}

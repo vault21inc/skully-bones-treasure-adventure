@@ -1,0 +1,188 @@
+.speech {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  text-align: center;
+  background: #fffbe4;
+  color: #072d49;
+  font-weight: 650;
+  line-height: 1.08;
+  border: 3px solid #072d49;
+  border-radius: 1em;
+  padding: 0.38em 0.55em;
+  box-shadow:
+    0 4px #02294755,
+    inset 0 -4px #fbe4a4;
+  font-size: clamp(13px, min(1.6vw, 3dvh), 26px);
+  width: min(calc((100vw - 100cqw) / 2 - 12px), 14em);
+  left: calc(75% + 25vw);
+  translate: -50% 0;
+  top: 0;
+}
+.speech:after {
+  content: "";
+  position: absolute;
+  width: 0.65em;
+  height: 0.65em;
+  bottom: -0.49em;
+  right: 32%;
+  background: #fbe4a4;
+  border: solid #072d49;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.speech[data-who="Skelly"] {
+  left: calc(25% - 25vw);
+  background: #fff2de;
+}
+.speech[data-who="Skelly"]:after {
+  right: auto;
+  left: 32%;
+}
+.speech strong {
+  display: block;
+  color: #007168;
+  font-size: 0.83em;
+  margin-bottom: 0.15em;
+}
+.speech[data-who="Skelly"] strong {
+  color: #af2531;
+}
+@media (max-aspect-ratio: 11/10) {
+  .speech,
+  .speech[data-who="Skelly"] {
+    top: auto;
+    bottom: calc(100% + 2dvh);
+    left: 50%;
+    width: min(44vw, 31dvh);
+    font-size: clamp(12px, min(3.6vw, 2.15dvh), 20px);
+  }
+  .speech:after {
+    right: -0.47em;
+    bottom: 40%;
+    transform: rotate(-45deg);
+  }
+  .speech[data-who="Skelly"]:after {
+    left: -0.47em;
+    transform: rotate(135deg);
+  }
+}
+
+.speech {
+  animation: hello 0.36s ease-out;
+}
+@keyframes hello {
+  from {
+    opacity: 0;
+    scale: 0.88;
+  }
+}
+
+.award.promoted {
+  background: linear-gradient(115deg, #ffda52 25%, #fff9c3 50%, #ffda52 75%);
+  background-size: 300% 100%;
+  animation: gild 1.6s 0.35s ease-in-out both;
+}
+@keyframes gild {
+  from {
+    background-position: 100%;
+  }
+  to {
+    background-position: 0;
+  }
+}
+@keyframes salute {
+  0% {
+    scale: 0.75;
+    rotate: -10deg;
+  }
+  55% {
+    scale: 1.14;
+    rotate: 4deg;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.soloSeal {
+  position: absolute;
+  right: 2%;
+  top: 3%;
+  border: 3px double #773603;
+  background: linear-gradient(#fffaa8, #ffc731);
+  color: #642600;
+  border-radius: 2em;
+  padding: 0.22em 0.6em;
+  font-size: clamp(12px, 1.9dvh, 17px);
+  font-weight: 700;
+  rotate: 4deg;
+  box-shadow: 0 2px 2px #41200770;
+}
+.opening ~ .soloSeal {
+  animation: certify 0.5s calc(var(--opening-delay, 0s) + 1.2s) backwards;
+}
+@keyframes certify {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+  75% {
+    scale: 0.92;
+  }
+}
+#panel:has(.opening) .appraisal {
+  animation: certify 0.5s 1.3s backwards;
+}
+#panel:has(.windfall) .appraisal {
+  animation-delay: 5.2s;
+}
+#panel .verdict {
+  display: inline-block;
+  color: #a82020;
+  letter-spacing: 0.04em;
+}
+.uniformChange {
+  display: grid;
+  height: 100%;
+  aspect-ratio: 0.6;
+  flex: none;
+  grid-template-rows: 100%;
+}
+.uniformChange .portrait {
+  grid-area: 1/1;
+}
+.uniformChange .portrait:first-child {
+  opacity: 0;
+  animation: retire 0.65s both;
+}
+@keyframes retire {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.uniformChange .portrait:last-child {
+  animation:
+    salute 1.1s 0.5s both,
+    arrive 0.25s 0.5s backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* On wide screens the space beside the HUD keeps the cast's eyes visible. */
+@media (min-aspect-ratio: 8/5) {
+  .speech {
+    top: -9dvh;
+    width: min(19vw, 14em);
+    left: calc(81.25% + 25vw);
+  }
+  .speech[data-who="Skelly"] {
+    left: calc(18.75% - 25vw);
+  }
+}

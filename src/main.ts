@@ -1,3 +1,11 @@
+import { scores } from "./scores.ts";
+import { chapters } from "./chapters.ts";
+import { junk, beachMark } from "./beachFinds.ts";
+import { showMove } from "./dig.ts";
+import { addBeach, paceAmbience } from "./beach.ts";
+import { crewChat, crewActions } from "./crew.ts";
+import { islandMusic, digSound, mapCue, surf } from "./music.ts";
+import { islandMap } from "./islands.ts";
 import { approveBenefits, clearBenefits } from "./benefits.ts";
 import { bindSquare } from "./gestures.ts";
 import { setUniform } from "./uniform.ts";
@@ -14,6 +22,9 @@ import {
 import { finds, updateChest, reveal } from "./treasure.ts";
 import { coin } from "./coin.ts";
 import {
+  puzzleFor,
+  consult,
+  explainClue,
   coins,
   health,
   rating,
@@ -25,10 +36,11 @@ import {
   state,
   undo,
 } from "./game.ts";
-import { load, save } from "./save.ts";
+import { load, save, playtestLevel } from "./save.ts";
 const el = (id: string) => document.getElementById(id)!;
 const dialog = document.querySelector("dialog")!;
 const board = el("board");
+const playtesting = playtestLevel !== undefined;
 const data = load();
 let run = data.run;
 
@@ -39,15 +51,76 @@ function endTool() {
   selected = -1;
 }
 let audio: AudioContext | undefined;
-function chime(notes: number[], duration = 0.4) {
-  if (data.mute || !window.AudioContext) return;
+let stopMusic: (() => void) | undefined;
+let stopSurf: (() => void) | undefined;
+let currentScore: (typeof scores)[number] | undefined;
+function activeScore() {
+  return scores[game.hidden ? 0 : run.level];
+}
+function chapterFor(level: number) {
+  return chapters[maps[level].band];
+}
+function syncAmbience() {
+  const score = activeScore();
+
+  const audible =
+    !data.focusMode && !data.mute && !document.hidden && !!window.AudioContext;
+  if (!audible || !data.music || currentScore !== score) {
+    stopMusic?.();
+    stopMusic = undefined;
+  }
+  if (!audible || !data.beachSounds || currentScore !== score) {
+    stopSurf?.();
+    stopSurf = undefined;
+  }
+  currentScore = score;
+  if (!audible || !(data.music || data.beachSounds)) return;
+  audio ??= new AudioContext();
+  if (audio.state === "suspended") void audio.resume();
+  if (data.music) {
+    stopMusic ??= islandMusic(audio, score);
+  }
+  if (data.beachSounds) stopSurf ??= surf(audio, score);
+}
+// One inactivity timer for all screens, independent of optional crew chatter.
+let restTimer: number;
+function refreshMotion() {
+  clearTimeout(restTimer);
+  document.body.classList.toggle("resting", document.hidden);
+  if (!document.hidden) {
+    restTimer = window.setTimeout(
+      () => document.body.classList.add("resting"),
+      30000,
+    );
+  }
+}
+for (const event of ["pointerdown", "keydown", "visibilitychange"]) {
+  document.addEventListener(event, refreshMotion, true);
+}
+refreshMotion();
+document.addEventListener("visibilitychange", () => {
+  if (audio) syncAmbience();
+});
+function soundContext() {
+  if (data.focusMode || data.mute || document.hidden || !window.AudioContext)
+    return;
+  syncAmbience();
   audio ??= new AudioContext();
   const ctx = audio;
   if (ctx.state === "suspended") void ctx.resume();
+  return ctx;
+}
+function soundDig(miss: boolean) {
+  const ctx = soundContext();
+  if (ctx) digSound(ctx, miss, activeScore());
+}
+function chime(notes: number[], duration = 0.4, delay = 0) {
+  const ctx = soundContext();
+  if (!ctx) return;
   notes.forEach((frequency, i) => {
     const tone = ctx.createOscillator(),
       gain = ctx.createGain(),
-      start = ctx.currentTime + i * 0.11;
+      start = ctx.currentTime + delay + i * 0.11;
     tone.type = "triangle";
     tone.frequency.value = frequency;
     gain.gain.setValueAtTime(0.14, start);
@@ -61,101 +134,230 @@ const heart =
   '<svg viewBox="0 0 48 48"><path fill="currentColor" stroke="#571329" stroke-width="2" d="M24 44C-20 18 11 -8 24 10C37 -8 68 18 24 44Z"/><path d="M9 17Q10 10 16 11" stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/></svg>';
 const art = {
   empty: "",
-  miss: '<svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22" fill="#fff5de" stroke="#8b1526" stroke-width="3"/><path d="M15 15L35 35M35 15L15 35" stroke="#d41128" stroke-width="7" stroke-linecap="round"/></svg>',
-  mark: '<svg viewBox="0 0 50 50"><path fill="#2b2430" d="M6 10L11 4 25 20 41 4 46 9 30 25 45 41 39 46 24 30 9 46 4 40 20 25Z"/></svg>',
+  mark: beachMark,
   seal: '<svg viewBox="0 0 50 50"><path stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M10 33L40 45M10 45L40 33"/><path fill="currentColor" fill-rule="evenodd" d="M19 32V28C0 20 12 3 25 3S50 20 31 28V32Z M13 18a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M27 18a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/></svg>',
 };
-const cells = Array.from({ length: 64 }, (_, i) => {
-  const cell = document.createElement("button");
-  cell.tabIndex = i === 0 ? 0 : -1;
-  bindSquare(cell, (dig) => act(i, dig));
-  cell.onfocus = () => cells.forEach((c) => (c.tabIndex = c === cell ? 0 : -1));
-  cell.onkeydown = (e) => {
-    const key = e.key.toLowerCase();
-    const next: Record<string, number> = {
-      arrowleft: i % 8 ? i - 1 : i,
-      arrowright: i % 8 === 7 ? i : i + 1,
-      arrowup: Math.max(i - 8, i % 8),
-      arrowdown: i < 56 ? i + 8 : i,
+// Keep shape cues distinct for player notes, automatic exclusions and misses.
+const focusArt = {
+  empty: "",
+  mark: '<svg viewBox="0 0 40 40"><path d="M11 11L29 29M11 29L29 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  seal: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="5" fill="currentColor"/></svg>',
+  token:
+    '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="currentColor"/><path d="M13 20l5 5 9-10" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  miss: '<svg viewBox="0 0 40 40"><path d="M20 4L36 20 20 36 4 20Z" fill="#982641"/><path d="M20 13v8m0 5v1" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>',
+};
+let cells: HTMLButtonElement[] = [];
+function buildGrid(size: number) {
+  board.replaceChildren();
+  board.style.setProperty("--side", String(size));
+  cells = Array.from({ length: size * size }, (_, i) => {
+    const cell = document.createElement("button");
+    cell.tabIndex = i === 0 ? 0 : -1;
+    bindSquare(cell, i, act);
+    cell.onfocus = () => {
+      if (cell.tabIndex === 0) return;
+      const previous = cells.find((c) => c.tabIndex === 0);
+      if (previous) previous.tabIndex = -1;
+      cell.tabIndex = 0;
     };
-    if (Object.hasOwn(next, key)) {
-      e.preventDefault();
-      cells[next[key]].focus();
-    }
-    if (key === "enter" || key === "x") {
-      e.preventDefault();
-      if (!e.repeat) act(i, key === "enter");
-    }
-  };
-  board.append(cell);
-  return cell;
-});
-function render(message = "", found = false) {
+    cell.onkeydown = (e) => {
+      const key = e.key.toLowerCase();
+      const next: Record<string, number> = {
+        arrowleft: i % size ? i - 1 : i,
+        arrowright: i % size === size - 1 ? i : i + 1,
+        arrowup: Math.max(i - size, i % size),
+        arrowdown: i + size < size * size ? i + size : i,
+      };
+      if (Object.hasOwn(next, key)) {
+        e.preventDefault();
+        cells[next[key]].focus();
+      }
+      if (key === "enter" || key === "x") {
+        e.preventDefault();
+        if (!e.repeat) act(i, key === "enter");
+      }
+    };
+    board.append(cell);
+    return cell;
+  });
+}
+// Both the source and the destination of confinement can be islands.
+// Resolve the displayed label so existing saved hints work too.
+function namedIsland() {
+  const clue = run.clue;
+  if (!clue?.squares.length) return;
+  return [clue.group, clue.target]
+    .find((name) => name?.startsWith("Island "))
+    ?.slice(7);
+}
+
+function render(message = "", foundAt = -1) {
   const { level, lives, tokens } = run;
-  updateChest(tokens.length, found);
-  const { regions } = maps[level];
+  const { regions, solution } = puzzleFor(run);
+  const size = solution.length;
+  if (cells.length !== regions.length) buildGrid(size);
+  updateChest(tokens.length, foundAt >= 0, size);
+  const newMap =
+    board.dataset.level !== String(level) ||
+    board.dataset.version !== String(run.layoutVersion);
+  if (newMap || !tokens.length) board.querySelector(".gold-coast")?.remove();
+  if (newMap) {
+    board.style.setProperty("--islands", islandMap(regions));
+    board.dataset.level = String(level);
+    board.dataset.version = String(run.layoutVersion);
+    el("maps").textContent = mapName(level) + " ▾";
+  }
+  const modeChanged =
+    document.body.classList.contains("focus") !== data.focusMode;
+  document.body.classList.toggle("focus", data.focusMode);
+  const mode = el("mode");
+  const target = data.focusMode ? "Adventure" : "Focus";
+  if (mode.textContent !== target || !mode.title) {
+    mode.textContent = target;
+    mode.title = "Switch to " + target + " Mode";
+    mode.setAttribute("aria-label", mode.title);
+  }
   document.body.classList.toggle("contrast", data.contrast);
   document.body.classList.toggle("quiet", data.quiet);
-  el("maps").textContent = "Map 0" + (level + 1) + " ▾";
-  el("lives").innerHTML = Array.from(
-    { length: health[maps[level].band].capacity },
-    (_, i) =>
-      '<span class="' +
-      (i < lives ? "full" : "lost") +
-      '">' +
-      heart +
-      "</span>",
-  ).join("");
-  el("lives").setAttribute(
-    "aria-label",
-    lives + (lives === 1 ? " heart" : " hearts"),
-  );
+  const hearts = el("lives");
+  const label = lives + (lives === 1 ? " heart" : " hearts");
+  if (newMap || hearts.getAttribute("aria-label") !== label) {
+    hearts.innerHTML = Array.from(
+      { length: health[maps[level].band].capacity },
+      (_, i) =>
+        '<span class="' +
+        (i < lives ? "full" : "lost") +
+        '">' +
+        heart +
+        "</span>",
+    ).join("");
+    hearts.setAttribute("aria-label", label);
+  }
+  const fee = run.clue?.family ? "Free" : run.clue ? "Reread" : "−1 ♥";
+  if (el("fee").textContent !== fee) {
+    el("fee").textContent = fee;
+    for (const id of ["askActor", "askClack"])
+      el(id).setAttribute(
+        "aria-label",
+        run.clue
+          ? "Ask Clack again for free"
+          : "Ask Clack for a hint, costs 1 heart",
+      );
+  }
   el("undo").setAttribute("aria-disabled", String(!run.undo.length));
   const { rank, index } = guild(data.best);
   setUniform(index);
-  el("book").textContent = "⚑ " + rank.name;
+  const badge = playtesting ? "⚑ Playtest" : "⚑ " + rank.name;
+  if (el("book").textContent !== badge) el("book").textContent = badge;
 
-  el("toolLabel").textContent = tool ? "Done" : "Tools";
+  const toolLabel = tool ? "Done" : "Tools";
+  if (el("toolLabel").textContent !== toolLabel)
+    el("toolLabel").textContent = toolLabel;
   el("tools").setAttribute("aria-pressed", String(!!tool));
   board.classList.toggle("survey", !!tool);
+  const island = !tool && namedIsland();
   cells.forEach((cell, i) => {
     const region = regions[i],
       status = state(run, i),
-      letter = "ABCDEFGH"[region];
-    cell.className =
+      letter = "ABCDEFGHIJKL"[region];
+    const clue = !tool && !!run.clue?.squares.includes(i);
+    const evidence = !tool && run.clue?.evidence?.includes(i);
+    const classes =
       "r" +
       region +
       " " +
       status +
-      (highlighted(tool, selected, i, regions) ? " lit" : "");
-    cell.style.borderLeftWidth =
-      i % 8 && regions[i - 1] !== region ? "var(--wall)" : "1px";
-    cell.style.borderTopWidth =
-      i >= 8 && regions[i - 8] !== region ? "var(--wall)" : "1px";
-    if (cell.dataset.state !== status) {
-      cell.innerHTML = status === "token" ? coin(i) : art[status];
-      cell.dataset.state = status;
+      (highlighted(tool, selected, i, regions) ? " lit" : "") +
+      (clue
+        ? run.clue?.family
+          ? " clue"
+          : " clue safeDig"
+        : evidence
+          ? " evidence"
+          : "") +
+      (letter === island ? " namedIsland" : "");
+    const disabled = String(
+      !tool && ["seal", "token", "miss"].includes(status),
+    );
+    // A shell mark normally changes just one square. Survey mode can also
+    // change accessibility without changing the art.
+    if (
+      !modeChanged &&
+      !newMap &&
+      cell.className === classes &&
+      cell.getAttribute("aria-disabled") === disabled
+    )
+      return;
+    cell.className = classes;
+    if (newMap) {
+      cell.dataset.region = letter;
+      cell.style.borderLeftWidth =
+        i % size && regions[i - 1] !== region ? "var(--wall)" : "1px";
+      cell.style.borderTopWidth =
+        i >= size && regions[i - size] !== region ? "var(--wall)" : "1px";
     }
-    cell.dataset.region = letter;
+    if (modeChanged || cell.dataset.state !== status) {
+      cell.innerHTML = data.focusMode
+        ? focusArt[status]
+        : status === "token"
+          ? coin(i)
+          : status === "miss"
+            ? junk[run.junkByCell[i]].svg
+            : art[status];
+      cell.dataset.state = status;
+      if (!data.focusMode && foundAt >= 0 && status === "seal") {
+        const distance = Math.max(
+          Math.abs(Math.floor(i / size) - Math.floor(foundAt / size)),
+          Math.abs((i % size) - (foundAt % size)),
+        );
+        cell.querySelector("svg")!.style.animationDelay = 24 * distance + "ms";
+      }
+    }
     cell.setAttribute(
       "aria-label",
-      `Row ${(i >> 3) + 1}, column ${(i % 8) + 1}, region ${letter}, ${status === "seal" ? "automatically excluded" : status === "token" ? "gold coin" : status === "miss" ? "miss, already dug" : status === "mark" ? "pencil mark" : status}`,
+      (clue
+        ? run.clue?.family
+          ? "Clack suggests marking this. "
+          : "Safe to dig. "
+        : evidence
+          ? "Investigate here. "
+          : "") +
+        `Row ${Math.floor(i / size) + 1}, column ${(i % size) + 1}, region ${letter}, ${status === "seal" ? "automatically excluded" : status === "token" ? "gold coin" : status === "miss" ? junk[run.junkByCell[i]].name + ", miss, already dug" : status === "mark" ? (data.focusMode ? "X mark" : "shell mark") : status}`,
     );
-    cell.setAttribute(
-      "aria-disabled",
-      String(!tool && ["seal", "token", "miss"].includes(status)),
-    );
+    cell.setAttribute("aria-disabled", disabled);
   });
   const mistakes =
     run.mistakes + (run.mistakes === 1 ? " mistake" : " mistakes");
-  let tip = tokens.length + " / 8 found · " + mistakes;
+  let tip = tokens.length + " / " + size + " found · " + mistakes;
+  if (maps[level].band !== "easy")
+    tip =
+      (size > 8
+        ? size + "×" + size + " " + difficulty(level)
+        : difficulty(level)) +
+      " · " +
+      tokens.length +
+      "/" +
+      size +
+      " · " +
+      mistakes;
+  if (run.clue && !run.clue.family && run.clue.squares.length)
+    tip = "Safe to dig · Green ring";
+  if (run.clue?.family && run.clue.squares.length)
+    tip = run.clue.squares.every(
+      (i) => run.marks.includes(i) || run.misses.includes(i),
+    )
+      ? "Ask Clack again · Free"
+      : "Clack · Mark yellow outlines";
   if (tool) {
     tip =
       selected < 0
         ? tool + " · Pick a square"
         : tool === "Spyglass"
-          ? "Row " + (1 + (selected >> 3)) + " · Column " + (1 + (selected % 8))
-          : "Island " + "ABCDEFGH"[regions[selected]];
+          ? "Row " +
+            (1 + Math.floor(selected / size)) +
+            " · Column " +
+            (1 + (selected % size))
+          : "Island " + "ABCDEFGHIJKL"[regions[selected]];
     if (tool === "Ledger" && selected >= 0)
       tip +=
         " · " +
@@ -164,56 +366,29 @@ function render(message = "", found = false) {
         ).length +
         " open";
   }
-  el("note").textContent = message || tip;
+  if (el("note").textContent !== (message || tip))
+    el("note").textContent = message || tip;
   save(data);
 }
-// Each performer keeps their own loop running until their cue. A new dig
-// cancels any outstanding cue or return to rest from the previous dig.
-function performer(selector: string, duration: number) {
-  const actor = document.querySelector<HTMLElement>(selector)!;
-  actor.style.setProperty("--dig-reaction", duration + "ms");
-  let timer: number | undefined;
-  return (rest: string, event?: "found" | "miss", delay = 0) => {
-    clearTimeout(timer);
-    if (!event) {
-      actor.dataset.pose = rest;
-      return;
-    }
-    const start = () => {
-      if (actor.dataset.pose === event)
-        actor
-          .getAnimations()
-          .forEach((animation) => (animation.currentTime = 0));
-      actor.dataset.pose = event;
-      timer = window.setTimeout(() => (actor.dataset.pose = rest), duration);
-    };
-    if (delay) timer = window.setTimeout(start, delay);
-    else start();
-  };
-}
-const skully = performer("#crew .skully", 3500);
-const clack = performer("#crew .clack", 3200);
+// Only one performer reacts to a miss. A later dig cancels the hold,
+// and CSS reverses the fade from its current opacity.
+const skelly = document.querySelector<HTMLElement>("#crew .skully")!;
+const clack = document.querySelector<HTMLElement>("#crew .clack")!;
+let settle: number | undefined;
 function react(event?: "found" | "miss", before = run.lives) {
   clearBenefits();
-  if (finished(run)) {
-    const ending = run.lives ? "victory" : "defeat";
-    skully(ending);
-    clack(ending);
-    return;
+  clearTimeout(settle);
+  const pose = finished(run) ? (run.lives ? "victory" : "defeat") : "idle";
+  if (pose !== "idle" || event === "miss") performers.reset();
+  skelly.dataset.pose = clack.dataset.pose = pose;
+  if (finished(run)) return;
+  if (event === "miss") {
+    const actor = run.lives === 1 ? clack : skelly;
+    actor.dataset.pose = "miss";
+    settle = window.setTimeout(() => (actor.dataset.pose = "idle"), 2400);
   }
-  const rest = run.lives === 1 ? "worried" : "idle";
-  skully(rest, event);
-  const delay = 550 + Math.random() * 300;
-  clack(rest, event, delay);
-  if (event === "found" && health[maps[run.level].band].refill) {
-    approveBenefits(
-      cells[run.tokens.at(-1)!],
-      heart,
-      run.lives - before,
-      data.quiet || matchMedia("(prefers-reduced-motion: reduce)").matches,
-      delay + 900,
-    );
-  }
+  if (!data.focusMode && event === "found" && run.lives > before)
+    approveBenefits();
 }
 function act(i: number, dig: boolean) {
   if (tool) {
@@ -228,47 +403,76 @@ function act(i: number, dig: boolean) {
   let note = "";
   const previous = guild(data.best);
   if (result === "clear") note = "Hold or right-click to erase your X.";
-  if (result === "marked") chime([245 + Math.random() * 35]);
+  if (result === "marked" || result === "found") {
+    const ctx = soundContext();
+    if (ctx)
+      mapCue(
+        ctx,
+        activeScore(),
+        result === "marked" ? "mark" : "coin",
+        run.tokens.length,
+      );
+  }
   if (result === "miss") {
-    chime([196, 125, 82]);
     note = `Miss #${run.mistakes} · ${run.lives} ${run.lives === 1 ? "heart" : "hearts"} left`;
   }
   if (result === "found") {
-    chime([2400], 0.045);
-    chime([[392, 494, 587, 523, 494, 440, 494, 784][run.tokens.length - 1]]);
-    data.gain = record(run, data.best);
+    if (!playtesting) data.gain = record(run, data.best, data.solo);
     if (run.lives > before)
       note = `+${run.lives - before} ${run.lives - before === 1 ? "heart" : "hearts"} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}`;
   }
 
-  render(note, result === "found");
-  if (result === "found" || result === "miss") react(result, before);
-  if (result === "miss") {
-    const boot = document.createElement("span");
-    boot.className = "boot";
-    boot.textContent = "🥾";
-    cells[i].append(boot);
-    setTimeout(() => boot.remove(), 650);
+  render(note, result === "found" ? i : -1);
+  if (!data.focusMode) showMove(cells[i], result, puzzleFor(run).regions, i);
+  if (result === "found" || result === "miss") {
+    soundDig(result === "miss");
+    react(result, before);
+    chat.dig(result === "found");
   }
-  if (result === "found") cells[i].querySelector("svg")?.classList.add("dug");
   if (finished(run)) {
-    if (run.lives) chime([523, 659, 784, 1046]);
-    results(true, previous.index !== guild(data.best).index);
+    const promoted = previous.index !== guild(data.best).index;
+    if (run.lives) {
+      const ctx = soundContext();
+      if (ctx) mapCue(ctx, activeScore(), promoted ? "promotion" : "clear");
+    }
+    results(true, promoted);
   }
 }
 function start(level: number) {
+  if (level === 3 && !data.advancedSeen && !data.best[3] && run.level !== 3) {
+    bootcamp(true, () => start(level));
+    return;
+  }
+  const chapter = chapterFor(level);
+  const arriving =
+    level > 0 &&
+    chapter !== chapterFor(level - 1) &&
+    !data.best[level] &&
+    run.level !== level;
   dialog.close();
   data.run = run = fresh(level);
   enterBoard();
   cells.forEach((c, i) => (c.tabIndex = i === 0 ? 0 : -1));
+  if (level === 1 && data.best[0] && !data.best[1] && !data.spyglassSeen) {
+    data.spyglassSeen = true;
+    save(data);
+    introduceSpyglass();
+  } else if (arriving && !data.focusMode)
+    panel(
+      chapter.name,
+      `<div class="arrival"><img alt="" src="/${chapter.image}.webp"><strong>Chapter ${chapter.number} · ${difficulty(level)}</strong></div><p>Clack · “${chapter.line}”</p><p><strong>${maps[level].solution.length}×${maps[level].solution.length} · ${chapter.rules}</strong></p>`,
+      { ["Dig in · " + mapName(level)]: close },
+    );
 }
 function panel(
   title: string,
   body: string,
   actions: Record<string, () => void>,
 ) {
+  chat.clear();
   el("title").textContent = title;
   el("panel").innerHTML = body;
+  dialog.scrollTop = 0;
   for (const [label, action] of Object.entries(actions)) {
     const b = document.createElement("button");
     b.textContent = label;
@@ -278,15 +482,24 @@ function panel(
   if (!dialog.open) dialog.showModal();
 }
 const close = () => dialog.close();
+function mapName(i: number) {
+  return "Map " + String(i + 1).padStart(2, "0");
+}
+function difficulty(i: number) {
+  const band = maps[i].band;
+  return band[0].toUpperCase() + band.slice(1);
+}
 function totals() {
   const sum = (a: number, b: number) => a + b;
-  return `<p>★ ${data.best.reduce(sum, 0)} / 9 · ${data.best.map((n) => coins[n]).reduce(sum, 0)} coins</p>`;
+  return `<p>★ ${data.best.reduce(sum, 0)} / ${maps.length * 3} · ${data.best.map((n) => coins[n]).reduce(sum, 0)} coins</p>`;
 }
 function results(celebrate = false, promoted = false) {
   if (!run.lives) {
     panel(
       "Out of lives!",
-      `<div class="bill${celebrate ? " unfold" : ""}" role="img" aria-label="Clack presents a huge invoice. Skelly sits in the paperwork and raises her tiny shovel."><div class="captain-bill"></div><div class="invoice"></div></div><p>Clack’s invoice for three holes in the beach. Payment due in sand.</p>`,
+      data.focusMode
+        ? "<p>Try this map again with full hearts.</p>"
+        : `<div class="bill${celebrate ? " unfold" : ""}" role="img" aria-label="Clack presents a huge invoice. Skelly sits in the paperwork and raises her tiny shovel."><div class="captain-bill"></div><div class="invoice"></div></div><p>Clack’s invoice for holes in the beach. Payment due in sand.</p>`,
       {
         "Try again": () => start(run.level),
         Maps: choose,
@@ -300,14 +513,41 @@ function results(celebrate = false, promoted = false) {
     celebrate && health[maps[run.level].band].refill
       ? '<span class="benefitStamp">HEALTH BENEFITS APPROVED</span>'
       : '<span class="verified">VERIFIED</span>';
-  const find = finds[run.level];
+  const prize = run.level % finds.length;
+  const find = finds[prize];
   const last = run.level === maps.length - 1;
   const { index, rank } = guild(data.best);
+  const seal =
+    run.assisted === false ? '<span class="soloSeal">★ Unassisted</span>' : "";
+  const summary = data.focusMode
+    ? run.assisted
+      ? ""
+      : "<p>★ Unassisted</p>"
+    : reveal(prize, celebrate, stars === 3, seal);
+  if (playtesting) {
+    panel(
+      mapName(run.level) + " complete!",
+      `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p><p>Playtest only · Campaign unchanged</p>`,
+      {
+        [testLabel(nextTest())]: () => switchTestMap(nextTest()),
+        Replay: () => start(run.level),
+        "Main menu": () => showMenu(),
+      },
+    );
+    return;
+  }
+  const uniform = promoted
+    ? `<span class="uniformChange">${portrait(index - 1)}${portrait(index)}</span>`
+    : portrait(index);
+  const appraisal =
+    prize === 0 ? "Clack’s rating for the sock" : "Clack’s ledger";
   const award = promoted ? "Promoted! " + rank.name : "Verified · " + rank.name;
 
   panel(
-    last ? "Voyage complete!" : "Treasure found!",
-    `${reveal(run.level, celebrate, stars === 3)}<b aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</b> <span>${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</span><p>${find.title}<br>Clack’s ledger · <strong>${find.stamp}</strong></p>+${data.gain} coins · ${benefit}${totals()}<div class="award">${portrait(index)}<div>${award}<small>${promoted ? rank.prize + " unlocked" : milestone(data.best)}</small></div></div>`,
+    last ? "Voyage complete!" : "Chest opened!",
+    data.focusMode
+      ? `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p><p>+${data.gain} coins · ${award}</p>${promoted ? "<p>" + rank.prize + " unlocked</p>" : ""}`
+      : `${summary}<b aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</b> <span>${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</span><p class="appraisal">${find.title}<br>${appraisal} · <strong class="verdict">${find.stamp}</strong></p><span class="guildPay">Guild pay +${data.gain} coins</span> ${benefit}${totals()}<div class="award${promoted ? " promoted" : ""}">${uniform}<div>${award}<small>${promoted ? rank.prize + " unlocked" : milestone(data.best)}</small></div></div>`,
     {
       [last ? "Choose map" : "Next map"]: () =>
         last ? choose() : start(run.level + 1),
@@ -316,27 +556,67 @@ function results(celebrate = false, promoted = false) {
     },
   );
 }
+// Preserve the original comparison pair. Encore links cycle through the new boards.
+function nextTest() {
+  if (run.level === 8) return 9;
+  if (run.level === 9) return 8;
+  return run.level === maps.length - 1 ? 10 : run.level + 1;
+}
+function testLabel(level: number) {
+  const size = maps[level].solution.length;
+  return mapName(level) + " · " + difficulty(level) + " " + size + "×" + size;
+}
+function switchTestMap(level: number) {
+  const url = new URL(location.href);
+  url.searchParams.set("playtest", String(level + 1).padStart(2, "0"));
+  location.assign(url);
+}
 function choose() {
+  if (playtesting) {
+    const actions: Record<string, () => void> = {};
+    for (let i = 8; i < maps.length; i++)
+      if (i !== run.level) actions[testLabel(i)] = () => switchTestMap(i);
+    panel(
+      "Playtest · " + mapName(run.level),
+      "<p>Try another map in this tab. Your campaign stays unchanged.</p>",
+      {
+        ...actions,
+        "Main menu": () => showMenu(),
+        Back: () => (finished(run) ? results() : close()),
+      },
+    );
+    return;
+  }
   const actions: Record<string, () => void> = {};
   data.best.forEach((score, i) => {
     const locked = i > 0 && !data.best[i - 1];
     actions[
-      `Map 0${i + 1}   ${locked ? "🔒" : "★".repeat(score) + "☆".repeat(3 - score)}`
+      `${mapName(i)} · ${difficulty(i)}  ${locked ? "🔒" : "★".repeat(score) + "☆".repeat(3 - score)}`
     ] = () => {
       if (i === run.level && !finished(run)) enterBoard();
       else if (
         !finished(run) &&
-        (run.tokens.length || run.marks.length || run.mistakes)
+        (run.tokens.length || run.marks.length || run.mistakes || run.clue)
       )
         confirmStart(i);
       else start(i);
     };
   });
   actions.Back = () => (landing.hidden && finished(run) ? results() : close());
-  panel("Biscuit Beach", totals(), actions);
+  panel("Choose a map", totals(), actions);
+  el("panel").querySelector("p")!.classList.add("mapTotals");
   el("panel")
     .querySelectorAll("button")
-    .forEach((b) => (b.disabled = b.textContent.includes("🔒")));
+    .forEach((b, i) => {
+      b.disabled = b.textContent.includes("🔒");
+      if (i >= maps.length) return;
+      if (i === run.level) b.setAttribute("aria-current", "true");
+      if (i === 0 || chapterFor(i) !== chapterFor(i - 1)) {
+        const heading = document.createElement("h3");
+        heading.textContent = (i >= 10 ? "Encore · " : "") + chapterFor(i).name;
+        b.before(heading);
+      }
+    });
 }
 function confirmStart(i: number) {
   panel(
@@ -348,13 +628,107 @@ function confirmStart(i: number) {
     },
   );
 }
+// Show the island in place even when the dialog covers the actual board.
+function cluePortrait(portrait: string) {
+  const letter = namedIsland();
+  if (!letter) return portrait;
+  const size = puzzleFor(run).solution.length;
+  const coordinates: string[] = [];
+  const grid = puzzleFor(run)
+    .regions.map((id, i) => {
+      if ("ABCDEFGHIJKL"[id] !== letter) return "<span></span>";
+      coordinates.push(
+        "row " + (1 + Math.floor(i / size)) + ", column " + (1 + (i % size)),
+      );
+      return "<span>" + letter + "</span>";
+    })
+    .join("");
+  return `<div class="clueGuide">${portrait}<div class="islandLocator" style="--side:${size}" role="img" aria-label="Island ${letter} occupies ${coordinates.join(", ")}">${grid}</div></div>`;
+}
+
+function askClack() {
+  if (finished(run)) return;
+  const portrait = data.focusMode ? "" : '<div class="teacher advisor"></div>';
+  const showClue = () => {
+    const clue = consult(run);
+    if (!clue) {
+      render();
+      panel(
+        "No fee today",
+        portrait +
+          "<p>I’ve run out of deductions I can show you. No extra charge.</p>",
+        { Back: close },
+      );
+      return;
+    }
+    endTool();
+    render();
+    react();
+    panel(
+      clue.family ? "Clack · Don’t dig yet!" : "Clack · Safe to dig",
+      cluePortrait(portrait) +
+        (clue.family
+          ? "<p><strong>Investigate here</strong> · Blue dots show the options for " +
+            clue.group +
+            ".</p>"
+          : "") +
+        "<p>" +
+        explainClue(clue, run) +
+        "</p>" +
+        (clue.family
+          ? "<p><strong>Mark these</strong> · Hold or right-click the yellow outlines. Ask again for free until your next find.</p>"
+          : ""),
+      { [clue.family ? "Let’s mark them" : "Show me on the map"]: close },
+    );
+    dialog.querySelector("button")?.focus();
+  };
+  if (run.clue) return showClue();
+  if (run.lives <= 1) {
+    panel(
+      "Keep that heart!",
+      portrait +
+        "<p>My fee is one heart. I won’t take your last one! Look for a row, column or island with one opening.</p>",
+      { Back: close },
+    );
+    return;
+  }
+  const left = run.lives - 1;
+  panel(
+    "Ask Clack?",
+    portrait +
+      '<p>“One hint, one heart. I’ll handle the paperwork.”</p><strong class="balance">' +
+      run.lives +
+      " hearts → " +
+      left +
+      (left === 1 ? " heart" : " hearts") +
+      "</strong><p>I’ll show you what to mark or where to look. Follow-ups are free until your next find. Stars stay intact. This run won’t earn the unassisted seal.</p>",
+    { "Spend 1 heart": showClue, Cancel: close },
+  );
+  dialog.querySelectorAll("button")[1].focus();
+}
+el("askActor").onclick = el("askClack").onclick = askClack;
+
 function help() {
   panel(
     "How to Play",
-    `<p>Skelly hunts treasure for the Skully Bones Guild. Clack certifies her finds.</p><p>Find eight treasures. One per row, column and colored island. They can’t touch, even at corners.</p><p><strong>Tap or click</strong> an empty square to dig. A miss costs one heart and leaves a locked red circled X. Skulls rule out squares automatically.</p><p><strong>Hold or right-click</strong> to add or erase a pencil X for free. Erase it before digging. Undo only changes pencil marks.</p><p>Start small. A one-square island must hide a coin. On Easy maps every find refills your hearts. Mistakes still count.</p><p>0 mistakes · ★★★ · 100 coins<br>1–2 mistakes · ★★ · 60 coins<br>3+ mistakes · ★ · 30 coins</p><p>Arrow keys move · X marks · Enter digs · Ctrl/⌘ Z undoes.</p>`,
-    { Done: close, "Bootcamp Beach": bootcamp },
+    `<p>Skelly hunts treasure for the Skully Bones Guild. Clack certifies her finds.</p><p>Find one treasure per row, column and island. Find eight coins on an 8×8 board, ten on a 10×10, or twelve on a 12×12. They can’t touch, even at corners.</p><p><strong>Tap or click</strong> an empty square to dig. A miss costs one heart and leaves a piece of junk with a red badge. Skulls rule out squares automatically.</p><p><strong>Focus Mode</strong> pauses sound and hides the scenery. A dot rules out a square, an X is your mark, a check means a coin and a red diamond means a miss. Tap Adventure to switch back.</p><p><strong>Hold or right-click</strong> to add or erase a shell X for free. Hold until the X appears, then drag to mark more squares. Start on an X to erase. Undo removes one change at a time.</p><p>Start small. A one-square island must hide a coin. Easy finds refill all hearts. Medium finds restore one. Hard and Master give no refills. Master starts with two hearts. Mistakes still count.</p><p>Ask Clack for a hint. Free in Bootcamp, one heart for help until your next find. Master requires a deduction you must make yourself. He never takes your last heart.</p><p>0 mistakes · ★★★ · 100 coins<br>1–2 mistakes · ★★ · 60 coins<br>3+ mistakes · ★ · 30 coins</p><p>Arrow keys move · X marks · Enter digs · Ctrl/⌘ Z undoes.</p>`,
+    {
+      Done: close,
+      "Bootcamp Beach": () => bootcamp(),
+      "Advanced Bootcamp": () => bootcamp(true),
+    },
   );
 }
+function switchMode() {
+  data.focusMode = !data.focusMode;
+  clearBenefits();
+  board.querySelector(".gold-coast")?.remove();
+  chat.reset();
+  syncAmbience();
+  render();
+}
+el("mode").onclick = switchMode;
+
 function settings() {
   panel("Settings", "", {
     Done: close,
@@ -363,7 +737,11 @@ function settings() {
     ...(landing.hidden ? { "Main menu": () => showMenu() } : {}),
   });
   for (const [key, label] of [
+    ["focusMode", "Focus Mode · simple board, sound and crew paused"],
     ["mute", "Mute sounds"],
+    ["music", "Island music · " + activeScore().title],
+    ["beachSounds", "Beach sounds"],
+    ["chatter", "Crew chatter & reminders"],
     ["contrast", "High contrast & region letters"],
     ["quiet", "Reduce motion"],
   ] as const) {
@@ -372,33 +750,51 @@ function settings() {
     input.type = "checkbox";
     input.checked = data[key];
     input.onchange = () => {
+      if (key === "focusMode") return switchMode();
       data[key] = input.checked;
+      syncAmbience();
       render();
     };
     wrap.append(input, label);
+    if (
+      key === "quiet" &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      input.checked = true;
+      input.disabled = true;
+      wrap.append(" (enabled by device)");
+    }
     el("panel").insertBefore(wrap, el("panel").querySelector("button"));
   }
 }
-function bootcamp() {
+function bootcamp(advanced = false, onward?: () => void) {
+  chat.clear();
   clearBenefits();
   const wasMenu = !landing.hidden,
     returning = data.started;
   close();
   landing.hidden = game.hidden = true;
+  if (audio) syncAmbience();
   training(
     art,
     chime,
+    soundDig,
     (passed) => {
-      if (passed) data.graduated = true;
+      if (advanced) data.advancedSeen ||= passed || !!onward;
+      else if (passed) data.graduated = true;
       save(data);
+      if (onward) return onward();
       if (returning && wasMenu) showMenu();
       else enterBoard();
     },
     returning,
+    advanced,
+    !!onward,
   );
 }
 function fieldBook() {
   const { index } = guild(data.best);
+  const soloMaps = data.solo.map((i) => mapName(i)).join(", ");
   const cards = ranks
     .map(
       (rank, i) =>
@@ -407,24 +803,68 @@ function fieldBook() {
     .join("");
   panel(
     "Skully Bones Guild",
-    `<p>Skelly · ${milestone(data.best)}</p><div class="ranks">${cards}</div><p>One seal per new chest.<br><small>3 maps now · More ranks on future voyages</small></p>`,
+    `<p>Skelly · ${milestone(data.best)}</p><div class="ranks">${cards}</div><p>★ Unassisted · ${soloMaps || "Finish a map without buying a hint."}<br>One rank seal per new chest.<br><small>${maps.length} maps · Earn every seal to become Captain</small></p>`,
     {
       Done: close,
-      [data.graduated ? "✓ Replay Bootcamp Beach" : "Bootcamp Beach"]: bootcamp,
+      [data.graduated ? "✓ Replay Bootcamp Beach" : "Bootcamp Beach"]: () =>
+        bootcamp(),
+      "Advanced Bootcamp": () => bootcamp(true),
     },
   );
 }
-el("membership").onclick = el("book").onclick = fieldBook;
+el("membership").onclick = fieldBook;
+el("book").onclick = playtesting ? choose : fieldBook;
+const spyglassHelp =
+  () => `<div class="spyglassHelp"><p>Tap any square to outline its row and column. Each needs one coin.</p>
+  <p>${puzzleFor(run).solution.length === 8 ? "Seven" : puzzleFor(run).solution.length - 1} ${data.focusMode ? "dots" : "skulls"} leave just one possible spot for the coin. Check your own X marks before trusting them.</p>
+  <p>Looking costs no hearts. Tap <strong>Done</strong>, then tap a square to dig.</p></div>`;
+
+function inspect(t: Tool) {
+  close();
+  tool = t;
+  selected = -1;
+  render();
+}
+
+// Teach the deduction on a sample row, without consulting the live solution.
+function introduceSpyglass() {
+  const example = Array.from({ length: 8 }, (_, i) =>
+    i === 4
+      ? "<span>?</span>"
+      : "<span>" + (data.focusMode ? focusArt.seal : art.seal) + "</span>",
+  ).join("");
+  panel(
+    "Brass spyglass unlocked!",
+    `<svg class="spyglass" aria-hidden="true" viewBox="0 0 140 78">
+      <g transform="rotate(-23 70 39)" stroke="#053349" stroke-width="3" stroke-linejoin="round">
+      <path fill="#137697" d="M14 31h55v16H14z"/>
+      <path fill="#f4ad26" d="M39 26h52v26H39z"/>
+      <path fill="#15748c" d="M68 21h44v36H68z"/>
+      <path fill="#ffce43" d="M9 27h10v24H9zM64 19h10v40H64zM102 15h12v48h-12z"/>
+      <path stroke="#fff2aa" stroke-linecap="round" d="M44 31h14m21-4h18"/>
+      <ellipse cx="114" cy="39" rx="12" ry="24" fill="#ffcd46"/>
+      <ellipse cx="115" cy="39" rx="8" ry="19" fill="#21cce8"/>
+      <path stroke="white" stroke-linecap="round" d="M114 27l-2 6"/>
+      </g></svg>
+      ${data.focusMode ? "" : "<p>Clack says, “The sock’s worthless. You earned this from the Guild for opening the chest!”</p>"}
+      <div class="sampleLine" role="img" aria-label="Example row. Seven exclusions rule out every square except the fifth.">${example}</div>
+      ${spyglassHelp()}
+      <small>Find it anytime in Tools → Brass spyglass.</small>`,
+    { "Try spyglass": () => inspect("Spyglass"), "Start digging": close },
+  );
+}
+
 el("tools").onclick = () => {
   if (tool) {
     endTool();
     render();
+    chat.reset();
     return;
   }
   if (!guild(data.best).index) {
     panel(
       "Guild tools",
-      "<p>Open your first chest to unlock the brass spyglass.</p><p>Tap to dig. Hold or right-click to pencil in an X for free.</p>",
+      "<p>Open your first chest and the Guild will give you a brass spyglass, whatever’s inside!</p><p>Use it to check a row and column without digging or spending a heart.</p>",
       { Done: close, "Guild field book": fieldBook },
     );
     return;
@@ -432,17 +872,13 @@ el("tools").onclick = () => {
   const actions: Record<string, () => void> = {};
   for (const [i, t] of tools.entries()) {
     if (i >= guild(data.best).index) break;
-    actions[ranks[i + 1].prize] = () => {
-      close();
-
-      tool = t;
-      render();
-    };
+    actions[ranks[i + 1].prize] = () => inspect(t);
   }
   actions.Cancel = close;
   panel(
     "Guild tools",
-    "<p>Pick a tool, then tap squares to inspect them safely. Done returns to digging.</p><p>Spyglass traces the row and column.</p>" +
+    "<strong>Brass spyglass guide</strong>" +
+      spyglassHelp() +
       (guild(data.best).index >= 2 ? "<p>Chalk traces the island.</p>" : "") +
       (guild(data.best).index >= 3
         ? "<p>Ledger counts unmarked squares.</p>"
@@ -465,7 +901,20 @@ dialog.oncancel = (e) => {
     results();
   }
 };
+// Board focus also moves automatically when maps open. Show the cursor
+// only after keyboard navigation, until the next pointer interaction.
+document.addEventListener(
+  "pointerdown",
+  () => {
+    document.body.classList.remove("keyboard-nav");
+  },
+  true,
+);
 document.onkeydown = (e) => {
+  if (
+    ["Tab", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)
+  )
+    document.body.classList.add("keyboard-nav");
   if (
     !game.hidden &&
     !dialog.open &&
@@ -478,23 +927,57 @@ document.onkeydown = (e) => {
 };
 const landing = el("landing");
 const game = el("game");
+addBeach(landing);
+addBeach(game);
+const performers = crewActions(skelly, clack);
+paceAmbience(game, dialog, performers);
+const chat = crewChat(
+  game,
+  () => run,
+  () =>
+    !data.focusMode &&
+    data.chatter &&
+    !game.hidden &&
+    !dialog.open &&
+    !tool &&
+    !finished(run),
+);
+dialog.addEventListener("close", chat.reset);
 function enterBoard() {
   close();
   endTool();
   data.started = true;
   landing.hidden = true;
+  const chapter = chapterFor(run.level);
+  performers.stage(run.level);
+  game.dataset.chapter = chapter.image;
+  game.style.setProperty("--scene", `url("/${chapter.image}.webp")`);
+  el("home").textContent = "☰ " + chapter.name;
+  el("home").setAttribute("aria-label", "Main menu · " + chapter.name);
+  document.title = "Skully Bones Treasure Adventure · " + chapter.name;
   game.hidden = false;
+  if (audio) syncAmbience();
+  chat.enter();
 
-  new Image().src = "/find" + (run.level + 1) + ".webp";
+  if (!data.focusMode)
+    new Image().src = "/find" + ((run.level % finds.length) + 1) + ".webp";
   react();
   render();
   if (finished(run)) results();
   else cells.find((c) => c.tabIndex === 0)?.focus({ preventScroll: true });
 }
 function showMenu(title = false) {
+  if (playtesting) {
+    const url = new URL(location.href);
+    url.searchParams.delete("playtest");
+    location.assign(url);
+    return;
+  }
+  chat.clear();
   clearBenefits();
   close();
   game.hidden = true;
+  if (audio) syncAmbience();
   const { index, rank } = guild(data.best);
   setUniform(index);
   el("membership").innerHTML =
@@ -510,7 +993,7 @@ function showMenu(title = false) {
   logo.title = title ? "" : "Replay title screen";
   el("action").innerHTML = title
     ? "Play"
-    : `Continue<small>Biscuit Beach · Map 0${run.level + 1}</small>`;
+    : `Continue<small>${chapterFor(run.level).name} · ${mapName(run.level)}</small>`;
   el("play").focus({ preventScroll: true });
 }
 el("logo").onclick = () => {
@@ -527,4 +1010,7 @@ el("select").onclick = choose;
 el("help").onclick = help;
 el("options").onclick = settings;
 document.body.classList.toggle("quiet", data.quiet);
-showMenu(!data.started);
+if (playtesting) {
+  el("book").setAttribute("aria-label", "Playtest maps");
+  enterBoard();
+} else showMenu(!data.started);

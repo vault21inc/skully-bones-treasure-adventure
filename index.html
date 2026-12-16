@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="/src/treasure.css" />
     <link rel="stylesheet" href="/src/clack.css" />
     <link rel="stylesheet" href="/src/guild.css" />
+    <link rel="stylesheet" href="/src/polish.css" />
+    <link rel="stylesheet" href="/src/modes.css" />
   </head>
   <body>
     <div
@@ -67,15 +69,51 @@
         </button>
       </header>
       <section>
-        <div id="chest" role="img"></div>
-        <div id="crew" aria-hidden="true">
-          <div class="skully"></div>
-          <div class="clack"></div>
+        <div id="crew">
+          <div class="skully">
+            <span class="rest">
+              <svg viewBox="0 0 540 540" aria-hidden="true">
+                <path
+                  fill="#271813"
+                  d="M276 171C275 137 323 129 325 162C328 201 278 205 276 171ZM332 181C332 148 359 136 368 160C377 190 336 205 332 181Z"
+                />
+                <path
+                  fill="none"
+                  stroke="#fff4de"
+                  stroke-width="4.5"
+                  stroke-linecap="round"
+                  d="M286 170Q301 184 317 168M339 173Q349 185 362 168"
+                />
+              </svg>
+            </span>
+            <span class="reaction"></span>
+          </div>
+          <div class="clack">
+            <span class="rest">
+              <svg viewBox="0 0 540 540" aria-hidden="true">
+                <defs>
+                  <linearGradient id="eyelid" x2="0" y2="1">
+                    <stop stop-color="#a81c0c" />
+                    <stop offset=".52" stop-color="#f44b1a" />
+                    <stop offset="1" stop-color="#ba260d" />
+                  </linearGradient>
+                </defs>
+                <path
+                  fill="url(#eyelid)"
+                  stroke="#311612"
+                  stroke-width="4"
+                  d="M209 138Q251 149 305 164C287 205 210 186 209 138ZM310 165L410 173C392 218 311 209 310 165Z"
+                />
+              </svg>
+            </span>
+            <span class="reaction"></span>
+            <button id="askActor" tabindex="-1" aria-label="Ask Clack"></button>
+          </div>
         </div>
         <div
           id="board"
           role="group"
-          aria-label="Treasure map. Tap to dig, hold or right-click to mark. Arrow keys move, X marks, Enter digs."
+          aria-label="Treasure map. Tap to dig, hold then drag to mark several squares, or right-click to toggle one. Arrow keys move, X marks, Enter digs."
         ></div>
         <nav aria-label="Tools">
           <button id="undo">
@@ -92,6 +130,10 @@
             </svg>
             <span id="toolLabel">Tools</span>
           </button>
+          <div id="chest" role="img"></div>
+          <button id="askClack" aria-haspopup="dialog">
+            <span id="fee"></span><span>Ask Clack</span>
+          </button>
           <button id="restart">
             <svg viewBox="0 0 48 48">
               <path
@@ -103,6 +145,7 @@
         <div class="statusline">
           <button id="book" aria-label="Guild field book"></button>
           <div id="note" role="status"></div>
+          <button id="mode">Focus</button>
         </div>
       </section>
     </main>
