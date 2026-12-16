@@ -1,5 +1,7 @@
-import 'package:puzzle_core/puzzle_core.dart';
+import 'dart:io';
+
 import 'package:level_generator/level_generator.dart';
+import 'package:puzzle_core/puzzle_core.dart';
 
 /// Compare the same seeds across growth settings without changing the engine.
 /// Arguments give minimum size and trial count. Prints per-stage totals.
@@ -37,7 +39,7 @@ void main(List<String> args) {
     }
     final g = const DifficultyGrader().grade(s, cellCount: 64);
     hit(g.band.name);
-    if (g.band == Difficulty.easy) print(i);
+    if (g.band == Difficulty.easy) stdout.writeln(i);
   }
-  print('$min $counts');
+  stdout.writeln('$min $counts');
 }
