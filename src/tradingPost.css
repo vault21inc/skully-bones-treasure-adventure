@@ -1,0 +1,376 @@
+/* Shared decorative layers. They never intercept inspection taps. */
+.goods {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url("/trade/goods.webp") no-repeat 0 0 / 300% 400%;
+  pointer-events: none;
+}
+.finish {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fitting .duck,
+.fitting .octopus {
+  transform: scaleX(-1);
+}
+.fitting {
+  filter: drop-shadow(0 2px 1px #56200765);
+}
+dialog:has(.port .market) {
+  --bar-height: clamp(49px, 7.5dvh, 68px);
+  --space: clamp(7px, 1.35dvh, 12px);
+  width: min(96vw, 63dvh, 510px);
+  max-height: 96dvh;
+  padding: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      #ffffff08 0 2px,
+      transparent 2px 7px,
+      #68270615 7px 10px,
+      transparent 10px 37px,
+      #58270670 37px 39px,
+      #ffc06366 39px 41px
+    ),
+    linear-gradient(90deg, #9e4b21, #d97c34 20%, #f49a51 55%, #ac5422);
+  font-size: clamp(14px, min(4.15vw, 2.25dvh), 20px);
+  border-color: #053c4c;
+  border-radius: 24px;
+}
+dialog:has(.port .market) #title {
+  height: var(--bar-height);
+  margin: 0;
+  background: linear-gradient(#00a8b5, #00667b 60%, #004256);
+  box-shadow: inset 0 3px #a9ffff8c;
+  color: white;
+  border-bottom: 3px solid #052f45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 1.65em;
+  font-size: clamp(18px, min(6vw, 3.5dvh), 30px);
+  text-shadow: 0 3px #02283f;
+}
+.market .wallet,
+#panel:has(.market) .portBack {
+  position: absolute;
+  top: calc(var(--bar-height) / 2);
+  transform: translateY(-50%);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+}
+.market .wallet {
+  right: 2%;
+  background: #003444;
+  border: 2px solid #ffcc53;
+  gap: 0.2em;
+  font-size: 1em;
+  border-radius: 4em;
+  padding: 0.16em 0.45em 0.16em 0.14em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.market svg[data-portrait] {
+  width: 1.5em;
+  flex: none;
+}
+#panel:has(.market) .portBack {
+  left: 1.1%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 0;
+  background: transparent;
+  color: white;
+  padding: 0;
+  box-shadow: none;
+  border: 0;
+}
+#panel:has(.market) .portBack::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 0 0 5px 5px;
+  rotate: 45deg;
+  translate: 2px 0;
+  border-radius: 3px;
+  filter: drop-shadow(2px 2px #002d3e);
+}
+.market .counter,
+.market .tryOn {
+  width: 100%;
+  aspect-ratio: 2;
+  position: relative;
+  background: url(/trade/counter.webp) center/cover;
+  border-bottom: 3px solid #62310c;
+}
+.market .counter .goods {
+  position: absolute;
+  width: 34%;
+  bottom: 21%;
+  left: 52.5%;
+  filter: drop-shadow(0 4px 2px #47220bcc) drop-shadow(0 0 9px #ffffa1);
+}
+.market .tryOn {
+  background: url(/dock.webp) center 24%/100% 300%;
+  display: flex;
+  justify-content: center;
+}
+.market .tryOn .model {
+  width: 69%;
+  align-self: center;
+  margin-top: -2%;
+}
+.market .tryOn > span {
+  position: absolute;
+  left: 2%;
+  bottom: 3%;
+  background: #00354bea;
+  color: #fffcec;
+  padding: 0.16em 0.6em;
+  border-radius: 40px;
+  font-size: 0.8em;
+}
+.shopControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space);
+  padding: var(--space) 3% calc(var(--space) + 6px);
+  align-content: center;
+}
+.shopControls button {
+  margin: 0;
+  padding: 0.22em 0.3em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font-size: 1.16em;
+  min-height: clamp(44px, 6.2dvh, 58px);
+  border-radius: 30px;
+  line-height: 1.05;
+}
+.shopControls .categories {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.68fr;
+  gap: 0.19em;
+}
+.shopControls .categories button {
+  background: linear-gradient(#00a7b4, #00546b);
+  font-size: 0.94em;
+  border-radius: 13px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid #032e3d;
+  box-shadow:
+    inset 0 2px #ffffff88,
+    0 3px #004254;
+}
+.shopControls .categories [aria-pressed="true"],
+#trade:not(:disabled),
+#confirmTrade {
+  color: #052844;
+  background: linear-gradient(#fff37a, #ffde00 54%, #ffae09);
+  text-shadow: 0 1px #fff0a0;
+  -webkit-text-stroke: 0;
+  box-shadow:
+    inset 0 3px #fffad3,
+    inset 0 -5px #fa9400,
+    0 4px #6e2908;
+  border-color: #7b3603;
+}
+#trade:disabled {
+  opacity: 1;
+  background: #fff1cd;
+  color: #63331d;
+  font-size: 1em;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  box-shadow: 0 3px #773604;
+  border-color: #7d4117;
+}
+.stock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.2%;
+}
+.stock button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 1px;
+  padding: 3px 1px;
+  border: 3px solid #864014;
+  background: linear-gradient(#fffcee, #ffe8ae);
+  box-shadow:
+    inset 0 0 0 2px #fffcde,
+    0 3px #74380e;
+  border-radius: 16px;
+  color: #092e47;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  font-size: 1em;
+}
+.stock .goods {
+  max-width: min(13.3dvh, 118px);
+}
+.stock small {
+  display: block;
+  white-space: nowrap;
+  font-size: 0.82em;
+  line-height: 1.2;
+}
+.stock [aria-pressed="true"] {
+  background: linear-gradient(#fffef8, #ffdb77);
+  border-color: #003d52;
+  box-shadow:
+    inset 0 0 0 3px #fb0,
+    0 0 0 2px #fff059,
+    0 4px #8a3a08;
+}
+.product,
+.receipt {
+  background: linear-gradient(#fffde9, #ffe9bc);
+  border: 2px solid #893b0a;
+  box-shadow:
+    inset 0 0 0 2px #fff6d8,
+    0 3px #61261080;
+  padding: 0.28em 0.34em;
+  border-radius: 1em;
+}
+.market .product h3,
+.market .receipt h3 {
+  margin: 0 0 0.08em;
+  line-height: 1.1;
+  font-size: 1.26em;
+}
+.market .product small,
+.receipt small {
+  color: #005654;
+  font-size: 0.86em;
+}
+.market .receipt {
+  padding: 1em;
+}
+.receipt dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35em 0;
+  font-size: 1.1em;
+  text-align: left;
+  margin: 0.65em auto;
+}
+.receipt dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+.receipt :is(dt, dd):last-of-type {
+  border-top: 2px dashed #af762c;
+  padding-top: 0.45em;
+  color: #005a4d;
+}
+.market button:focus-visible,
+#panel:has(.market) .portBack:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 6px #03243b;
+}
+.contrast .market button[aria-pressed="true"] {
+  outline: 4px double #001826;
+}
+@media (max-height: 680px) {
+  dialog:has(.port .market) {
+    --space: 7px;
+  }
+  .stock .goods {
+    max-width: 11dvh;
+  }
+  .market .receipt {
+    padding: 0.5em;
+  }
+  .receipt dl {
+    margin: 0.35em auto;
+  }
+}
+@media (max-aspect-ratio: 6/5) and (max-height: 590px) {
+  dialog:has(.port .market) {
+    --space: 5px;
+  }
+  .market .counter,
+  .market .tryOn {
+    width: min(100%, 46dvh);
+    margin-inline: auto;
+    border-radius: 0 0 10px 10px;
+  }
+  .market .product {
+    padding: 0.15em;
+  }
+  .stock .goods {
+    max-width: 9dvh;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (max-height: 680px) {
+  dialog:has(.port .market) {
+    width: min(97vw, 900px);
+    --bar-height: 46px;
+  }
+  .market {
+    display: grid;
+    grid-template-columns: 48% 52%;
+    align-items: center;
+  }
+  .market .counter,
+  .market .tryOn {
+    width: 100%;
+    height: auto;
+    align-self: center;
+    border: 2px solid #80350b;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-left: 2%;
+  }
+  .shopControls {
+    padding: 6px 3% 10px;
+    gap: 7px;
+  }
+  .shopControls .categories button {
+    min-height: 36px;
+  }
+  .shopControls button {
+    min-height: 38px;
+  }
+  .market .product {
+    padding: 0.15em;
+  }
+  .stock .goods {
+    max-width: min(13dvh, 90px);
+  }
+  .market .receipt {
+    padding: 0.4em;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  .shopControls {
+    gap: 5px;
+    padding-block: 3px 7px;
+  }
+  .stock .goods {
+    max-width: 10dvh;
+  }
+  .market .receipt {
+    padding: 0.2em;
+  }
+  .receipt dl {
+    gap: 0.18em 0;
+  }
+}

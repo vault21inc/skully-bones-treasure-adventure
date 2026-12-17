@@ -138,7 +138,7 @@
   bottom: 9%;
   width: min(44cqw, 74cqh);
   aspect-ratio: 1;
-  background: url("/mapcast.webp") left center/200% 100%;
+  background: url("/mapcast.webp") center/contain no-repeat;
   filter: drop-shadow(0 6px 3px #59230050);
   pointer-events: none;
   z-index: -1;
@@ -166,7 +166,7 @@
   }
 }
 .intro .captain {
-  background: url("/skully.webp") 50% 100%/300% 200%;
+  background: url("/skelly-title.webp") center/contain no-repeat;
   left: -5%;
 }
 .intro .accountant {
@@ -297,7 +297,9 @@
   bottom: 3.5%;
   width: min(31cqw, 54cqh);
 }
-.intro .choices button:not(#play) {
+.intro .choices button:not(#play),
+.intro #mooring,
+.intro #options {
   display: none;
 }
 .intro #play {
@@ -371,4 +373,30 @@
 }
 .quiet .loot:after {
   animation: none;
+}
+
+#titleSound {
+  position: absolute;
+  right: 3%;
+  top: 3%;
+  color: white;
+  background: linear-gradient(#008f9c, #004860);
+  border: 2px solid #ffefb0;
+  box-shadow: 0 3px #003546;
+  border-radius: 28px;
+  font-size: clamp(15px, 2.6cqh, 26px);
+  padding: 0.4em 0.9em;
+  min-height: 44px;
+}
+@media (max-aspect-ratio: 1/1) {
+  #titleSound {
+    top: auto;
+    right: 50%;
+    translate: 50% 0;
+    bottom: 1.3%;
+    font-size: 16px;
+  }
+  .intro:has(#titleSound:not([hidden])) .choices {
+    bottom: max(9%, 60px);
+  }
 }

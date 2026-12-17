@@ -1,0 +1,784 @@
+/* Keep each drawing's 3:2 canvas intact so the inspection sites scale with it. */
+.model {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3/2;
+}
+.vessel,
+.relic {
+  display: block;
+  width: 100%;
+}
+.relic {
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.vessel {
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #00374455);
+}
+.attachment,
+.inspection {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+  aspect-ratio: 1;
+}
+.inspection {
+  width: 13%;
+  min-width: 28px;
+  border: 3px solid #fff863;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #003653,
+    inset 0 0 0 1px #003653,
+    0 0 14px 4px #ffeb57;
+}
+#purse,
+#shipProgress {
+  display: block;
+  max-width: 30ch;
+  margin-top: 0.23em;
+  font-size: 0.63em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 2px #682400;
+}
+#myShip span:has(#shipProgress) {
+  min-width: 0;
+  max-width: 85%;
+}
+/* The title remains a one-tap entry. Keep the port off the puzzle surface. */
+#landing:not(.intro) {
+  background: #00bbe1 url(/dock.webp) center/100% 100% no-repeat;
+}
+#landing:not(.intro) .beach {
+  display: none;
+}
+#landing:not(.intro) .captain {
+  background: none;
+  display: grid;
+  justify-items: center;
+}
+#landing:not(.intro) .captain:empty {
+  background: url(/skelly-lookout.webp) center/contain no-repeat;
+}
+#landing .captain .portrait {
+  position: absolute;
+  height: 100%;
+}
+#landing:not(.intro) :is(.accountant, .captain) {
+  animation: none;
+  width: min(34cqw, 48cqh);
+  bottom: 2%;
+  z-index: 0;
+}
+#landing:not(.intro) .accountant {
+  right: -2%;
+}
+#landing:not(.intro) .captain {
+  left: -2%;
+}
+#mooring {
+  position: absolute;
+  left: 4%;
+  bottom: 50%;
+  width: min(33cqw, 55cqh);
+}
+#options {
+  position: absolute;
+  top: 1.4%;
+  left: 1.5%;
+  background: linear-gradient(#00a9b9, #004153);
+  border: 2px solid #ffe076;
+  box-shadow: 0 3px 0 #043447;
+  border-radius: 50%;
+  font-size: clamp(27px, min(4.6cqh, 8.4cqw), 52px);
+  line-height: 1;
+  width: 1.65em;
+  height: 1.65em;
+  display: grid;
+  place-items: center;
+}
+#landing:not(.intro) #logo {
+  width: min(33cqw, 44cqh);
+}
+#landing:not(.intro) .choices {
+  width: min(45cqw, 85cqh);
+  bottom: 4%;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.3cqh 1cqw;
+}
+#landing:not(.intro) .choices button {
+  font-size: min(2.2cqw, 4cqh);
+  gap: 0.28em;
+  width: 100%;
+  height: 9cqh;
+  min-height: 36px;
+  line-height: 1;
+}
+#landing:not(.intro) .choices #play {
+  grid-column: 1/-1;
+  height: 15cqh;
+  font-size: min(4cqw, 7cqh);
+}
+.choices #membership {
+  position: static;
+  translate: none;
+  padding: 0.12em 0.25em;
+  white-space: normal;
+}
+#museum {
+  background: linear-gradient(#b06eff, #693bc6 50%, #45208a);
+}
+#myShip {
+  background: linear-gradient(#fcb239, #de6115 58%, #b13b00);
+}
+#tradingPost {
+  background: linear-gradient(#ff7154, #cb281c 53%, #962119);
+}
+#landing:not(.intro) .choices #tradingPost svg {
+  width: 1.55em;
+}
+#landing:not(.intro) .choices #help {
+  background: linear-gradient(#008999, #005367);
+}
+@media (max-aspect-ratio: 1/1) {
+  #landing:not(.intro) .choices {
+    width: min(94cqw, 64cqh);
+    bottom: 3%;
+    gap: 1.45cqh 2cqw;
+  }
+  #landing:not(.intro) .choices button {
+    font-size: min(4.7cqw, 2.75cqh);
+    height: 7cqh;
+  }
+  #landing:not(.intro) .choices #play {
+    height: 10.4cqh;
+    font-size: min(9cqw, 5cqh);
+  }
+  #landing:not(.intro) #logo {
+    width: min(68cqw, 35cqh);
+    top: 1%;
+  }
+  #mooring {
+    bottom: 51%;
+    width: min(64cqw, 39cqh);
+    left: auto;
+    right: 3%;
+  }
+  #landing:not(.intro) :is(.accountant, .captain) {
+    width: min(47cqw, 24cqh);
+    bottom: 39%;
+  }
+  #landing:not(.intro) .captain {
+    left: 0;
+  }
+  #landing:not(.intro) .accountant {
+    right: 1%;
+    width: min(39cqw, 19cqh);
+    bottom: 39%;
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  #landing:not(.intro) .stage {
+    height: max(320px, 100dvh);
+  }
+  #landing:not(.intro) .choices {
+    gap: 2cqh 1cqw;
+    bottom: 3%;
+    width: 49cqw;
+  }
+  #landing:not(.intro) .choices button {
+    min-height: 34px;
+  }
+  #landing:not(.intro) #logo {
+    width: 38cqh;
+  }
+}
+
+/* Port pages use native dialog focus, so the underlying board stays inert. */
+dialog:has(.port) {
+  width: min(96vw, 530px);
+  padding: clamp(8px, 1.4dvh, 16px);
+  background: linear-gradient(#fff9dc, #ffecbd);
+  font-size: clamp(15px, min(2.12dvh, 4.25vw), 19px);
+  max-height: 94dvh;
+}
+dialog:has(.port) h2 {
+  font-size: clamp(22px, 4dvh, 33px);
+}
+.port h3 {
+  font-size: 1.25em;
+  margin: 0.22em 0;
+}
+.port p {
+  margin: 0.4em 0;
+}
+.port small {
+  font-size: 0.87em;
+}
+.portBack {
+  margin-top: 0.4em;
+  font-size: 1.05em;
+  padding: 0.4em;
+}
+.shipyard {
+  background: url(/dock.webp) center 24%/100% 318%;
+  border: 3px solid #00586c;
+  border-radius: 18px;
+  margin: 0.4em 0;
+  padding: 1% 2% 3%;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+}
+.shipyard .model {
+  width: min(100%, 43dvh);
+  min-width: 192px;
+  cursor: pointer;
+}
+.shipInfo {
+  min-width: 0;
+}
+.shipInfo h3 {
+  overflow-wrap: anywhere;
+}
+.shipInfo .bookPage {
+  line-height: 1.14;
+}
+.shipInfo .bookPage:has(.sockDetail) {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.sockDetail {
+  display: block;
+  position: relative;
+  flex: none;
+  width: clamp(44px, 8dvh, 74px);
+  aspect-ratio: 1;
+  border: 2px solid #924b0c;
+  background: #63e6ef;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.sockDetail img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 650%;
+  max-width: none;
+  height: auto;
+}
+.shipInfo .bookPage p {
+  margin: 0.18em 0 0;
+}
+.fleet,
+.entries,
+.shelves {
+  display: flex;
+  gap: 0.35em;
+  margin: 0.6em 0;
+}
+.fleet,
+.entries.repairs {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: 5px;
+  margin: 0.17em 0;
+  align-items: stretch;
+  text-align: center;
+}
+.fleet > span {
+  flex: 0 0 23%;
+  min-width: 72px;
+  font-size: 0.83em;
+  padding: 0.2em;
+  line-height: 1;
+  border-radius: 0.65em;
+  background: #ffffff99;
+}
+.miniHull {
+  display: block;
+  background: url(/ships/fleet.webp) no-repeat 0 0 /400% 200%;
+  aspect-ratio: 3/2;
+  max-height: 6.4dvh;
+  margin: auto;
+}
+.fleet [aria-current] {
+  outline: 3px solid #0c6b5c;
+  background: #bcffac;
+}
+.future .miniHull,
+.unknown .relic {
+  filter: brightness(0.15);
+}
+.entries.repairs button {
+  flex: 0 0 clamp(44px, 7dvh, 58px);
+  padding: 2px;
+  box-shadow: 0 2px #006a7b;
+}
+.setPrize {
+  color: #00584d;
+  margin: 0.2em 0;
+}
+.outfitActions {
+  display: flex;
+  gap: 0.4em;
+  margin: 0.35em 0;
+}
+#decoration,
+.outfitActions button,
+.christen button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1em;
+  margin: 0;
+  gap: 0.4em;
+  min-height: 44px;
+  padding: 0.2em 0.4em;
+}
+#decoration img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+.ceremony {
+  display: block;
+  width: min(100%, 60dvh);
+  border-radius: 16px;
+  aspect-ratio: 16 / 9;
+  margin: 0.5em auto;
+}
+@media (max-height: 510px) {
+  .ceremony {
+    display: none;
+  }
+}
+.christen input {
+  width: 100%;
+  font: inherit;
+  height: 48px;
+  border: 2px solid #006977;
+  border-radius: 12px;
+  padding: 0.5em;
+  margin-bottom: 1em;
+}
+.christen label {
+  text-align: center;
+  justify-content: center;
+}
+.bookPage {
+  border: 2px solid #cb8d31;
+  background: #fffaf0;
+  border-radius: 16px;
+  padding: 0.55em 0.65em;
+  margin: 0.5em 0;
+  box-shadow: 0 3px #cc994855;
+}
+.shelves {
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1.06;
+}
+.shelves button,
+.entries button {
+  margin: 0;
+  font-size: 0.83em;
+  width: auto;
+  flex: auto;
+  padding: 0.5em;
+  border-radius: 0.8em;
+  min-height: 44px;
+}
+.shelves button {
+  flex: 0 0 44px;
+  font-size: 32px;
+  padding: 0;
+  line-height: 1;
+}
+.shelves small {
+  display: block;
+  color: #056653;
+  font-weight: 600;
+  font-size: 0.78em;
+  margin-top: 0.2em;
+}
+.entries button {
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+.entries button[aria-pressed="true"] {
+  background: #ffda52;
+  color: #033c51;
+  box-shadow: 0 3px #88400a;
+}
+.entries {
+  margin: 0 0 0.75em;
+}
+.entries button {
+  flex: 1;
+  min-width: 0;
+  background: #b8ebed;
+  color: #01364a;
+  padding: 0.25em;
+}
+.entries small {
+  display: block;
+  font-size: 1em;
+}
+.appraised {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7%;
+}
+.appraiser {
+  width: clamp(72px, 15dvh, 135px);
+  aspect-ratio: 1;
+  background: url(/clack-accountant.webp) 0 0/500% 600%;
+}
+.appraised .displayItem {
+  margin: 0;
+  rotate: -8deg;
+  background: #ffebc6;
+  border: 2px solid #dca356;
+  border-radius: 6%;
+  box-shadow: 0 3px 5px #78460745;
+  padding: 0.2em;
+}
+.stamp {
+  color: #aa2013;
+  border: 3px double;
+  border-radius: 5px;
+  font-weight: 700;
+  display: inline-block;
+  padding: 0.15em 0.5em;
+  font-size: 0.88em;
+  rotate: -2deg;
+  margin: 0.4em 0 0.1em;
+}
+.displayItem {
+  width: clamp(64px, 13dvh, 125px);
+  margin: auto;
+}
+.note {
+  color: #00584d;
+}
+#viewShip {
+  font-size: 1em;
+  padding: 0.5em;
+  margin: 0.25em 0;
+}
+.contrast .port button {
+  outline: 2px solid #002534;
+}
+.contrast .port button[aria-pressed="true"] {
+  outline: 4px double #001f28;
+}
+.port button:focus-visible,
+.portBack:focus-visible {
+  outline: 3px solid #031d5a;
+  outline-offset: 3px;
+}
+.reveal:has(.discovery) {
+  background:
+    radial-gradient(
+      ellipse at center,
+      #fffbeaaa 10%,
+      #ffe52242 44%,
+      transparent 68%
+    ),
+    url(/lagoon.webp) center/cover;
+}
+.reveal .discovery {
+  object-fit: contain;
+  padding: 3%;
+  filter: drop-shadow(0 4px 2px #5a2c2b80) drop-shadow(0 0 11px #ffffcb);
+}
+.shipNews {
+  font-weight: 700;
+  color: #004e64;
+}
+#panel .payoff {
+  color: #045c51;
+  font-weight: 600;
+}
+#panel:has(.reveal):has(> button:nth-last-of-type(4))
+  button:not(:first-of-type) {
+  width: 31.3%;
+  padding-inline: 0;
+  font-size: clamp(14px, 2.2dvh, 20px);
+}
+@media (max-height: 750px) {
+  dialog:has(.reveal) {
+    font-size: 14px;
+    padding: 8px;
+  }
+  #panel:has(.reveal) p {
+    margin: 0.1em 0;
+  }
+  #panel:has(.reveal) button {
+    margin-top: 8px;
+  }
+  #panel:has(.reveal) .award {
+    height: 44px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #panel:has(.reveal):has(> button:nth-last-of-type(4))
+    button:not(:first-of-type) {
+    width: 14%;
+    font-size: 14px;
+  }
+  #panel:has(.reveal) button {
+    margin-top: 5px;
+  }
+  #panel:has(.reveal) .payoff {
+    font-size: 13px;
+  }
+  dialog:has(.port) {
+    width: min(94vw, 750px);
+  }
+  .portBack {
+    width: 44%;
+  }
+  .port:has(.shelves) {
+    display: grid;
+    grid-template-columns: 43% 1fr;
+    gap: 0.7em;
+    align-content: center;
+    align-items: center;
+  }
+  .port .bookPage:has(.entries) {
+    display: contents;
+  }
+  .entries + div {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    background: #fffaf0;
+    border: 2px solid #cb8d31;
+    border-radius: 16px;
+    padding: 0.4em;
+  }
+  .port .bookPage p {
+    margin: 0.15em 0;
+  }
+  .port .entries,
+  .port .shelves {
+    margin: 0;
+  }
+}
+
+@media (orientation: landscape) {
+  #landing:not(.intro) {
+    background-image: url(/dock-wide.webp);
+    background-size: cover;
+  }
+}
+#landing .choices #membership .portrait {
+  width: auto;
+  height: 97%;
+  font-size: inherit;
+}
+#landing .choices #membership {
+  gap: 0.25em;
+}
+@media (max-height: 750px) {
+  dialog:has(.port) {
+    padding: 8px;
+    font-size: 15px;
+  }
+  .port p {
+    margin: 0.2em 0;
+  }
+  .port .bookPage {
+    margin: 0.2em 0;
+    padding: 0.3em;
+  }
+  .port .shelves {
+    margin: 0.25em 0;
+  }
+  .port .entries {
+    margin-bottom: 0.5em;
+  }
+  .port .entries button {
+    padding: 0.15em;
+  }
+  .port .entries .relic {
+    max-width: 40px;
+    margin: auto;
+  }
+  .port .fleet > span {
+    padding: 0.15em;
+  }
+}
+#lastChest {
+  position: absolute;
+  right: 2%;
+  top: 2%;
+  min-height: 44px;
+  border-radius: 24px;
+  background: linear-gradient(#089da7, #004b62);
+  border: 2px solid #fff5c2;
+  box-shadow: 0 3px #063443;
+  padding: 0 0.55em;
+  font-size: clamp(12px, 3cqw, 18px);
+}
+@media (orientation: landscape) {
+  #lastChest {
+    top: 18%;
+    right: 3%;
+  }
+}
+@media (orientation: portrait) {
+  #landing:has(#lastChest:not([hidden])) #logo {
+    width: min(58cqw, 34cqh);
+    top: 5%;
+  }
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  dialog:has(.port) {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .port .appraiser,
+  .port .displayItem {
+    width: 56px;
+  }
+  .port .bookPage {
+    margin: 0.25em 0;
+  }
+  .port .entries .relic {
+    max-width: 32px;
+  }
+}
+
+@media (max-height: 790px) {
+  .shipyard {
+    margin: 0.15em 0;
+    padding: 1%;
+  }
+  .shipyard .model {
+    width: min(90%, 36dvh);
+    min-width: 155px;
+  }
+  .shipInfo h3 {
+    margin: 0.08em 0;
+    font-size: 1.1em;
+  }
+  .fleet > span {
+    min-width: 66px;
+  }
+  .shipInfo .bookPage {
+    margin: 0.15em 0;
+    padding: 0.28em;
+  }
+  .portBack {
+    margin-top: 0.3em;
+  }
+  .port .repairs button {
+    padding: 2px;
+  }
+  .miniHull {
+    max-height: 5dvh;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #panel:has(.shipyard) {
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    align-items: center;
+    gap: 0.2em 0.6em;
+  }
+  .port:has(.shipyard) {
+    display: contents;
+  }
+  .shipInfo {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .port .shipyard {
+    margin: 0;
+  }
+  #panel:has(.shipyard) .portBack {
+    width: 100%;
+  }
+  .port .shipyard .model {
+    width: min(100%, 75dvh);
+    min-width: 0;
+  }
+  .shipInfo .fleet > span {
+    font-size: 0.85em;
+  }
+  .port:has(.shelves) .entries + div {
+    grid-row: 1 / 5;
+  }
+  .port:has(.shelves) .setPrize {
+    grid-column: 1;
+  }
+  .port:has(.shelves) {
+    gap: 0.3em 0.5em;
+  }
+  .port .appraiser,
+  .port .displayItem {
+    width: 15dvh;
+  }
+  .port .stamp {
+    margin: 0.1em 0;
+  }
+  .port #viewShip {
+    padding: 0.3em 0;
+  }
+  .port h3 {
+    margin: 0.08em 0;
+  }
+}
+@media (max-height: 600px) {
+  .port .bookPage {
+    line-height: 1.05;
+  }
+  .port h3 {
+    font-size: 1.1em;
+    margin: 0.14em 0;
+  }
+  .port #viewShip {
+    min-height: 42px;
+    padding: 0.3em;
+  }
+  .port .stamp {
+    margin: 0.22em 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  dialog:has(.shipyard) {
+    max-height: 97dvh;
+    padding-block: 3px;
+  }
+  .shipInfo .miniHull {
+    display: none;
+  }
+  .shipInfo .fleet > span {
+    flex-basis: 32%;
+  }
+  .shipInfo .fleet,
+  .shipInfo .repairs,
+  .shipInfo .outfitActions {
+    margin-block: 0;
+  }
+  .shipInfo .bookPage p {
+    margin: 0;
+  }
+}

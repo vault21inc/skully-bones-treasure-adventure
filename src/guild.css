@@ -80,10 +80,10 @@
   font-size: 0.88em;
 }
 .certificate {
-  width: min(96vw, 160dvh, 1300px);
+  width: min(96vw, 144dvh, 1300px);
 }
 .certificate > div {
-  aspect-ratio: 2.13;
+  aspect-ratio: 1.94;
   background-image: url(/graduation.webp);
 }
 .campBanner {
@@ -346,10 +346,10 @@
 .portrait {
   display: inline-block;
   flex: none;
-  aspect-ratio: 0.6;
+  aspect-ratio: 245/362;
   height: 100%;
-  background-image: url(/ranks.webp);
-  background-size: 510% auto;
+  background-size: contain;
+  background-position: center bottom;
   background-repeat: no-repeat;
   border-radius: 12px;
 }
@@ -480,34 +480,6 @@ dialog:has(.ranks) {
   #panel:has(.reveal) p {
     margin: 0.08em;
   }
-}
-#crew .skully > span,
-.captain-bill,
-.bow {
-  background-image: url(/skully-reactions.webp), var(--cape, none);
-}
-.captain-bill,
-.bow {
-  position: relative;
-}
-#crew .skully > span:after,
-.captain-bill:after,
-.bow:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: var(--pin);
-  background-size: inherit;
-  background-repeat: no-repeat;
-  background-position: inherit;
-}
-#landing:not(.intro) .captain {
-  background-image: var(--menu-pin), url(/mapcast.webp), var(--menu-cape);
-  background-size:
-    100%,
-    200% 100%,
-    100%;
-  background-repeat: no-repeat;
 }
 #membership {
   white-space: nowrap;

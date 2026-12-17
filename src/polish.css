@@ -144,7 +144,7 @@
 .uniformChange {
   display: grid;
   height: 100%;
-  aspect-ratio: 0.6;
+  aspect-ratio: 245/362;
   flex: none;
   grid-template-rows: 100%;
 }

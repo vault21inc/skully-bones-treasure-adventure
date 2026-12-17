@@ -1,3 +1,4 @@
+import { finds } from "./collection.ts";
 // Fit two banks of progress checks around the painted chest’s center badge.
 const chest = document.getElementById("chest")!;
 chest.innerHTML =
@@ -37,24 +38,6 @@ export function updateChest(count: number, found: boolean, total: number) {
   });
 }
 
-export const finds = [
-  {
-    title: "A dripping sock!",
-    stamp: "WORTHLESS",
-    alt: "Skelly beams as Clack pinches his nose, eyes squeezed shut.",
-  },
-  {
-    title: "A golden toilet plunger!",
-    stamp: "NOT DEDUCTIBLE",
-    alt: "Skelly hoists her prize like a trophy. Clack gives her a long sideways look.",
-  },
-  {
-    title: "A portrait of Skelly!",
-    stamp: "PERSONAL EXPENSE",
-    alt: "Skelly winks at her framed likeness. Clack covers his eyes with a claw.",
-  },
-];
-
 export function reveal(
   level: number,
   celebrate: boolean,
@@ -68,5 +51,9 @@ export function reveal(
   const opening = celebrate
     ? `<div class="opening" aria-hidden="true">${chest.innerHTML}</div>`
     : "";
-  return `<div class="reveal"><img src="/find${level + 1}.webp" alt="${finds[level].alt}">${opening}${audit}${seal}</div>`;
+  const art = finds[level].art;
+  const illustration = art
+    ? `<img src="/find${art.number}.webp" alt="${art.alt}">`
+    : `<img src="/finds/${level + 1}.webp" alt="${finds[level].name}" class="discovery">`;
+  return `<div class="reveal">${illustration}${opening}${audit}${seal}</div>`;
 }

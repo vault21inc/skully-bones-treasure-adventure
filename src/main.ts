@@ -1,3 +1,4 @@
+import { balance } from "./trade.ts";
 import { scores } from "./scores.ts";
 import { chapters } from "./chapters.ts";
 import { junk, beachMark } from "./beachFinds.ts";
@@ -8,7 +9,10 @@ import { islandMusic, digSound, mapCue, surf } from "./music.ts";
 import { islandMap } from "./islands.ts";
 import { approveBenefits, clearBenefits } from "./benefits.ts";
 import { bindSquare } from "./gestures.ts";
-import { setUniform } from "./uniform.ts";
+import { collection, finds, hulls, sets } from "./collection.ts";
+import { dressDock } from "./uniform.ts";
+import { vessel } from "./ship.ts";
+import { port } from "./port.ts";
 import { training } from "./camp.ts";
 import {
   guild,
@@ -19,13 +23,12 @@ import {
   tools,
   type Tool,
 } from "./guild.ts";
-import { finds, updateChest, reveal } from "./treasure.ts";
+import { updateChest, reveal } from "./treasure.ts";
 import { coin } from "./coin.ts";
 import {
   puzzleFor,
   consult,
   explainClue,
-  coins,
   health,
   rating,
   finished,
@@ -42,6 +45,12 @@ const dialog = document.querySelector("dialog")!;
 const board = el("board");
 const playtesting = playtestLevel !== undefined;
 const data = load();
+const harbor = port(data, panel, (shop = data.shop) => {
+  if (playtesting || !save({ ...data, shop })) return false;
+  data.shop = shop;
+  if (!landing.hidden) paintShip();
+  return true;
+});
 let run = data.run;
 
 let tool: Tool | undefined;
@@ -60,6 +69,19 @@ function activeScore() {
 function chapterFor(level: number) {
   return chapters[maps[level].band];
 }
+const titleSound = el("titleSound");
+function refreshSoundButton() {
+  titleSound.hidden =
+    !landing.classList.contains("intro") ||
+    data.focusMode ||
+    !window.AudioContext;
+  titleSound.textContent = data.mute
+    ? "♪ Unmute"
+    : audio?.state === "running"
+      ? "♪ Mute"
+      : "♪ Play sound";
+}
+
 function syncAmbience() {
   const score = activeScore();
 
@@ -107,6 +129,7 @@ function soundContext() {
   syncAmbience();
   audio ??= new AudioContext();
   const ctx = audio;
+  ctx.onstatechange ??= refreshSoundButton;
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;
 }
@@ -245,8 +268,7 @@ function render(message = "", foundAt = -1) {
       );
   }
   el("undo").setAttribute("aria-disabled", String(!run.undo.length));
-  const { rank, index } = guild(data.best);
-  setUniform(index);
+  const { rank } = guild(data.best);
   const badge = playtesting ? "⚑ Playtest" : "⚑ " + rank.name;
   if (el("book").textContent !== badge) el("book").textContent = badge;
 
@@ -430,12 +452,13 @@ function act(i: number, dig: boolean) {
     chat.dig(result === "found");
   }
   if (finished(run)) {
-    const promoted = previous.index !== guild(data.best).index;
+    const current = guild(data.best);
+    const promoted = previous.index !== current.index;
     if (run.lives) {
       const ctx = soundContext();
       if (ctx) mapCue(ctx, activeScore(), promoted ? "promotion" : "clear");
     }
-    results(true, promoted);
+    results(true, promoted, previous.seals < current.seals);
   }
 }
 function start(level: number) {
@@ -491,15 +514,15 @@ function difficulty(i: number) {
 }
 function totals() {
   const sum = (a: number, b: number) => a + b;
-  return `<p>★ ${data.best.reduce(sum, 0)} / ${maps.length * 3} · ${data.best.map((n) => coins[n]).reduce(sum, 0)} coins</p>`;
+  return `<p>★ ${data.best.reduce(sum, 0)} / ${maps.length * 3} · ${collection(data.best).earned} coins earned</p>`;
 }
-function results(celebrate = false, promoted = false) {
+function results(celebrate = false, promoted = false, firstClear = false) {
   if (!run.lives) {
     panel(
       "Out of lives!",
       data.focusMode
         ? "<p>Try this map again with full hearts.</p>"
-        : `<div class="bill${celebrate ? " unfold" : ""}" role="img" aria-label="Clack presents a huge invoice. Skelly sits in the paperwork and raises her tiny shovel."><div class="captain-bill"></div><div class="invoice"></div></div><p>Clack’s invoice for holes in the beach. Payment due in sand.</p>`,
+        : `<div class="bill${celebrate ? " unfold" : ""}" role="img" aria-label="Clack presents a huge invoice. Skelly sits tangled in paperwork."><div class="captain-bill"></div><div class="invoice"></div></div><p>Clack’s invoice for holes in the beach. Payment due in sand.</p>`,
       {
         "Try again": () => start(run.level),
         Maps: choose,
@@ -513,7 +536,7 @@ function results(celebrate = false, promoted = false) {
     celebrate && health[maps[run.level].band].refill
       ? '<span class="benefitStamp">HEALTH BENEFITS APPROVED</span>'
       : '<span class="verified">VERIFIED</span>';
-  const prize = run.level % finds.length;
+  const prize = run.level;
   const find = finds[prize];
   const last = run.level === maps.length - 1;
   const { index, rank } = guild(data.best);
@@ -536,6 +559,16 @@ function results(celebrate = false, promoted = false) {
     );
     return;
   }
+  const fleet = collection(data.best);
+  const upgraded = firstClear && fleet.seals === hulls[fleet.stage].seals;
+  const reward =
+    firstClear && fleet.completed[find.set] ? sets[find.set][1] : "";
+  const news = [
+    upgraded ? "Ship upgraded · " + fleet.hull : "",
+    reward && "Unlocked · " + reward,
+  ]
+    .filter(Boolean)
+    .join("<br>");
   const uniform = promoted
     ? `<span class="uniformChange">${portrait(index - 1)}${portrait(index)}</span>`
     : portrait(index);
@@ -546,11 +579,17 @@ function results(celebrate = false, promoted = false) {
   panel(
     last ? "Voyage complete!" : "Chest opened!",
     data.focusMode
-      ? `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p><p>+${data.gain} coins · ${award}</p>${promoted ? "<p>" + rank.prize + " unlocked</p>" : ""}`
-      : `${summary}<b aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</b> <span>${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</span><p class="appraisal">${find.title}<br>${appraisal} · <strong class="verdict">${find.stamp}</strong></p><span class="guildPay">Guild pay +${data.gain} coins</span> ${benefit}${totals()}<div class="award${promoted ? " promoted" : ""}">${uniform}<div>${award}<small>${promoted ? rank.prize + " unlocked" : milestone(data.best)}</small></div></div>`,
+      ? `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p><p>+${data.gain} coins · ${award}</p><p>${find.name} · ${find.use}</p>${news ? "<p>" + news + "</p>" : ""}${promoted ? "<p>" + rank.prize + " unlocked</p>" : ""}`
+      : `${summary}<b aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</b> <span>${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</span><p class="appraisal">${find.name} · ${appraisal} · <strong class="verdict">${find.stamp}</strong></p><p class="payoff">${find.use}</p>${news ? `<div class="shipNews">${news}</div>` : ""}<span class="guildPay">Guild pay +${data.gain} coins</span> ${benefit}${totals()}<div class="award${promoted ? " promoted" : ""}">${uniform}<div>${award}<small>${promoted ? rank.prize + " unlocked" : milestone(data.best)}</small></div></div>`,
     {
-      [last ? "Choose map" : "Next map"]: () =>
-        last ? choose() : start(run.level + 1),
+      ...(!last ? { "Next map": () => start(run.level + 1) } : {}),
+      ...(!data.focusMode
+        ? {
+            "View ship": () =>
+              harbor.ship(() => results(false, promoted, firstClear), prize),
+          }
+        : {}),
+      ...(last ? { Maps: choose } : {}),
       Replay: () => start(run.level),
       "Main menu": () => showMenu(),
     },
@@ -711,7 +750,7 @@ el("askActor").onclick = el("askClack").onclick = askClack;
 function help() {
   panel(
     "How to Play",
-    `<p>Skelly hunts treasure for the Skully Bones Guild. Clack certifies her finds.</p><p>Find one treasure per row, column and island. Find eight coins on an 8×8 board, ten on a 10×10, or twelve on a 12×12. They can’t touch, even at corners.</p><p><strong>Tap or click</strong> an empty square to dig. A miss costs one heart and leaves a piece of junk with a red badge. Skulls rule out squares automatically.</p><p><strong>Focus Mode</strong> pauses sound and hides the scenery. A dot rules out a square, an X is your mark, a check means a coin and a red diamond means a miss. Tap Adventure to switch back.</p><p><strong>Hold or right-click</strong> to add or erase a shell X for free. Hold until the X appears, then drag to mark more squares. Start on an X to erase. Undo removes one change at a time.</p><p>Start small. A one-square island must hide a coin. Easy finds refill all hearts. Medium finds restore one. Hard and Master give no refills. Master starts with two hearts. Mistakes still count.</p><p>Ask Clack for a hint. Free in Bootcamp, one heart for help until your next find. Master requires a deduction you must make yourself. He never takes your last heart.</p><p>0 mistakes · ★★★ · 100 coins<br>1–2 mistakes · ★★ · 60 coins<br>3+ mistakes · ★ · 30 coins</p><p>Arrow keys move · X marks · Enter digs · Ctrl/⌘ Z undoes.</p>`,
+    `<p>Skelly hunts treasure for the Skully Bones Guild. Clack certifies her finds. Each new chest adds a find to the Treasure Museum. Visit My Ship to see her repairs. Spend earned coins at the Trading Post to decorate her ship.</p><p>Find one treasure per row, column and island. Find eight coins on an 8×8 board, ten on a 10×10, or twelve on a 12×12. They can’t touch, even at corners.</p><p><strong>Tap or click</strong> an empty square to dig. A miss costs one heart and leaves a piece of junk with a red badge. Skulls rule out squares automatically.</p><p><strong>Focus Mode</strong> pauses sound and hides the scenery. A dot rules out a square, an X is your mark, a check means a coin and a red diamond means a miss. Tap Adventure to switch back.</p><p><strong>Hold or right-click</strong> to add or erase a shell X for free. Hold until the X appears, then drag to mark more squares. Start on an X to erase. Undo removes one change at a time.</p><p>Start small. A one-square island must hide a coin. Easy finds refill all hearts. Medium finds restore one. Hard and Master give no refills. Master starts with two hearts. Mistakes still count.</p><p>Ask Clack for a hint. Free in Bootcamp, one heart for help until your next find. Master requires a deduction you must make yourself. He never takes your last heart.</p><p>0 mistakes · ★★★ · 100 coins<br>1–2 mistakes · ★★ · 60 coins<br>3+ mistakes · ★ · 30 coins</p><p>Arrow keys move · X marks · Enter digs · Ctrl/⌘ Z undoes.</p>`,
     {
       Done: close,
       "Bootcamp Beach": () => bootcamp(),
@@ -806,6 +845,8 @@ function fieldBook() {
     `<p>Skelly · ${milestone(data.best)}</p><div class="ranks">${cards}</div><p>★ Unassisted · ${soloMaps || "Finish a map without buying a hint."}<br>One rank seal per new chest.<br><small>${maps.length} maps · Earn every seal to become Captain</small></p>`,
     {
       Done: close,
+      "Treasure Museum": () => harbor.museum(fieldBook),
+      "My Ship": () => harbor.ship(fieldBook),
       [data.graduated ? "✓ Replay Bootcamp Beach" : "Bootcamp Beach"]: () =>
         bootcamp(),
       "Advanced Bootcamp": () => bootcamp(true),
@@ -896,6 +937,12 @@ el("restart").onclick = () => confirmStart(run.level);
 el("maps").onclick = choose;
 el("settings").onclick = settings;
 dialog.oncancel = (e) => {
+  const back = dialog.querySelector<HTMLButtonElement>(".portBack");
+  if (back) {
+    e.preventDefault();
+    back.click();
+    return;
+  }
   if (landing.hidden && finished(run)) {
     e.preventDefault();
     results();
@@ -949,7 +996,7 @@ function enterBoard() {
   data.started = true;
   landing.hidden = true;
   const chapter = chapterFor(run.level);
-  performers.stage(run.level);
+  performers.stage(run.level, guild(data.best).index);
   game.dataset.chapter = chapter.image;
   game.style.setProperty("--scene", `url("/${chapter.image}.webp")`);
   el("home").textContent = "☰ " + chapter.name;
@@ -959,12 +1006,23 @@ function enterBoard() {
   if (audio) syncAmbience();
   chat.enter();
 
-  if (!data.focusMode)
-    new Image().src = "/find" + ((run.level % finds.length) + 1) + ".webp";
+  const art = finds[run.level].art;
+  if (!data.focusMode && art) new Image().src = "/find" + art.number + ".webp";
   react();
   render();
   if (finished(run)) results();
   else cells.find((c) => c.tabIndex === 0)?.focus({ preventScroll: true });
+}
+function paintShip(title = false) {
+  const fleet = collection(data.best);
+  el("mooring").innerHTML = title
+    ? ""
+    : vessel(fleet, data.decorations, -1, data.shop.equipped);
+  el("purse").textContent = balance(fleet.earned, data.shop) + " coins";
+  el("purse").title = "Available to spend";
+  el("shipProgress").textContent = fleet.next
+    ? `Next · ${fleet.next.name} · ${fleet.seals}/${fleet.next.seals}`
+    : data.shipName || fleet.hull;
 }
 function showMenu(title = false) {
   if (playtesting) {
@@ -979,11 +1037,14 @@ function showMenu(title = false) {
   game.hidden = true;
   if (audio) syncAmbience();
   const { index, rank } = guild(data.best);
-  setUniform(index);
-  el("membership").innerHTML =
-    portrait(index) + "<span>" + rank.name + " · Guild book</span>";
+
+  el("membership").innerHTML = portrait(index) + "Guild book";
+  el("membership").setAttribute("aria-label", rank.name + " · Guild book");
+  paintShip(title);
+  dressDock(landing, index, title);
   landing.hidden = false;
   landing.classList.toggle("intro", title);
+  refreshSoundButton();
   const logo = el("logo") as HTMLButtonElement;
   logo.disabled = title;
   logo.setAttribute(
@@ -991,9 +1052,11 @@ function showMenu(title = false) {
     title ? "Skully Bones Treasure Adventure" : "Replay title screen",
   );
   logo.title = title ? "" : "Replay title screen";
+  const next = continueLevel();
+  el("lastChest").hidden = title || next === run.level;
   el("action").innerHTML = title
     ? "Play"
-    : `Continue<small>${chapterFor(run.level).name} · ${mapName(run.level)}</small>`;
+    : `Continue<small>${chapterFor(next).name} · ${mapName(next)}</small>`;
   el("play").focus({ preventScroll: true });
 }
 el("logo").onclick = () => {
@@ -1001,15 +1064,66 @@ el("logo").onclick = () => {
   chime([392, 494, 587]);
 };
 el("home").onclick = () => showMenu();
+// Preserve the result for review until the next board actually starts.
+function continueLevel() {
+  return finished(run) && run.lives && run.level < maps.length - 1
+    ? run.level + 1
+    : run.level;
+}
+el("lastChest").onclick = enterBoard;
 el("play").onclick = () => {
   chime([523, 659, 784]);
-  if (data.started) enterBoard();
+  if (continueLevel() !== run.level) start(continueLevel());
+  else if (data.started) enterBoard();
   else bootcamp();
 };
+el("tradingPost").onclick = () => harbor.shop(close);
+el("myShip").onclick = () => harbor.ship(close);
+el("museum").onclick = () => harbor.museum(close);
 el("select").onclick = choose;
 el("help").onclick = help;
 el("options").onclick = settings;
 document.body.classList.toggle("quiet", data.quiet);
+// Browsers may suspend a fresh context until a gesture. Only schedule the
+// title loop once playback is allowed, and reuse it on the first beach.
+if (
+  !playtesting &&
+  !data.focusMode &&
+  !data.mute &&
+  window.AudioContext &&
+  (data.music || data.beachSounds)
+) {
+  audio = new AudioContext();
+  audio.onstatechange = () => {
+    if (audio?.state === "running") syncAmbience();
+    refreshSoundButton();
+  };
+  if (audio.state === "running") syncAmbience();
+}
+titleSound.onclick = () => {
+  data.mute = !data.mute && audio?.state === "running";
+  if (data.mute) syncAmbience();
+  else chime([392, 494, 587]);
+  refreshSoundButton();
+  save(data);
+};
+landing.addEventListener(
+  "click",
+  (event) => {
+    if (
+      event.target === titleSound ||
+      event.target === el("logo") ||
+      el("play").contains(event.target as Node)
+    )
+      return;
+    if (
+      audio?.state !== "running" ||
+      (event.target as Element).closest("button")
+    )
+      chime([523, 659], 0.18);
+  },
+  true,
+);
 if (playtesting) {
   el("book").setAttribute("aria-label", "Playtest maps");
   enterBoard();

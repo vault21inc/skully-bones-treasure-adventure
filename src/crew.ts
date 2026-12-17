@@ -1,3 +1,4 @@
+import { dressCrew } from "./uniform.ts";
 import { chapters } from "./chapters.ts";
 import type { Run } from "./game.ts";
 
@@ -9,7 +10,7 @@ const activities = [
     [0, 1, 2, 4],
   ], // Study the chart / turn a ledger page
   [
-    [6, 9, 5],
+    [6, 7, 9, 5],
     [15, 16, 17, 16],
   ], // Inspect a loose coin / run the adding machine
   [
@@ -25,9 +26,9 @@ const activities = [
     [2, 4, 1],
   ], // Polish a tooth / leaf through the ledger
   [
-    [8, 9, 8],
+    [16, 17, 18, 19],
     [25, 26, 27, 26],
-  ], // Check the glint / hug the haul
+  ], // Check the horizon / hug the haul
   [
     [21, 20, 21, 23],
     [12, 13, 14, 13],
@@ -41,9 +42,9 @@ const activities = [
     [23, 21, 22],
   ], // Stand to read / unfold the bill
   [
-    [1, 3, 2, 0],
+    [15, 16, 17, 19],
     [18, 16, 17, 18],
-  ], // Check the chart / double-check the totals
+  ], // Scan the horizon / double-check the totals
   // Encore maps use the remaining resting poses and related gesture frames.
   [
     [2, 3, 1],
@@ -66,7 +67,7 @@ const activities = [
     [13, 14, 12],
   ],
   [
-    [3, 2, 0],
+    [1, 2, 3, 0],
     [1, 2, 4],
   ],
   [
@@ -98,17 +99,35 @@ const activities = [
     [17, 18, 16],
   ],
   [
-    [14, 12, 10],
+    [14, 11, 13, 12],
     [9, 8, 7],
   ],
   [
-    [29, 28, 26],
+    [17, 18, 16, 15],
     [28, 27, 25],
   ],
 ] as const;
 
-function position(frame: number) {
-  return (frame % 5) * 25 + "% " + Math.floor(frame / 5) * 20 + "%";
+/** Share the three standalone illustrations with the title and dock. */
+function skellyArt(frame: number, jacket: boolean) {
+  if (jacket && frame === 0) return "/skelly-chart.webp";
+  if (frame === 17) return "/skelly-lookout.webp";
+  if (frame === 28) return "/skelly-title.webp";
+  return `/skelly/${jacket ? "e" : "f"}${String(frame).padStart(2, "0")}.webp`;
+}
+
+/** Only Clack still uses a five-column sprite sheet. */
+function draw(
+  layer: HTMLElement,
+  index: number,
+  frame: number,
+  jacket: boolean,
+) {
+  if (index === 0)
+    layer.style.backgroundImage = `url("${skellyArt(frame, jacket)}")`;
+  else
+    layer.style.backgroundPosition =
+      (frame % 5) * 25 + "% " + Math.floor(frame / 5) * 20 + "%";
 }
 
 /** Reuse two alternating drawings so a frame only changes while invisible.
@@ -138,19 +157,35 @@ export function crewActions(skelly: HTMLElement, clack: HTMLElement) {
     due = performance.now() + 3800 + Math.random() * 1200;
   }
 
-  function stage(map: number) {
+  let jacket = false;
+  let drawings: HTMLImageElement[] | undefined;
+  // The ambient clock only ticks during visible, animated Adventure play.
+  // Load the current strip before fading out the resting drawing.
+  function prepareStrip() {
+    return [...new Set(activities[level][0].slice(1))].map((frame) => {
+      const image = new Image();
+      image.src = skellyArt(frame, jacket);
+      return image;
+    });
+  }
+  function stage(map: number, rank: number) {
+    jacket = dressCrew(skelly, map, rank);
     level = map;
+    skelly.classList.toggle("chart", map === 0 && jacket);
+    drawings = undefined;
+    for (const layer of actors[0].layers) layer.style.backgroundImage = "";
     next = map % 2;
     reset();
     actors.forEach(({ rest }, index) => {
       const frame = activities[level][index][0];
-      rest.style.backgroundPosition = position(frame);
+      draw(rest, index, frame, jacket);
       // The separate eyelids only align with the two reading drawings.
       rest.querySelector("svg")!.style.display = frame === 0 ? "" : "none";
     });
   }
 
   function tick(now: number) {
+    drawings ??= prepareStrip();
     if (now < due) return;
     if (actors.some(({ actor }) => actor.dataset.pose !== "idle")) {
       reset();
@@ -158,6 +193,14 @@ export function crewActions(skelly: HTMLElement, clack: HTMLElement) {
     }
     const { actor, layers } = actors[next];
     const strip = activities[level][next];
+    if (
+      next === 0 &&
+      drawings.some((image) => !image.complete || !image.naturalWidth)
+    ) {
+      reset();
+      next = 1;
+      return;
+    }
     step++;
     if (step === strip.length) {
       reset();
@@ -166,7 +209,7 @@ export function crewActions(skelly: HTMLElement, clack: HTMLElement) {
       return;
     }
     const incoming = layers[step % 2];
-    incoming.style.backgroundPosition = position(strip[step]);
+    draw(incoming, next, strip[step], jacket);
     layers[1 - (step % 2)].classList.remove("shown");
     incoming.classList.add("shown");
     actor.classList.add("acting");
