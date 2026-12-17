@@ -53,7 +53,10 @@ int main(int argc,char**argv) {
     if (minimum < 3 || minimum > 5) return 2;
     for(int i=0;i<144;i++) for(int j=0;j<144;j++)
         if(abs(i/12-j/12)+abs(i%12-j%12)==1) neighbors[i].push_back(j);
-    for(int seed=1;seed<=stoi(argv[1]);seed++){
+    // Optional inclusive lower bound for replaying a published seed.
+    const int first = argc > 3 ? stoi(argv[3]) : 1;
+    if (first < 1) return 2;
+    for(int seed=first;seed<=stoi(argv[1]);seed++){
         mt19937 rng(seed);
         for(int i=0;i<144;i++) grid[i]=i/24*2+(i%12)/6;
         int best=80;

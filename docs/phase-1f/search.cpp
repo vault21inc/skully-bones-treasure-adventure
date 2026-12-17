@@ -54,7 +54,10 @@ int main(int argc, char** argv) {
     } while(next_permutation(cols.begin(),cols.end()));
     for(int i=0;i<64;i++) for(int j=0;j<64;j++)
         if(abs(i/8-j/8)+abs(i%8-j%8)==1) neighbors[i].push_back(j);
-    for(int seed=1;seed<=seeds;seed++){
+    // Optional inclusive lower bound for replaying a published seed.
+    const int first = argc > 3 ? stoi(argv[3]) : 1;
+    if (first < 1) return 2;
+    for(int seed=first;seed<=seeds;seed++){
         mt19937 rng(seed);
         Layout grid;
         for(int i=0;i<64;i++) grid[i]=(i/16)*2+(i%8)/4;
