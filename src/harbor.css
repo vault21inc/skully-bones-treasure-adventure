@@ -1,0 +1,214 @@
+.harbor,
+#game[data-chapter="harbor"] .beach,
+#game[data-chapter="harbor"]::before,
+#game[data-chapter="harbor"]::after {
+  display: none;
+}
+body:not(.focus) #game[data-chapter="harbor"] {
+  background: #4084eb;
+}
+body:not(.focus) #game[data-chapter="harbor"] .harbor {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+  container-type: size;
+  background: var(--scene) center / 100% 100% no-repeat;
+}
+.harbor .portSky {
+  position: absolute;
+  inset: 0;
+}
+.lateHarbor .portSky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/harbor-late.webp) center / 100% 100% no-repeat;
+  opacity: var(--lightBlend);
+}
+.goldHarbor .portSky::before {
+  background-image: url(/harbor-gold.webp);
+}
+.goldHarbor .schooner {
+  filter: sepia(calc(0.55 * var(--lightBlend)))
+    saturate(calc(1 + var(--lightBlend)));
+}
+.harbor .postSprite {
+  position: absolute;
+  aspect-ratio: 1;
+  background: url(/postal.webp) 0 0 / 200% 200% no-repeat;
+}
+.harbor .schooner {
+  width: min(21%, 38cqh);
+  bottom: 53%;
+  right: 5%;
+  transform-origin: 50% 96%;
+  animation: harborBob 7s ease-in-out infinite alternate;
+}
+.schooner::after {
+  content: "";
+  position: absolute;
+  inset: 96% 7% 0 13%;
+  background: radial-gradient(ellipse, #07385dad, transparent 70%);
+  border-top: 2px solid #edffffbc;
+  border-radius: 50%;
+}
+.harbor .postLine {
+  position: absolute;
+  left: 18%;
+  right: -1%;
+  top: 5%;
+  height: 16%;
+}
+.postLine svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.postLine .postSprite {
+  width: 6%;
+  transform-origin: 50% 12%;
+  translate: -50% -12%;
+  background-position: 100% 0;
+  animation: parcelSwing 3.1s ease-in-out infinite alternate;
+}
+.postLine .letter {
+  background-position: 100% 100%;
+  width: 4.8%;
+}
+.harbor .courier {
+  width: 6%;
+  top: 8%;
+  left: -8%;
+  background-position: 0 100%;
+  animation: postalFlight 52s linear -23s infinite;
+}
+.harbor .beacon,
+.harbor .lamp {
+  position: absolute;
+  left: 12.4%;
+  top: 8.5%;
+  width: 8%;
+  translate: -50% -50%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    #fffed6 0%,
+    #ffce49a3 26%,
+    transparent 69%
+  );
+  animation: warmLight 3s ease-in-out infinite alternate;
+}
+.harbor .lamp {
+  left: 95%;
+  top: 69%;
+  width: 11%;
+  animation-delay: -2s;
+}
+@keyframes harborBob {
+  from {
+    transform: translateY(-0.6%) rotate(-0.7deg);
+  }
+  to {
+    transform: translateY(0.6%) rotate(0.7deg);
+  }
+}
+@keyframes parcelSwing {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes warmLight {
+  from {
+    opacity: 0.16;
+  }
+  to {
+    opacity: 0.54;
+  }
+}
+@keyframes postalFlight {
+  0%,
+  67% {
+    transform: translate(0, 0);
+  }
+  79% {
+    transform: translate(42cqw, 3cqh);
+  }
+  90% {
+    transform: translate(80cqw, -3cqh);
+  }
+  100% {
+    transform: translate(110cqw, 1cqh);
+  }
+}
+body:is(.resting, :has(dialog[open])) .harbor * {
+  animation-play-state: paused;
+}
+/* Keep the harbor skyline above the board and the pier below it. */
+@media (max-aspect-ratio: 11/10) {
+  #game[data-chapter="harbor"] h1 {
+    font-size: 0.96em;
+  }
+  body:not(.focus) #game[data-chapter="harbor"] .harbor {
+    background: #3479f1;
+  }
+  .harbor::before,
+  .lateHarbor .harbor::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 75%;
+    background: url(/harbor-pier.webp) bottom / 100% 100% no-repeat;
+  }
+  .lateHarbor .harbor::after {
+    background-image: url(/harbor-pier-late.webp);
+    opacity: var(--lightBlend);
+  }
+  .goldHarbor .harbor::before {
+    background-image: url(/harbor-pier-late.webp);
+  }
+  .goldHarbor .harbor::after {
+    background-image: url(/harbor-pier-gold.webp);
+  }
+  .harbor .portSky,
+  .harbor .lamp {
+    z-index: 1;
+  }
+  .harbor .portSky {
+    top: calc(var(--bar) + 1dvh);
+    height: 37cqh;
+    background: var(--scene) top / 100% 100% no-repeat;
+    mask-image: linear-gradient(black 49%, transparent 58%);
+  }
+  .harbor .schooner {
+    width: min(24%, 18cqh);
+    right: 3%;
+  }
+  .harbor .postLine .postSprite {
+    width: 9%;
+  }
+  .harbor .postLine .letter {
+    width: 7%;
+  }
+  .harbor .courier {
+    width: 8%;
+  }
+  .harbor .lamp {
+    top: 80%;
+    left: 93%;
+  }
+  #game[data-chapter="harbor"] #crew {
+    height: min(12dvh, 24vw);
+  }
+  #game[data-chapter="harbor"] .skully {
+    left: 30%;
+  }
+  #game[data-chapter="harbor"] .clack {
+    right: 30%;
+  }
+}

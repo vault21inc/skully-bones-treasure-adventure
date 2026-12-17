@@ -1,4 +1,37 @@
 import "./beach.css";
+import "./harbor.css";
+
+/** Suspend each delivery at its point on the rope. CSS handles the swing
+ * and the shared ambience clock controls playback. */
+export function addHarbor(game: HTMLElement) {
+  const harbor = document.createElement("div");
+  harbor.className = "harbor";
+  harbor.setAttribute("aria-hidden", "true");
+  harbor.innerHTML = `
+    <div class="portSky">
+      <i class="beacon"></i>
+      <i class="postSprite schooner"></i>
+      <div class="postLine">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">
+          <path id="postalRope" d="M0 80 Q50 145 100 0" vector-effect="non-scaling-stroke" stroke="#572c18" stroke-width="3"/>
+          <use href="#postalRope" stroke="#ffc157" stroke-dasharray="4 2" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+      <i class="postSprite courier"></i>
+    </div>
+    <i class="lamp"></i>`;
+  const rope = harbor.querySelector(".postLine")!;
+  for (const x of [0.09, 0.24, 0.42, 0.59, 0.76, 0.91]) {
+    const parcel = document.createElement("i");
+    parcel.className =
+      rope.children.length % 2 ? "postSprite" : "postSprite letter";
+    parcel.style.left = x * 100 + "%";
+    parcel.style.top = 80 + 130 * x - 210 * x * x + "%";
+    parcel.style.animationDelay = -x * 10 + "s";
+    rope.append(parcel);
+  }
+  game.prepend(harbor);
+}
 
 /** Coordinates follow the 1672 × 941 lagoon painting. Decoration stays behind play. */
 export function addBeach(host: HTMLElement) {

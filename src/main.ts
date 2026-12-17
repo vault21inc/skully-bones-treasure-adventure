@@ -3,7 +3,7 @@ import { scores } from "./scores.ts";
 import { chapters } from "./chapters.ts";
 import { junk, beachMark } from "./beachFinds.ts";
 import { showMove } from "./dig.ts";
-import { addBeach, paceAmbience } from "./beach.ts";
+import { addHarbor, addBeach, paceAmbience } from "./beach.ts";
 import { crewChat, crewActions } from "./crew.ts";
 import { islandMusic, digSound, mapCue, surf } from "./music.ts";
 import { islandMap } from "./islands.ts";
@@ -991,6 +991,7 @@ const landing = el("landing");
 const game = el("game");
 addBeach(landing);
 addBeach(game);
+addHarbor(game);
 const performers = crewActions(skelly, clack);
 paceAmbience(game, dialog, performers);
 const chat = crewChat(
@@ -1013,7 +1014,19 @@ function enterBoard() {
   const chapter = chapterFor(run.level);
   performers.stage(run.level, guild(data.best).index);
   game.dataset.chapter = chapter.image;
-  game.style.setProperty("--scene", `url("/${chapter.image}.webp")`);
+  // Blend only the two adjacent times of day. Replays use the same light.
+  const golden = run.level >= 35;
+  game.classList.toggle("lateHarbor", run.level >= 30);
+  game.classList.toggle("goldHarbor", golden);
+  const blend = (run.level - (golden ? 34 : 29)) / 5;
+  game.style.setProperty(
+    "--lightBlend",
+    String(Math.min(1, Math.max(0, blend))),
+  );
+  game.style.setProperty(
+    "--scene",
+    `url("/${golden ? "harbor-late" : chapter.image}.webp")`,
+  );
   el("home").textContent = "☰ " + chapter.name;
   el("home").setAttribute("aria-label", "Main menu · " + chapter.name);
   document.title = "Skully Bones Treasure Adventure · " + chapter.name;
