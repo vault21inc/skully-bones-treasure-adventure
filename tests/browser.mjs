@@ -1,3 +1,4 @@
+import { testTradingPost } from "./trading-post.mjs";
 import { scores } from "../src/scores.ts";
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -16,6 +17,56 @@ try {
   });
   tester.setDefaultTimeout(5000);
   const base = server.resolvedUrls.local[0];
+  // Decode every Skelly frame from the production build, including gestures
+  // that short playthroughs and reduced motion would otherwise skip.
+  const art = ["skelly-chart", "skelly-lookout", "skelly-title"];
+  for (let i = 0; i < 30; i++) {
+    const id = String(i).padStart(2, "0");
+    if (i !== 17 && i !== 28) art.push("skelly/f" + id);
+    if (i > 0 && i < 10 && i !== 4) art.push("skelly/e" + id);
+    if (i < 5) art.push("skelly/r" + i);
+  }
+  const artPage = await browser.newPage();
+  await artPage.goto(base);
+  await artPage.evaluate(async (names) => {
+    for (const name of names) {
+      const image = new Image();
+      image.src = "/" + name + ".webp";
+      await image.decode();
+      if (
+        image.naturalHeight < 850 ||
+        image.naturalWidth < (name.startsWith("skelly/r") ? 580 : 850)
+      )
+        throw Error("Undersized Skelly drawing " + name);
+    }
+  }, art);
+  // The inspection points are calibrated to a full 3:2 canvas, including
+  // the intermediate sail, skull and crow's nest drawings.
+  await artPage.evaluate(async () => {
+    for (const name of [
+      "00",
+      "01",
+      "03",
+      "05",
+      "06",
+      "10",
+      "11",
+      "15",
+      "20",
+      "21",
+      "25",
+      "fleet",
+    ]) {
+      const image = new Image();
+      image.src = "/ships/" + name + ".webp";
+      await image.decode();
+      const aspect = name === "fleet" ? 3 : 1.5;
+      if (image.naturalWidth !== aspect * image.naturalHeight)
+        throw Error("Incorrect ship proportions " + name);
+    }
+  });
+  await artPage.close();
+  await testTradingPost(browser, base);
   const campaign = () =>
     tester.evaluate(() => localStorage.getItem("skully-biscuit-v1"));
   const testCells = tester.locator("#board button");
@@ -226,7 +277,15 @@ try {
   await coach.clock.install();
   await coach.goto(server.resolvedUrls.local[0]);
   const press = (id) => coach.locator("#" + id).click();
+  // Autoplay may already be allowed. Test both ways without leaving the title.
+  if ((await coach.locator("#titleSound").innerText()).includes("Play sound"))
+    await press("titleSound");
+  await coach.waitForFunction(() => window.washes === 2);
+  await press("titleSound");
   assert.equal(await washes(), 0);
+  await press("titleSound");
+  await coach.waitForFunction(() => window.washes === 2);
+  assert.ok(await coach.locator("#landing.intro").isVisible());
   await press("play");
   await coach.waitForFunction(() => window.washes === 2);
   assert.equal(await coach.locator("#camp .beach").count(), 1);
@@ -498,6 +557,17 @@ try {
   assert.equal(await guest.locator(".windfall").count(), 0);
   assert.match(await guest.locator("#panel").innerText(), /3 mistakes/);
   assert.match(await guest.locator("#panel").innerText(), /\+30 coins/);
+  await guest.getByText("Replay", { exact: true }).click();
+  await guest.getByRole("button", { name: "Switch to Focus Mode" }).click();
+  for (const i of route) await dig(i);
+  await guest.getByText("Chest opened!", { exact: true }).waitFor();
+  assert.match(await guest.locator("#panel").innerText(), /Dripping sock/);
+  assert.equal(await guest.locator(".reveal").count(), 0);
+  assert.equal(await guest.getByText("View ship", { exact: true }).count(), 0);
+  await guest.getByText("Main menu", { exact: true }).click();
+  await guest.locator("#myShip").click();
+  assert.equal(await guest.locator("[data-repair]").count(), 1);
+  assert.equal(await guest.locator("#hullName").innerText(), "Patched wreck");
   await guest.close();
   const tourShot = async (name) => {
     for (const [width, height] of [
@@ -642,6 +712,13 @@ try {
   await resume();
   await page.locator("#home").click();
   await inspect("menu");
+  await tap("museum");
+  assert.match(await page.locator("#panel").innerText(), /0 \/ 25 finds/);
+  assert.equal(await page.locator(".entries .unknown").count(), 5);
+  await page.locator(".portBack").click();
+  await tap("myShip");
+  assert.equal(await page.locator("[data-repair]").count(), 0);
+  await page.locator(".portBack").click();
   await page.locator("#help").click();
   await page.locator("dialog button").first().click();
   await page.locator("#select").click();
@@ -846,19 +923,22 @@ try {
   );
   const seenFrames = [new Set(), new Set()];
   async function checkStance(n) {
-    const frames = await page
-      .locator("#crew .rest")
-      .evaluateAll((nodes) =>
-        nodes.map(
-          (node) => getComputedStyle(node).backgroundPosition.split(",")[0],
-        ),
-      );
+    const frames = await page.locator("#crew .rest").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const style = getComputedStyle(node);
+        return {
+          sheet: style.backgroundImage,
+          position: style.backgroundPosition.split(",")[0],
+        };
+      }),
+    );
     assert.equal(frames.length, 2);
     frames.forEach((frame, i) => {
-      seenFrames[i].add(frame);
+      // Skelly swaps images and Clack moves within his sheet.
+      seenFrames[i].add(frame.sheet + frame.position);
       assert.equal(seenFrames[i].size, n, "Distinct crew stance on Map " + n);
     });
-    return frames;
+    return frames.map((frame) => frame.sheet + frame.position);
   }
   async function checkRest(originalFrames) {
     await page.waitForFunction(() =>
@@ -870,7 +950,10 @@ try {
     const poses = await rest.evaluateAll((nodes) =>
       nodes.map((node) => {
         const style = getComputedStyle(node);
-        return [style.backgroundPosition.split(",")[0], style.transform];
+        return [
+          style.backgroundImage + style.backgroundPosition.split(",")[0],
+          style.transform,
+        ];
       }),
     );
     assert.deepEqual(
@@ -882,7 +965,7 @@ try {
         poses.map((p) => p[0]),
         originalFrames,
       );
-    if (poses[0][0] === "0% 0%") {
+    if (poses[0][0].includes("skelly-chart.webp")) {
       const blinks = await rest.evaluateAll((nodes) =>
         nodes.map((node) => {
           const lid = node.querySelector("svg");
@@ -908,7 +991,10 @@ try {
   async function checkAction(actor) {
     const active = page.locator("#crew ." + actor + " .gesture.shown");
     await active.waitFor({ timeout: 16000 });
-    const first = await active.evaluate((el) => el.style.backgroundPosition);
+    const first = await active.evaluate(
+      (el) => el.style.backgroundImage || el.style.backgroundPosition,
+    );
+    if (actor === "skully") assert.match(first, /skelly\/e0[1-3]\.webp/);
     await page.waitForFunction(
       ({ actor, first }) => {
         const layer = document.querySelector(
@@ -916,7 +1002,8 @@ try {
         );
         return (
           layer &&
-          layer.style.backgroundPosition !== first &&
+          (layer.style.backgroundImage || layer.style.backgroundPosition) !==
+            first &&
           getComputedStyle(layer).opacity === "1"
         );
       },
@@ -944,10 +1031,16 @@ try {
       await target.evaluate((el) => getComputedStyle(el).animationName),
       "surprise",
     );
-    assert.equal(
-      await target.evaluate((el) => getComputedStyle(el).backgroundPosition),
-      actor === "skully" ? "50% 40%" : "75% 40%",
-    );
+    if (actor === "skully")
+      assert.match(
+        await target.evaluate((el) => getComputedStyle(el).backgroundImage),
+        /skelly\/f12\.webp/,
+      );
+    else
+      assert.equal(
+        await target.evaluate((el) => getComputedStyle(el).backgroundPosition),
+        "75% 40%",
+      );
   }
   await checkRest();
   const click = (s) => page.locator(s).click();
@@ -1332,6 +1425,15 @@ try {
         /Brass spyglass unlocked/,
       );
     }
+    await page.getByRole("button", { name: "View ship", exact: true }).click();
+    assert.equal(await page.locator("[data-repair]").count(), n);
+    assert.equal(
+      await page
+        .locator('[data-repair="' + (n - 1) + '"]')
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    await page.locator(".portBack").click();
     if (n < 3) await page.getByText("Next map").click();
     if (n === 1) {
       assert.equal(await page.locator(".sampleLine svg").count(), 7);
@@ -1367,7 +1469,56 @@ try {
   await page.getByText("Chest opened!").waitFor();
   assert.match(await page.locator("dialog").innerText(), /300 coins/);
   await page.reload();
-  await resume();
+  await page.locator("#purse").waitFor();
+  assert.equal(await page.locator("#purse").innerText(), "300 coins");
+  const campaignSave = () =>
+    page.evaluate(() => localStorage.getItem("skully-biscuit-v1"));
+  const beforeMuseum = await campaignSave();
+  const previousViewport = page.viewportSize();
+  const checkPort = async () => {
+    for (const [width, height] of [
+      [320, 568],
+      [360, 640],
+      [390, 844],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      assert.ok(
+        await page
+          .locator("dialog")
+          .evaluate(
+            (el) =>
+              el.scrollHeight <= el.clientHeight + 1 &&
+              el.scrollWidth <= el.clientWidth + 1,
+          ),
+        "Port overflow at " + width,
+      );
+    }
+    await page.setViewportSize(previousViewport);
+  };
+  await tap("museum");
+  await checkPort();
+  assert.match(await page.locator("#panel").innerText(), /2 \/ 5 collected/);
+  await page.locator('[data-entry="6"]').click();
+  assert.equal(await page.locator("#viewShip").count(), 0);
+  await page.locator('[data-step="1"]').click();
+  assert.match(await page.locator("#panel").innerText(), /Portrait of Skelly/);
+  await tap("viewShip");
+  await checkPort();
+  assert.equal(
+    await page.locator('[data-repair="2"]').getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.locator('[data-repair="0"]').click();
+  assert.match(await page.locator("#panel").innerText(), /plugs the leak/);
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await page.locator('[data-entry="2"]').getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.locator(".portBack").click();
+  assert.equal(await campaignSave(), beforeMuseum);
+  await tap("lastChest");
   await locks(8);
   assert.equal(
     await page.locator("#panel strong").innerText(),
@@ -1435,9 +1586,10 @@ try {
     localStorage.setItem(key, JSON.stringify(save));
   });
   await page.reload();
-  await resume();
+  assert.match(await page.locator("#action").innerText(), /Map 04/);
+  await tap("play");
   for (let n = 4; n <= 25; n++) {
-    await page.getByText("Next map").click();
+    if (n !== 4) await page.getByText("Next map").click();
     if (n === 4) {
       await page.getByText("Skip to Map 04").waitFor();
       assert.equal(await practice.count(), 0);
@@ -1624,8 +1776,98 @@ try {
           return img.naturalWidth > 0;
         }),
     );
+    if ([5, 10, 15, 20, 25].includes(n)) {
+      assert.match(
+        await page.locator(".shipNews").innerText(),
+        /Ship upgraded/,
+      );
+      if ([5, 15, 20].includes(n))
+        assert.equal(await page.locator(".award.promoted").count(), 0);
+    }
+    if ([17, 22, 23, 24, 25].includes(n))
+      assert.match(await page.locator(".shipNews").innerText(), /Unlocked/);
   }
   assert.match(await page.locator("dialog").innerText(), /Promoted! Captain/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "View ship", exact: true }).click();
+  assert.equal(await page.locator("#hullName").innerText(), "Captain’s sloop");
+  assert.equal(await page.locator("[data-repair]").count(), 25);
+  assert.match(
+    await page.locator(".shipInfo .bookPage").innerText(),
+    /Paper ship/,
+  );
+  await checkPort();
+  const model = page.locator(".shipyard .model");
+  const box = await model.boundingBox();
+  await model.click({
+    position: { x: box.width * 0.74, y: box.height * 0.735 },
+  });
+  assert.equal(
+    await page.locator('[data-repair="0"]').getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.match(
+    await page.locator(".shipInfo .bookPage").innerText(),
+    /better view/,
+  );
+  await page.locator(".sockDetail img").evaluate((img) => img.decode());
+  await checkPort();
+  await tap("nameShip");
+  await page.locator(".ceremony").evaluate((img) => img.decode());
+  await checkPort();
+  const shipName = "The <b>Ledger</b>";
+  await page.fill("#shipName", "  " + shipName + " ");
+  await page.locator(".christen button").click();
+  assert.equal(await page.locator("#hullName").textContent(), shipName);
+  await page.keyboard.press("Escape");
+  await page.getByText("Main menu", { exact: true }).click();
+  const beforeTrim = JSON.parse(await campaignSave());
+  await tap("museum");
+  const visited = new Set();
+  for (let set = 0; set < 5; set++) {
+    const ids = await page
+      .locator("[data-entry]")
+      .evaluateAll((nodes) => nodes.map((node) => node.dataset.entry));
+    assert.equal(ids.length, 5);
+    for (const id of ids) {
+      visited.add(id);
+      await page.locator(`[data-entry="${id}"]`).click();
+      await page.locator(".appraised .relic").evaluate((img) => img.decode());
+      assert.equal(await page.locator(".entries .unknown").count(), 0);
+    }
+    await tap("decoration");
+    assert.equal(
+      await page.locator("#decoration").getAttribute("aria-pressed"),
+      "true",
+    );
+    await page.locator('[data-step="1"]').click();
+  }
+  assert.equal(visited.size, 25);
+  await checkPort();
+  await tap("viewShip");
+  assert.equal(await page.locator(".shipyard [data-decoration]").count(), 5);
+  await page.locator(".portBack").click();
+  await page.locator(".portBack").click();
+  await page.reload();
+  assert.equal(await page.locator("#shipProgress").textContent(), shipName);
+  assert.equal(await page.locator("#purse").innerText(), "2500 coins");
+  assert.equal(await page.locator("#mooring [data-decoration]").count(), 5);
+  await tap("myShip");
+  await tap("nameShip");
+  assert.equal(await page.locator("#shipName").inputValue(), shipName);
+  await page.fill("#shipName", "Change my mind");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#hullName").textContent(), shipName);
+  await page.locator(".portBack").click();
+  await tap("museum");
+  await tap("decoration");
+  await page.locator(".portBack").click();
+  const afterTrim = JSON.parse(await campaignSave());
+  assert.deepEqual(afterTrim.decorations, [1, 2, 3, 4]);
+  assert.deepEqual(afterTrim.best, beforeTrim.best);
+  assert.deepEqual(afterTrim.run, beforeTrim.run);
+  assert.equal(await page.locator("#mooring [data-decoration]").count(), 4);
+
   assert.deepEqual(errors, []);
   console.log("Browser playthrough passed");
 } finally {
