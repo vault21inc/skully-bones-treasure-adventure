@@ -6,6 +6,89 @@ Browser edition • Official implementation plan • December 16, 2026
 
 Skully Bones is one of several guilds of undead pirates hunting buried treasure. Skelly belongs to Skully Bones. It assigns Clack, a Certified Pirate Accountant, to supervise her and certify every find. The Guild counts recovered chests. Clack calculates their value. They can both be right about a damp sock.
 
+## Phase 1L • Treasure and progression
+
+**Campaign playtest build.** Does a find feel more valuable when players can see how the crew uses it? Follow the sock from Map 01 to its private porthole on Map 25. See [browser captures, illustration files and prompts](concept-art/phase-1l-runtime.md).
+
+- **Dock and ship** — Both views share the [ship renderer](../src/ship.ts). All eight stages are playable. The selected finale is [Captain and Accountant](concept-art/ship-progression/sock-repair/25.webp), with a tricorn roof, Clack’s ledger office and a sock watching the waves beside Bert. The sail, painted skull and barrel lookout also change the drawing at 6, 11 and 21 clears. Guild ranks retain their own thresholds.
+- **Collection** — [The catalogue](../src/collection.ts) assigns a fixed illustrated find to each campaign map. The Museum keeps the original discoveries. My Ship lets players select each of the 25 finds, including objects inside the cabin, and see where it belongs. Inspecting the sock magnifies the current repair. Completed sets unlock [five free decorations](concept-art/ship-progression/README.md#set-rewards) that players can equip or remove on the corresponding Museum page.
+- **Results and saves** — Adventure shows illustrated scenes for Maps 01–03 and 25 and individual treasure drawings for 04–24. Focus Mode gives the same rewards in text. Older campaign scores restore ownership automatically. The guest save keeps the optional Captain’s ship name and equipped decorations. Continue and Last chest still let players carry on or revisit a result.
+- **Trading Post** — [Clack’s counter](concept-art/phase-1l-runtime.md#trading-post) is open from the dock and My Ship. The dock shows available coins. Lifetime earnings stay visible in the Museum and on the map selection screen. Purchases are permanent in the local campaign save.
+- **Next playtest** — Check the opening, first set reward and finale on physical phones. Verify that players notice upgrades, find the inspection controls, understand Clack’s choice and keep playing. Check whether they can explain their balance after shopping. Measure frame times and idle work on the dock, in the shop and back on the board.
+
+**Unconfirmed playtest report (December 16, 2026).** Two players using playtest links on separate mobile devices reported that they seemed to see each other’s progress. Which progress appeared shared and whether the links played a role are unknown. A local check with separate browser profiles did not reproduce the behavior. Revisit if it recurs.
+
+### Target story beat
+
+Clack stamps the dripping sock **WORTHLESS**. Skelly packs it tightly between the split planks, leaving just a few wrinkled stripes visible. The dripping stops over Clack’s paperwork. He checks the dry page and stamps **REPAIRS COMPLETED · 0 COINS**. Ten maps later, the sock is still there.
+
+### Four screen concepts
+
+**Official Skelly.** The [character guide](concept-art/phase-1l-skelly.md) supersedes all earlier depictions of her face and proportions. Keep her exposed upper teeth, one gold incisor and small movable lower jaw visible across all ranks and expressions.
+
+These concepts follow a First Mate with ten verified chests and 840 coins. Six perfect clears and four two-star clears fund that balance. Each image opens at full resolution. [Art direction and prompts](concept-art/phase-1l-prompts.md)
+
+| [Dockside menu](concept-art/phase-1l-main-menu-jaw.png) | [My Ship](concept-art/phase-1l-my-ship-jaw.png) | [Treasure Museum](concept-art/phase-1l-treasure-museum.png) | [Trading Post](concept-art/phase-1l-trading-post.png) |
+| --- | --- | --- | --- |
+| ![Skelly and Clack on the dock, ready for Map 11](concept-art/phase-1l-main-menu-jaw.png) | ![The fishing boat with the original sock plugging its hull](concept-art/phase-1l-my-ship-jaw.png) | ![Clack’s appraisal and Skelly’s note beside the sock](concept-art/phase-1l-treasure-museum.png) | ![Clack offers a golden rubber duck figurehead for 350 coins](concept-art/phase-1l-trading-post.png) |
+
+- **Dockside menu.** Continue goes straight to Map 11 in Crooked Cove. Keep Choose Map, Help and Settings easy to reach. Show the equipped ship behind the crew. Use the same hull, repairs and decorations here and in My Ship. Keep the shared daily puzzle out of this test.
+- **My Ship.** Select a repair to see the find behind it. Show the next hull and seal requirement. The Museum handles free set decorations. Opening the shop keeps the selected repair. Back returns to it with the equipped look.
+- **Treasure Museum.** The menu shortcut opens the collection in the Guild book. The example shows two of five finds in Questionable Hygiene. Each entry records its source map, rarity in words, appraisal, use and a note from Skelly. Unfound items have silhouettes. **View on ship** highlights the repair and Back returns to the same page.
+- **Trading Post.** Preview the Golden Rubber Duck on the bow. Clack’s purchase order shows 840 coins available, a 350 coin price and 490 remaining. Cancel discards the preview. Confirm saves and equips the duck. A border marks the selection and only the equipped item gets a checkmark. The shop shows ownership and any shortfall in words.
+
+### Delivery order
+
+| Step | Work | Ready when |
+| --- | --- | --- |
+| 1L.1 | Use the approved Captain and Accountant silhouette and revised porthole. | Compare the Map 20 and 25 silhouettes at phone size. |
+| 1L.2 | All 25 illustrated finds and five set rewards are in the build. | Each first clear grants the intended item. Replays never duplicate it. |
+| 1L.3 | The Museum restores past clears and offers free set decorations. | View on ship returns to the same find. Equipped items survive a reload. |
+| 1L.4 | The dock and My Ship show eight stages, repair locations and Captain naming. | Players can point out what changed and how to reach the next stage. |
+| 1L.5 | Implemented the optional Trading Post with 12 cosmetics, free previews and confirmed purchases. | Spending survives reloads, double taps cannot double-charge and every item is attainable. |
+| 1L.6 | Test the four story scenes, illustrated item reveals and optional naming ceremony. | The opening and finale make sense with sound off. Continuing never requires a port visit. |
+| 1L.7 | Compare motivation, economy, readability and performance on real phones. | Review evidence against the Phase 1K experience before expanding content. |
+
+**Playtest.** Start with Maps 01–03. Watch for voluntary next starts, unprompted ship visits and next-day returns. Ask what the sock did, who paid the coins and how the spyglass unlocked. After the first affordable flag, see if a player can preview it, cancel, buy and switch back without losing coins. At 17 clears, see whether players can equip the pennant without help. At 25, ask what happened to the sock and the transfer form. Check naming, reloads and a return to an earlier map. Record first attempts separately from retries, with consent. Use a campaign save for progression checks. Direct playtest links isolate puzzle attempts.
+
+### The ship remembers each find
+
+| Distinct clears | Ship and visible change | Guild reward |
+| ---: | --- | --- |
+| [0](concept-art/ship-progression/00.webp) | Shipwreck leaking through a jagged hole. | Apprentice field book |
+| [1](concept-art/ship-progression/sock-repair/01.webp) | Patched wreck. Skelly wedges the sock into the split planks to keep the ledger dry. | Beachcomber and Brass spyglass |
+| [3](concept-art/ship-progression/sock-repair/03.webp) | Makeshift raft with plunger rudder and Skelly’s portrait above the crate desk. | Treasure Scout and Surveyor’s chalk |
+| [5](concept-art/ship-progression/sock-repair/05.webp) | Sailing raft rigged with a ruler mast and spoon oar. The polka-dot sail arrives at six. | Hull only |
+| [10](concept-art/ship-progression/sock-repair/10.webp) | Fishing boat with a stitched sail, saucepan bell and firefly lantern. | First Mate and Clack’s ledger |
+| [15](concept-art/ship-progression/sock-repair/15.webp) | Coastal cutter with a longer bow, twin jibs, inked skull, pink windsock and Bert. | Hull only |
+| [20](concept-art/ship-progression/sock-repair/20.webp) | Small pirate ship with raised deck, dark sail, paperweight anchor and paperclip hook. | Hull only |
+| [25](concept-art/ship-progression/sock-repair/25.webp) | Captain’s sloop with a biscuit wheel, Clack’s office and a private porthole for the sock. | Captain’s portrait and ship naming |
+
+[Review all eight concepts and the 25 finds](concept-art/ship-progression/README.md). The four screen sketches above still guide navigation. Use this sequence for hulls and repairs.
+
+**Progression.** Derive the stage from distinct campaign clears independently of the five Guild ranks. Show the next ship and remaining clears on the dock and in My Ship. The first repair changes the wreck in place. Keep the strip scrollable on phones. Check each threshold, the clear before it, reloads, returning saves, replays and both modes. No extra pay, seals, tools or promotions at 5, 15 or 20. Direct playtests and Bootcamp remain separate.
+
+**[The sock repair](concept-art/ship-progression/sock-repair/README.md).** Keep all fabric inside the hull silhouette. Secure the plug with twine at three clears, wooden strips at five, an iron frame at ten and a round bronze collar at fifteen. At twenty, the shipwright seals the hull and fits glass over the striped knit. At twenty-five, reveal two eyes and a stitched smile behind the glass. The sock has its own view of the waves beside Bert. Keep the original chest reveal and Museum item. Show the evolving repair on the dock and in My Ship.
+
+**Continuity.** Keep earlier finds visible or inspectable via the Museum. Show the sail as a patch on later canvas. Let Bert stay by the sock and acquire little hats. At 21, move the pickle barrel up the mast and connect both Museum entries to the lookout. At 23, link the biscuit wheel to the plunger rudder. Keep the sock and plunger readable through cosmetic changes.
+
+**Finale.** At 24, Clack begins folding his transfer form. At 25, he finishes the paper ship, chooses to stay and puts it above his new desk. Keep the two Museum entries as snapshots of the same object. Offer ship naming and a skippable Captain ceremony. Explore a brigantine at 50 clears, galleon at 100, legendary vessel at 250 and flagship at 500 in Phase 3.
+
+### Rewards and the first shop
+
+- **Collectibles** come from the first clear of each campaign map, even after hints or mistakes. Rarity describes the story significance of a fixed find. No random draws, duplicates or time limits. Junk from a failed dig stays on the board and earns nothing.
+- **Guild seals** count distinct clears. Ranks, tools, ship repairs and story progress cost nothing. Preserve the separate Unassisted seal and the existing heart and hint rules.
+- **Stars and coins** follow the [existing rewards](../README.md#hearts-and-scoring). One, two and three stars pay 30, 60 and 100 coins. Replays pay only improvements. A better score cannot grant another collectible or seal.
+- **Spending** buys permanent cosmetic choices only. Each slot starts with a free default. The [catalogue](../src/trade.ts) offers three flags at 60 each, three hull finishes at 140 each, three sails at 250 each and three figureheads at 350 each. The full catalog costs 2,400 coins. Set rewards are separate and free. No coin sales, paid advantages, upkeep or required purchases.
+
+The 25 maps yield 1,320 to 2,500 coins across a completed campaign. Six maps allow one-star clears. The 19 remaining maps have no heart recovery and require at least two stars to finish. A player can afford a first flag by Map 02 and the full catalog with 100 coins to spare at perfect scores. Test the prices before extending the catalog. Players may preview or buy a sail before Map 06. The preview uses a labeled sample raft until the ship has its own sail.
+
+### Safeguards and release checks
+
+- Derive earned coins and finds from stable map IDs and best scores. Store each purchased item and its paid price once. Available coins equal lifetime earnings less purchases. Keep lifetime earnings visible separately. Preserve existing scores, seals, active boards and tools on upgrade. Bootcamp and direct playtest sessions never modify campaign ownership or funds.
+- [Unit tests](../tests/trade.test.mjs) check affordability, equipment, score improvements and historical prices. [Browser tests](../tests/trading-post.mjs) cover cancel, insufficient and exact balances, double taps, reload, returning guests and failed saves. Cover Back navigation, keyboard, screen reader labels, high contrast, reduced motion and small touch targets on physical phones. Use live controls and text over separate artwork layers.
+- Keep the puzzle surface unchanged. Focus Mode earns the same rewards with a short text summary. Adventure can offer **View ship** beside **Next map**. Never force a visit. Load port art on demand and stop offscreen effects. Compare idle work and frame times against the current build in both modes.
+
 ## Phase 1K • Validate the game
 
 [Competitive research and playtest lessons](competitive-research.md) inform this phase. Keep the puzzle calm and make the voyage rewarding. Test whether people choose another map and return on their own before investing in production services.
@@ -15,7 +98,7 @@ Skully Bones is one of several guilds of undead pirates hunting buried treasure.
 3. **Implemented • Export checks and difficulty grading.** The [local tools](phase-1k.md) verify complete answers before writing and on replay. Maps 01–25 pass uniqueness and proof checks. The new selection score compares opening effort, sustained deductions, variety and endgame pressure across eight orientations. The weights remain provisional until playtesting.
 4. **Implemented • 25-map sample.** [Maps 11–25](phase-1k.md#encore-voyage) add eight Hard and seven Master boards after the original voyage. The solver needs another deduction with three tokens left on every new map. Keep the complete campaign audit, symmetry check and independent enumeration in the release checks. Next, compare the predicted pacing with actual play and check small-screen mis-taps.
 5. **Implemented • Guess resistance.** Replaced all 11 Hard and eight Master layouts. The [selection limits and results](phase-1k/resistance/README.md) cover island size, repeated small islands, reaching five finds and clearing a map by guessing. Average blind clear rates fell from 45.28% to 12.10% on Hard and 9.61% to 1.20% on Master. Keep current digging, hearts and automatic exclusions. Compare first attempts and retries separately and ask testers which finds they guessed.
-6. **Explore motivation.** Prototype a useful treasure and a shared daily puzzle separately. See if either makes people return voluntarily.
+6. **Explore motivation.** Test useful treasure in Phase 1L. Run the shared daily puzzle experiment separately so we can tell which experience brings players back.
 7. **Evaluate difficulty.** Assess two-token play on paper before any rules or solver change. Require separate approval and a verification plan. Keep the current one-token campaign intact.
 8. **External playtest.** Recruit 15–25 beginners and experienced solvers. Alternate starting mode and puzzle order across testers on comparable boards. Allow switching, then observe which mode they choose on the next map. Ask what they learned, what felt unfair, whether the reward mattered and what they would pay. Track voluntary next starts, next-day returns, hints, errors and device size with consent. No login required.
 
@@ -67,7 +150,7 @@ A 1440 × 900 headless Brave check with audio muted measured 110, 102, 90 and 11
 
 ## Phase 1F • Difficulty progression
 
-- [Maps 04–10](phase-1f/README.md) add three Medium, three Hard and one Master challenge with verified deduction traces. Existing guests keep their scores and unlock the next map in order. The three approved finds rotate through the voyage.
+- [Maps 04–10](phase-1f/README.md) add three Medium, three Hard and one Master challenge with verified deduction traces. Existing guests keep their scores and unlock the next map in order. Phase 1L gives each campaign map a fixed find.
 - Clack uses confirmed tokens and misses. He explains one deduction at a time. Dotted squares show candidates and yellow outlines identify safe pencil marks for eliminations. Only independently proven marks advance the explanation. One heart covers follow-ups until the next find. No charge if Clack runs out of player-facing deductions.
 - Offer Advanced Bootcamp before Map 04. Use a separate, unscored 4×4 board. Practice confinement, touch-all and blocking with five marks before the first dig. Early digs receive coaching without a penalty. Players can skip the course and replay it from Help or the Guild book.
 - Use blue dotted outlines for options to investigate, yellow boxes for eliminations and a green ring only for a proven dig. A purchased clue can progress through all three cues before another heart is needed.
@@ -88,7 +171,7 @@ A 1440 × 900 headless Brave check with audio muted measured 110, 102, 90 and 11
 
 Play opens Bootcamp Beach for new guests. The Guild book and How to Play let returning players revisit it without clearing a saved attempt. Practice uses disposable 4×4 boards. Training starts over on reload. Completing the tour records graduation locally when the player leaves the certificate. A sweep advances every 3.2 seconds or on demand. Reduced motion makes it entirely player-paced. Tap an automatic skull for the source coin and reason. The optional long-press or right-click exercise shows a removable X becoming a locked skull.
 
-The field book and promotion panel use portraits from the official rank sheet. The current menu and reaction sprites add a brass pin and a short cape as separate layers. Chest illustrations remain fixed. The two higher uniforms appear in the book until enough maps exist to earn them. Future art work includes full costume-specific reaction sheets and rank-specific reveals.
+The field book and promotions show all five new uniforms. The dock uses the Apprentice or Captain portrait at those ranks and the spyglass pose in between. The opening map and coin activities have a separate early jacket sheet. Later activities and special reactions share the blue coat. Fully rank-specific animations and chest costumes remain future artwork.
 
 ### Ask Clack
 
@@ -105,7 +188,7 @@ The field book and promotion panel use portraits from the official rank sheet. T
 
 ### The first minute
 
-1. **Report for training.** First-time guests choose **Start training** or **Skip tour** on the [welcome screen](concept-art/bootcamp-welcome-v2.png). Clack unfolds his assignment. Under “Field duty” someone has checked “Volunteered.” He furiously crosses it out. Returning guests can continue their saved map or replay training from How to Play.
+1. **Report for training.** First-time guests choose **Start training** or **Skip tour** on the [welcome screen](../public/welcome.webp). Clack unfolds his assignment. Under “Field duty” someone has checked “Volunteered.” He furiously crosses it out. Returning guests can continue their saved map or replay training from How to Play.
 2. **Make one deduction.** Show [Clack’s rule cards](concept-art/bootcamp-rules.png), then the [practice map](concept-art/bootcamp-practice.png). Every island must contain one coin. Ask players to find a one-square island and explain why it guarantees a coin. After the first sweep, teach them to look for one remaining opening in any row, column or island. Never point to a campaign square. Let the player tap or click the square to dig. Replay the [skull sweep](concept-art/bootcamp-elimination.png) on demand. Explain each automatic mark from the visible board.
 3. **Make one decision alone.** Ask which island now has only one spot left. Leave the choice to the player. Teach removable X marks and give unlimited retries. Finish with an independent practice solve and the [graduation stamp](concept-art/bootcamp-graduation.png). Skipping and graduating both lead to Biscuit Beach as an apprentice. Training never reveals a campaign move or awards campaign credit.
 4. **Set up the payoff.** Eight successful digs release eight latches. Skelly braces for a mountain of gold. The chest contains a single damp sock. Clack pinches his nose and presents the receipt stamped **WORTHLESS**.
@@ -119,7 +202,7 @@ Borrow the broad appeal of early hand-painted cartoon games like *Plants vs. Zom
 
 | Character | Silhouette and behavior | Running joke |
 |---|---|---|
-| Skelly, apprentice | Enormous red kerchief, tiny hinged jaw, mismatched eyes and raised brows | Claims every mistake was a survey. Her jaw occasionally misses the rest of her face. |
+| Skelly, apprentice | Enormous red kerchief, tiny hinged jaw, mismatched eyes and raised brows | Claims every mistake was a survey. Her hinged jaw drops when she’s surprised. |
 | Clack, Certified Pirate Accountant (CPA) | Square crab, oversized green visor, rubber stamp bigger than his body | Worries about taxes, missing receipts and Skelly’s spending. Never speaks. |
 | The chest | Barrel belly, brass underbite, eight visible latches | Sneezes out loot, then tries to swallow the receipt. |
 
@@ -131,13 +214,13 @@ On the first beach, Clack stamps the sock **WORTHLESS**, then reluctantly stamps
 
 ### Official Guild uniforms and progression
 
-![Skelly in the five official uniforms from Apprentice through Captain](concept-art/skelly-guild-ranks.png)
+![Skelly in the five official uniforms from Apprentice through Captain](../public/ranks.webp)
 
-The approved lineup governs every rank, including the Captain’s red plume and embroidered coat. Keep all five visible in the field book. Ten maps allow promotion through First Mate. Captain requires future maps.
+The approved lineup governs every rank, including the Captain’s red plume and embroidered coat. Keep all five visible in the field book. Ten verified chests earn First Mate. The 25th earns Captain.
 
 Give each distinct campaign map one space in Clack’s ledger. Its first successful clear earns one seal, regardless of lives left or appraisal. Derive rank from completed map IDs so replays and merged saves cannot duplicate seals. Keep existing star and coin scoring separate. Show the next milestone beside Next map without delaying play.
 
-Skelly starts Bootcamp Beach and her first campaign map in the [ragged apprentice outfit](concept-art/bootcamp-welcome-v2.png), including the corrected gold tooth. Completing or skipping training leaves her outfit unchanged. Each promotion adds to the previous look. Keep her dotted kerchief, gold tooth and mismatched eyes recognizable at every rank.
+Skelly starts Bootcamp Beach and her first campaign map in the [ragged apprentice outfit](../public/welcome.webp), including the corrected gold tooth. Completing or skipping training leaves her outfit unchanged. Each promotion adds to the previous look. Keep her dotted kerchief, gold tooth and mismatched eyes recognizable at every rank.
 
 | Verified chests | Rank | Outfit upgrade | Prize or tool |
 |---|---|---|---|
@@ -145,17 +228,17 @@ Skelly starts Bootcamp Beach and her first campaign map in the [ragged apprentic
 | 1 | Beachcomber | Pin a brass guild badge to the torn lapel. | Brass spyglass outlines the selected square’s row and column |
 | 3 | Treasure Scout | Add stitched gold cuffs and a short teal shoulder cape fastened with the badge. | Surveyor’s chalk traces the selected island’s boundary |
 | 10 | First Mate | Extend the cape to her boots and add the [high flared collar, teal lining and gold trim](concept-art/skelly-first-mate-cape.png). | Clack’s ledger tallies unmarked squares per island, including any mistakes in the player’s notes |
-| 25 | Captain | Crown the full outfit with a gold-trimmed tricorn over the kerchief and matching epaulettes. | The right to name her ship |
+| 25 | Captain | Crown the full outfit with a gold-trimmed tricorn over the kerchief and matching epaulettes. | Captain’s portrait, plus ship naming planned for Phase 1L |
 
 Show the new outfit when Clack certifies the promotion. Use the highest earned rank on return and replay. Keep the First Mate illustration as a costume reference only. The welcome screen introduces the apprentice.
 
-Use the first three promotions with the ten playable maps. Playtest the later thresholds as the campaign grows. Tools only reorganize visible information. They never consult the solution, flag a correct move or spend coins. Keep basic rules, accessible board cues and explanations of automatic marks available from the start.
+Use all four promotions with the 25 playable maps. Playtest later ship milestones as the campaign grows. Tools only reorganize visible information. They never consult the solution, flag a correct move or spend coins. Keep basic rules, accessible board cues and explanations of automatic marks available from the start.
 
 ### Phase 1C • Official Skelly animations
 
 The Phase 1C storyboards below document the original artwork. Phase 1E supersedes their timing and pose changes. Keep a single illustration per reaction, including on results screens.
 
-Use the [expression sheet](concept-art/phase-1c-skully-faces.png) for Skelly’s face. Her resting expression is a kind, closed grin. Let his eyes and eyebrows tell the story. Save the wide jaw drop for surprise.
+Use the [official expressions](concept-art/phase-1l-expressions-jaw.png). Start curious, with both pupils following the object of interest. Keep the tooth row and jaw clear even in a frown. Let her eyes and eyebrows tell the story.
 
 Each row has five poses. Skelly and Clack use independent loops and holds. Skelly reacts immediately to a dig. Clack follows 0.55–0.85 seconds later. A new dig replaces any pending reaction. On defeat, Skelly starts reading 0.35 seconds after Clack presents the invoice. The results panel shows both characters side by side so their jokes stay visible without delaying Retry or Next map.
 
@@ -205,7 +288,7 @@ Use the [browser rules and scoring](../README.md#hearts-and-scoring) and the con
 - Tap or left-click an empty square to dig. Hold for 480 ms or right-click to toggle a removable X made of pebbles and shells for free. Clear this note before digging. A missed dig leaves a random piece of junk with a red X badge until the attempt ends. Ignore repeated digs on it, including after reload. Automatic skulls remain distinct. Tool inspection never spends hearts. Done resumes digging.
 - Arrow keys move focus, X marks, Enter digs and Ctrl/Cmd+Z undoes. Announce coordinates, region, mark state and results to screen readers. Offer reduced motion, mute, high contrast and visible focus. Give every sound a visual counterpart.
 - Check digs against the unique solution immediately, including visually plausible wrong guesses. Each new miss costs one heart and counts as one mistake. At zero hearts the attempt ends. Locked squares, inspection and pencil marks cost nothing. Undo affects only player marks and cannot overwrite later automatic marks. Restart clears the board and restores all lives.
-- Advance linearly. Score completed maps by total mistakes in this attempt, including mistakes before a refill. Zero earns three stars and 100 coins. One or two earn two stars and 60 coins. Three or more earn one star and 30 coins. Failed runs earn nothing. The replay rule awards only improvements to each level’s best result, so a replay from one to three stars adds two stars and 70 coins. Defer spending.
+- Advance linearly. Score completed maps by total mistakes in this attempt, including mistakes before a refill. Zero earns three stars and 100 coins. One or two earn two stars and 60 coins. Three or more earn one star and 30 coins. Failed runs earn nothing. The replay rule awards only improvements to each level’s best result, so a replay from one to three stars adds two stars and 70 coins. Players can spend their available coins on ship cosmetics in the optional Trading Post.
 - Require exactly one solution and a complete deduction trace without guessing. Search is permitted only to verify uniqueness. Use Giveaway Cell, Confinement, Touch-All Elimination and Contradiction / Blocking for player explanations. Higher-Order Confinement stays internal to Master grading. No additional families.
 
 ### Hearts and Clack’s health benefits
@@ -249,13 +332,13 @@ The browser game and its offline Dart tooling share this repository. Players nee
 
 1. Prove [Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [Apple OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) on the staging domain. Register callbacks, restrict redirects and keep signing credentials off the client. Assign an owner for Apple client-secret renewal before the six-month expiry.
 2. Save each move locally before any redirect. On first login show what guest progress will be imported. Use a stable account ID. Never infer account ownership from matching emails. Test Apple’s Hide My Email and canceled login.
-3. Merge completed levels by best score per stable level ID. Compute totals from those results while coins remain unspent. Retry sync safely without double credit. If two active attempts differ, offer both with level and last-played time. Never combine their moves or lives.
+3. Merge completed levels by best score per stable level ID. Recompute lifetime earnings from those results. Reconcile purchases by item ID before enabling cross-device spending. Test duplicate purchases and conflicting offline spends against the same balance. Retry sync safely without double credit. If two active attempts differ, offer both with level and last-played time. Never combine their moves or lives.
 4. Show **Saved on this device**, **Sync pending** or **Synced** honestly. Keep signed-in saves isolated on logout, support account deletion and explain that clearing browser data can erase unsynced guest progress.
 5. Keep the original pay-once, ad-free intent. Proposed model is a free opening voyage and a single full-game unlock tied to the account. Decide demo length, price, checkout and purchase restoration before building billing. No paid hints or coin sales.
 
 ## Phase 1 guest build
 
-Run the [browser project](../README.md) to play all 25 maps. The prototype draws the board over responsive beach illustrations. Phase 1A separates the cast into two transparent six-pose sprite sheets. Each map uses a distinct pair of resting drawings from the existing reaction sheets. Map 01 keeps the original reading poses and matching independent eyelid animations. On Maps 02–10, omit the reading eyelids, which would land off the faces. Keep both characters still between short actions. After roughly four seconds, one character acts for two to three seconds. Allow four to eight seconds of quiet before the other acts. Skelly checks a chart, examines treasure or reads a bill. Clack turns a page, works the adding machine or stamps paperwork. Crossfade fixed drawings from the existing sheets on the shared beach clock. Interrupt for misses, results, dialogs and inactivity. Resume from the map’s resting poses. A miss triggers a single reaction for 2.4 seconds. Skelly drops her jaw or, when one heart remains, Clack checks the expense. Neither loops. The crew presents an invoice on defeat. Reduced motion keeps static reactions and disables idle animation. The game records each guest action synchronously so an immediate reload retains the latest move. No login or server is required for saving.
+Run the [browser project](../README.md) to play all 25 maps. The prototype draws the board over responsive beach illustrations. Phase 1A separates the cast into two transparent six-pose sprite sheets. Each map uses a distinct pair of resting drawings from the existing reaction sheets. Map 01 keeps the original reading poses and matching independent eyelid animations. On Maps 02–25, omit the reading eyelids, which would land off the faces. Keep both characters still between short actions. After roughly four seconds, one character acts for two to three seconds. Allow four to eight seconds of quiet before the other acts. Skelly checks a chart, examines treasure or reads a bill. Clack turns a page, works the adding machine or stamps paperwork. Crossfade fixed drawings from the existing sheets on the shared beach clock. Interrupt for misses, results, dialogs and inactivity. Resume from the map’s resting poses. A miss triggers a single reaction for 2.4 seconds. Skelly drops her jaw or, when one heart remains, Clack checks the expense. Neither loops. The crew presents an invoice on defeat. Reduced motion keeps static reactions and disables idle animation. The game records each guest action synchronously so an immediate reload retains the latest move. No login or server is required for saving.
 
 ## Production sequence
 
@@ -264,6 +347,7 @@ Run the [browser project](../README.md) to play all 25 maps. The prototype draws
 | 0 • Remove launch risks | Three verified tutorial candidates and a phone-size art study | Document provider blockers. Verify each board’s solution, trace and first teaching move. |
 | 1 • Make ten maps delightful | Guest play from link to chest, four chapters, Skelly and Clack, sound, local resume, accessible controls and three payoffs | Five new players try it on phones. Aim for four to solve the first board unaided and three to start the next voluntarily. Ask what made them laugh and what felt unfair. |
 | 1K • Validate the game | Focus and Adventure, export verification, difficulty grading, guess resistance, 25-map sample, reward and return experiments | Review external playtests and decide which features merit further production. |
+| 1L • Treasure and progression | Dockside menu, eight ship stages, Treasure Museum and cosmetic Trading Post | Test the opening, shopping, set reward and finale on phones. Verify balance clarity, ownership, guest upgrades and uninterrupted play in both modes. |
 | 2 • Prove the content | Complete the generator, verify difficulty fixtures and calibrate against the 25-map sample | Compare with Dart, reject symmetry duplicates, reproduce packs by seed and tune ordering from observed stalls. |
 | 3 • Quality and content | 500 verified levels, pacing, accessibility, performance, scenery and joke rotations | Verify 200 Easy, 175 Medium, 100 Hard and 25 Master. Test both modes on iPhone Safari, Android Chrome and desktop Safari, Chrome, Firefox and Edge. |
 | 4 • Save the voyage and ship | Provider eligibility and staging, Google and Apple sign-in, guest import, cloud saves, offline retry, conflict handling, production auth, purchase restoration if paid, privacy and support | Start on a phone, sign in, continue on desktop, disconnect, reconnect and replay. Test both providers, cancellation, stale tabs and account isolation. Verify no lost progress, duplicated coins or leaked saves. |
@@ -290,13 +374,13 @@ Earlier gold lettering and jointed-bone studies are archived alternatives. The b
 
 ### Phase 1B • Official treasure chest
 
-The [approved chest](concept-art/phase-1b-chest.png) has a cobalt dome, brass bands and four locks on either side of Clack’s seal. Follow the [unlock sequence](concept-art/phase-1b-unlock.png). Each find flips one keyhole to a teal check from left to right. Light escapes after four finds. At seven the chest rattles. At eight the lid springs open. Skelly loves every find. Clack records his assessment on a receipt.
+The [approved chest](concept-art/phase-1b-chest.png) has a cobalt dome, brass bands and four locks on either side of Clack’s seal. Follow the [unlock sequence](concept-art/phase-1b-unlock.png). Each find flips one keyhole to a teal check from left to right. Light escapes after four finds. At seven the chest rattles. At eight the lid springs open. Skelly reacts to each find, from disgust to delight. Clack records his assessment on a receipt.
 
 | Map | Official reveal | Clack’s reaction | Stamp |
 |---|---|---|---|
-| 01 | [Dripping sock](concept-art/accountant-sock.png) | Pinches his nose, eyes squeezed shut | **WORTHLESS** |
-| 02 | [Golden toilet plunger](concept-art/accountant-plunger.png) | Gives Skelly a long sideways look | **NOT DEDUCTIBLE** |
-| 03 | [Framed portrait of Skelly](concept-art/accountant-portrait.png) | Covers his eyes with one claw | **PERSONAL EXPENSE** |
+| 01 | [Dripping sock](../public/find1.webp) | Pinches his nose, eyes squeezed shut | **WORTHLESS** |
+| 02 | [Golden toilet plunger](../public/find2.webp) | Gives Skelly a long sideways look | **NOT DEDUCTIBLE** |
+| 03 | [Framed portrait of Skelly](../public/find3.webp) | Covers his eyes with one claw | **PERSONAL EXPENSE** |
 
 Keep both characters in full view, including Skelly’s boots. Repeat the verdict in readable text. Clack’s assessments never reduce earned coins or stars.
 
@@ -304,7 +388,7 @@ Use the current attempt’s token count for progress. Keep the chest clear of th
 
 ### Official character design for Skelly and Clack
 
-![Skelly proudly holds up a sock while Clack prepares his stamp](concept-art/skully-and-clack-googly-eyes.png)
+![Skelly inspects the sock as Clack pinches his nose](../public/find1.webp)
 
 Skelly’s rounded sockets frame mismatched white eyes. In the front view, the eye on the viewer’s left is larger. Soft arched brows give her a curious, friendly expression that plays against Clack’s deadpan stare. Fit one gold tooth flush between her ivory teeth, entirely inside the smile. Keep the loose jaw, dotted bandanna, translucent visor and oversized stamp readable even when the characters shrink. Save the sock reveal and open chest for the reward moment. During play, use quieter poses and a closed chest with a latch for each token.
 

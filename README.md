@@ -22,7 +22,7 @@ Maps 01–03 are Easy and refill all three hearts on a find. Medium maps 04–06
 
 Tap Clack or **Ask Clack** for a hint. Practice is free. On campaign maps, confirming a new clue spends one heart. Clack never takes your last heart. Follow-ups are free until your next find. Investigate the options inside the blue dotted outlines. Place shell Xs on yellow outlines and ask again. A green ring means a dig is logically certain. Clack explains confinement, touch-all and blocking. Master leaves one advanced technique for you to discover. A hint leaves stars and coins intact. Complete a map without purchasing a hint to collect its gold **Unassisted** seal in the Guild book. You can earn it on a replay.
 
-After 30 seconds of inactivity Clack may offer help. The reminder is free. Settings lets you turn off crew chatter or disable Island music. Music starts on by default after player interaction and respects saved preferences. Each map has its own tune, shown beside that switch, and distinct gameplay cues. Beach sounds start quietly after Play. Switch them off separately in Settings. Mute silences the surf, music and effects. Reduce motion stops the water, palms and gulls. The puzzle updates ambient motion at 12 frames per second while taps, unlocks and reactions keep their normal timing. Ambient motion pauses behind dialogs, in hidden tabs and after 30 seconds without input. Tap or press a key to resume it.
+After 30 seconds of inactivity Clack may offer help. The reminder is free. Settings lets you turn off crew chatter or disable Island music. Music and surf are on by default and respect saved preferences. The title starts them automatically when permitted. If the browser waits for interaction, tap **Play sound** to listen on the title or **Play** to begin. The title mute control also updates Settings. Each map has its own tune, shown beside that switch, and distinct gameplay cues. Switch Beach sounds off separately in Settings. Mute silences the surf, music and effects. Reduce motion stops the water, palms and gulls. The puzzle updates ambient motion at 12 frames per second while taps, unlocks and reactions keep their normal timing. Ambient motion pauses behind dialogs, in hidden tabs and after 30 seconds without input. Tap or press a key to resume it.
 
 ## Bootcamp Beach and the Guild
 
@@ -30,10 +30,24 @@ Choose Play for a skippable tour, or open the Guild book to practice again. Basi
 
 Clear a new map to earn a Guild seal. The first seal unlocks the spyglass and the third unlocks chalk. Select Tools, choose a tool, then tap any square to inspect its row and column or island. Done returns to digging. Replays can improve scores without adding rank seals. Ten seals unlock First Mate and Clack’s ledger. All 25 seals earn the Captain portrait.
 
+## Phase 1L playtest
+
+Each of the 25 campaign maps has a fixed treasure. Clear it once, with or without hints, to earn the find and a Guild seal. Returning guests get credit for previous clears. Replays can improve scores. Focus Mode awards the same finds with a text summary. Bootcamp and direct playtest links leave the campaign collection alone.
+
+In Adventure, try **View ship** after a chest. From the dock or Guild book, open **My Ship** to inspect repairs by tapping the ship or choosing an item from the scrolling row. The hull changes at 1, 3, 5, 10, 15, 20 and 25 seals. Look for the first sock in the Captain’s sloop, then choose **Name your ship**.
+
+In **Treasure Museum**, browse the five collections with the arrows. Select a find, choose **View on ship**, then go Back to the same page. Complete a set of five to equip its free decoration on that page. The dock remembers your ship name and decorations on reload.
+
+Open the **Trading Post** from the dock or **My Ship**. Pick a flag (60 coins), hull finish (140), sail (250) or figurehead (350). **Preview on ship** is free. **Buy & equip** shows the price and remaining balance before you confirm. Each purchase is permanent in this browser’s campaign save. Switch among owned items or restore the original look for free. Sails bought early appear when you clear Map 06.
+
+The dock shows coins available to spend. Your lifetime earnings in the Museum and on the map selection screen stay the same when you shop. The 12 [cosmetics](docs/concept-art/phase-1l-runtime.md#trading-post) cost 2,400 coins altogether. Perfect scores earn 2,500. All repairs, set rewards and ranks are free.
+
+See the [playtest plan](docs/implementation-plan.md#phase-1l--treasure-and-progression), [official Skelly](docs/concept-art/phase-1l-skelly.md) and [browser captures](docs/concept-art/phase-1l-runtime.md).
+
 ## Checks
 
 - [Offline puzzle tools](docs/phase-1k.md) live in this repo. Run `dart pub get --enforce-lockfile` once, then `dart test packages/puzzle_core tools/level_generator` and `(cd docs/phase-1h && dart check.dart --current --report)`. Dart is optional for browser development.
-- `npm test` checks the [opening maps](docs/phase-0a/README.md), [Map 04](docs/phase-1f/README.md), [Maps 05–06](docs/phase-1h/README.md), [Maps 07–25 and their blind play odds](docs/phase-1k/resistance/README.md), Clack’s hints, scoring, undo and adjacency.
+- `npm test` checks the [opening maps](docs/phase-0a/README.md), [Map 04](docs/phase-1f/README.md), [Maps 05–06](docs/phase-1h/README.md), [Maps 07–25 and their blind play odds](docs/phase-1k/resistance/README.md), Clack’s hints, scoring, undo, adjacency, collections, ship milestones and Trading Post purchases.
 - `npm run build` type-checks and creates the static site in dist.
-- `npm run test:browser` serves that build locally and tests all 25 maps with Playwright. Install its browser with `npx playwright install chromium` or set CHROME_PATH to a Chrome executable. Set SHOTS to an existing folder to capture viewport screenshots.
+- `npm run test:browser` serves that build locally and tests all 25 maps with Playwright. It also checks the shop, including cancelling, reloading and failed saves. Install its browser with `npx playwright install chromium` or set CHROME_PATH to a Chrome executable. Set SHOTS to an existing folder to capture viewport screenshots.
 - See the [official implementation plan](docs/implementation-plan.md) for production scope and pending playtests.
