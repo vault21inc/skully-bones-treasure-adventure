@@ -1,4 +1,4 @@
-import { finds } from "./collection.ts";
+import { finds, relicFile } from "./collection.ts";
 // Fit two banks of progress checks around the painted chest’s center badge.
 const chest = document.getElementById("chest")!;
 chest.innerHTML =
@@ -54,6 +54,6 @@ export function reveal(
   const art = finds[level].art;
   const illustration = art
     ? `<img src="/find${art.number}.webp" alt="${art.alt}">`
-    : `<img src="/finds/${level + 1}.webp" alt="${finds[level].name}" class="discovery">`;
+    : `<img src="${relicFile(level + 1)}" alt="${finds[level].name}" class="discovery">`;
   return `<div class="reveal">${illustration}${opening}${audit}${seal}</div>`;
 }

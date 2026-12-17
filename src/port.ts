@@ -1,11 +1,18 @@
 import { tradingPost } from "./tradingPost.ts";
 import type { Shop } from "./trade.ts";
-import { collection, finds, hulls, repairText, sets } from "./collection.ts";
+import {
+  collection,
+  relicFile,
+  finds,
+  hulls,
+  repairText,
+  sets,
+} from "./collection.ts";
 import { inspectAt, sockDetail, vessel } from "./ship.ts";
 import "./port.css";
 
 function item(i: number) {
-  return `<img alt="" class="relic" src="/finds/${i + 1}.webp">`;
+  return `<img alt="" class="relic" src="${relicFile(i + 1)}">`;
 }
 
 type Guest = {
@@ -61,7 +68,7 @@ export function port(
     const reward = sets[set][1];
     const equipped = guest.decorations.includes(set);
     const prize = fleet.completed[set]
-      ? `<button id="decoration" aria-pressed="${equipped}"><img src="/finds/set${set}.webp" alt="">${equipped ? "Remove" : "Equip"} ${reward}</button>`
+      ? `<button id="decoration" aria-pressed="${equipped}"><img src="${relicFile("set" + set)}" alt="">${equipped ? "Remove" : "Equip"} ${reward}</button>`
       : `<small>Collect all five for the ${reward.toLowerCase()}.</small>`;
     show(
       "Treasure Museum",
@@ -124,7 +131,7 @@ export function port(
     const captain = !fleet.next;
     const progress = fleet.next
       ? `Next · ${fleet.next.name} · ${fleet.seals} / ${fleet.next.seals} seals`
-      : "Captain · All 25 seals";
+      : `Captain · ${fleet.seals} seals`;
     const strip = hulls
       .map(
         ({ name, seals }, i) =>

@@ -7,6 +7,9 @@ export const sets = [
   ["Galley Rejects", "Cherry red galley door"],
   ["Office Supplies", "Certified flag"],
   ["Lost at Sea", "Moonlit nameplate"],
+  ["The Misplaced Mail", "Express delivery pennant"],
+  ["Parcel Patrol", "Winged seal"],
+  ["The Night Shift", "Sunburst badge"],
 ] as const;
 
 type Entry = {
@@ -234,7 +237,129 @@ const catalogue: Record<string, Entry> = {
       alt: "Captain Skelly smiles as Clack shows her the paper ship he folded from his transfer form.",
     },
   ),
+  level_0026: find(
+    5,
+    "Sack of bills",
+    "OVERDUE",
+    "Clack empties the sack and lines the broken mailbox with it.",
+    "One bill was for opening the sack.",
+  ),
+  level_0027: find(
+    5,
+    "Bent nail",
+    "REUSABLE",
+    "Skelly straightens the nail and pins the mailbox to the rail.",
+    "Only bent it twice more.",
+  ),
+  level_0028: find(
+    5,
+    "Brass hinge",
+    "SQUEAKY",
+    "The hinge goes on the mailbox. Now we just need a door.",
+    "I can hear the post coming.",
+    "Rare",
+  ),
+  level_0029: find(
+    5,
+    "Jam tin lid",
+    "FIRST CLASS",
+    "The lid fits the hinge. The mail stays dry and smells of strawberries.",
+    "Clack licked the wrong side.",
+  ),
+  level_0030: find(
+    5,
+    "Red mailbox",
+    "IN SERVICE",
+    "Skelly raises the little flag on the repaired mailbox. Clack posts all five bills back to the Guild.",
+    "Return to sender!",
+    "Legendary",
+  ),
+  level_0031: find(
+    6,
+    "Squeaky pulley",
+    "LOUD",
+    "Skelly bolts the pulley to the rail. Clack oils it with salad dressing.",
+    "Now it squeaks in tune!",
+  ),
+  level_0032: find(
+    6,
+    "Endless rope",
+    "UNTANGLED",
+    "Skelly threads the rope through the pulley. Clack measures it twice.",
+    "Still going…",
+    "Rare",
+  ),
+  level_0033: find(
+    6,
+    "Brass cargo hook",
+    "POINTY",
+    "Skelly ties the hook to the rope and fishes Clack’s hat out of the surf.",
+    "First catch!",
+  ),
+  level_0034: find(
+    6,
+    "Mystery parcel",
+    "HEAVY",
+    "Skelly hooks a parcel on the dock. It takes both claws to lift it an inch.",
+    "Is there a boat in there?",
+    "Rare",
+  ),
+  level_0035: find(
+    6,
+    "Parcel crane",
+    "UP AND AWAY",
+    "Skelly rigs the boom and swings the parcel aboard. Inside is a tiny model of their new crane.",
+    "It came with its own spare!",
+    "Legendary",
+  ),
+  level_0036: find(
+    7,
+    "Thick bottle bottom",
+    "MAGNIFIED",
+    "Skelly fits the glass into a signal lamp to focus the beam.",
+    "Clack’s tiny print is HUGE!",
+  ),
+  level_0037: find(
+    7,
+    "Frayed shoelace",
+    "UNTIED",
+    "Skelly threads the lace through the lamp as a wick.",
+    "One boot will have to walk slowly.",
+  ),
+  level_0038: find(
+    7,
+    "Sardine oil",
+    "PUNGENT",
+    "Clack fills the lamp. Three hungry gulls sign up for the night shift.",
+    "We have a crew!",
+  ),
+  level_0039: find(
+    7,
+    "Soup ladle",
+    "POLISHED",
+    "Skelly mounts the shiny bowl behind the wick to reflect light out to sea.",
+    "Soup will have to wait.",
+    "Rare",
+  ),
+  level_0040: find(
+    7,
+    "Mail beacon",
+    "ON AIR",
+    "Skelly lights the beacon. The mail boats follow its beam and the gulls follow their noses.",
+    "First delivery at dusk!",
+    "Legendary",
+  ),
 };
+
+export function relicFile(key: number | string) {
+  return (
+    "/finds/" +
+    key +
+    (key === "set5" || key === "set6" || key === "set7" || Number(key) > 25
+      ? ".svg"
+      : ".webp")
+  );
+}
 
 export const finds = mapIds.map((id) => {
   if (!Object.hasOwn(catalogue, id))

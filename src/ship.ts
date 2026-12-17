@@ -1,6 +1,6 @@
 import { livery } from "./livery.ts";
 import type { Outfit } from "./trade.ts";
-import { sets, type Fleet } from "./collection.ts";
+import { sets, relicFile, type Fleet } from "./collection.ts";
 
 // Coordinates are on a 300 x 200 model. The nth point is Map n + 1.
 // A width means this find is layered onto the hull until the next repaint.
@@ -138,6 +138,22 @@ const captain: Site[] = [
   [176, 117],
   [78, 104],
   [78, 104],
+  // The five mail finds repair one box on the rail.
+  [102, 110],
+  [102, 110],
+  [102, 110],
+  [102, 110],
+  [102, 110, 32],
+  [212, 102],
+  [212, 102],
+  [212, 102],
+  [212, 102],
+  [212, 102, 36],
+  [153, 90],
+  [153, 90],
+  [153, 90],
+  [153, 90],
+  [153, 90, 30],
 ];
 const sites: Record<number, Site[]> = {
   0: [],
@@ -170,6 +186,9 @@ const mounts: Record<number, Site[]> = {
     [49, 121, 23],
     [241, 96, 36],
     [145, 141, 62],
+    [122, 40, 42],
+    [194, 58, 28],
+    [155, 51, 23],
   ],
 };
 
@@ -189,7 +208,7 @@ export function vessel(
   const layers = points
     .map((point, i) =>
       point[2] && fleet.owned[i]
-        ? `<img class="attachment" style="${position(point)}" src="/finds/${i + 1}.webp" alt="">`
+        ? `<img class="attachment" style="${position(point)}" src="${relicFile(i + 1)}" alt="">`
         : "",
     )
     .join("");
@@ -197,7 +216,7 @@ export function vessel(
     .map(([, name], i) => {
       const site = mounts[fleet.drawing]?.[i];
       return site && fleet.completed[i] && decorations.includes(i)
-        ? `<img class="attachment" data-decoration="${i}" src="/finds/set${i}.webp" alt="${name}" style="${position(site)}">`
+        ? `<img class="attachment" data-decoration="${i}" src="${relicFile("set" + i)}" alt="${name}" style="${position(site)}">`
         : "";
     })
     .join("");
