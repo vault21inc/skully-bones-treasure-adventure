@@ -1,3 +1,4 @@
+import { restoreShop } from "./trade.ts";
 import { junk, pickJunk } from "./beachFinds.ts";
 import { fresh, layoutVersion, maps, clueFor, puzzleFor } from "./game.ts";
 const initial = {
@@ -5,6 +6,9 @@ const initial = {
   run: fresh(),
   best: maps.map(() => 0),
   gain: 0,
+  shipName: "",
+  shop: restoreShop(),
+  decorations: [] as number[],
   solo: [] as number[],
   chatter: true,
   music: true,
@@ -60,6 +64,7 @@ function loadCampaign(): typeof initial {
     if (raw) {
       const data = { ...initial, started: true, ...JSON.parse(raw) };
       // Earlier versions saved lives but not the coordinates of failed digs.
+      data.shop = restoreShop(data.shop);
       data.run.misses ??= [];
       data.run.junkByCell ??= {};
       // An untouched board can upgrade immediately. Preserve actual moves,
@@ -103,7 +108,9 @@ export function save(data: typeof initial) {
     if (playtestLevel === undefined)
       localStorage.setItem(key, JSON.stringify(data));
     else sessionStorage.setItem(testKey, JSON.stringify(data));
+    return true;
   } catch {
     warn();
+    return false;
   }
 }
