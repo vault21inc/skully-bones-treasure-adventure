@@ -79,7 +79,7 @@ function unpack(level: typeof map5) {
     solution: level.solution.map(index),
   };
 }
-export const maps = [
+const campaign = [
   first,
   second,
   third,
@@ -105,7 +105,9 @@ export const maps = [
   map23,
   map24,
   map25,
-].map(unpack);
+];
+export const mapIds = campaign.map((level) => level.id);
+export const maps = campaign.map(unpack);
 const originalMaps = [
   original5,
   original6,
