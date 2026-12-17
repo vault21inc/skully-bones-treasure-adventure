@@ -972,7 +972,52 @@ document.addEventListener(
   },
   true,
 );
+// Test scoring independently of heart limits, including one-star Master wins.
+// Leave the last dig to act() so promotions, finds and replay payouts stay in sync.
+function testCompletion() {
+  panel(
+    "Test completion · " + mapName(run.level),
+    `<p>${playtesting ? "Playtest only · Campaign unchanged" : "This saves an assisted win to your campaign."}</p>
+    <form id="testCompletion">
+      <label>Mistakes <input name="mistakes" type="number" min="0" max="999" required value="${run.mistakes}"></label>
+      <button type="submit">Complete map</button>
+    </form>`,
+    { Cancel: close },
+  );
+  const form = el("testCompletion") as HTMLFormElement;
+  const input = form.querySelector("input")!;
+  input.select();
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const puzzle = puzzleFor(run);
+    const attempt = fresh(run.level, puzzle);
+    attempt.layoutVersion = run.layoutVersion;
+    attempt.mistakes = input.valueAsNumber;
+    attempt.assisted = true;
+    attempt.tokens = puzzle.solution.slice(0, -1);
+    close();
+    endTool();
+    data.run = run = attempt;
+    act(puzzle.solution.at(-1)!, true);
+  };
+}
+
 document.onkeydown = (e) => {
+  if (
+    e.code === "KeyK" &&
+    e.altKey &&
+    e.shiftKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.repeat &&
+    !game.hidden &&
+    !dialog.open &&
+    !finished(run)
+  ) {
+    e.preventDefault();
+    testCompletion();
+    return;
+  }
   if (
     ["Tab", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)
   )
