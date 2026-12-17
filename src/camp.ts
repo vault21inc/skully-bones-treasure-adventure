@@ -77,7 +77,7 @@ export function training(
   }
   page(
     "welcome",
-    `<div class="poster"><div role="img" aria-label="Bootcamp Beach · Treasure Hunting Academy. Skelly raises her shovel as Clack reviews his checklist."></div>${btn("train", "▶ Start training")}${btn("skip", leave)}</div>`,
+    `<div class="poster"><div role="img" aria-label="Bootcamp Beach · Treasure Hunting Academy. Skelly holds up her shovel as Clack reviews his checklist."></div>${btn("train", "▶ Start training")}${btn("skip", leave)}</div>`,
   );
   get("skip").onclick = () => finish();
   get("train").onclick = () => {

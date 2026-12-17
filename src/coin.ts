@@ -3,8 +3,11 @@ const skully = `
   <g transform="rotate(-12 32 32)" stroke="#874000" stroke-width="2.5" fill="#ffdf58" stroke-linejoin="round">
     <path d="M18 36C11 19 23 15 32 15S52 24 46 37L42 40V46Q32 52 22 46V40Z"/>
     <path d="M17 28Q12 16 32 14Q44 14 47 26Q31 20 17 28Z" fill="#ffa712"/>
+    <circle cx="26" cy="20" r="1.8" fill="#fff6ab" stroke="none"/>
+    <circle cx="36" cy="18" r="1.6" fill="#fff6ab" stroke="none"/>
     <path d="M17 26L12 21L18 20L21 14L22 22Z"/>
-    <path d="M28 44V48M36 44V48"/>
+    <path d="M22 42Q32 45 42 42M27 43V48M32 44V49M37 43V48" stroke-width="1.5"/>
+    <path d="M21 45Q32 53 43 45Q39 56 26 52Z" stroke-width="1.5"/>
     <g fill="#763400" stroke="none">
       <ellipse cx="25" cy="33" rx="6" ry="6.5"/>
       <circle cx="39" cy="32" r="4.5"/>
