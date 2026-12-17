@@ -1,6 +1,13 @@
 import { restoreShop } from "./trade.ts";
 import { junk, pickJunk } from "./beachFinds.ts";
-import { fresh, layoutVersion, maps, clueFor, puzzleFor } from "./game.ts";
+import {
+  fresh,
+  health,
+  layoutVersion,
+  maps,
+  clueFor,
+  puzzleFor,
+} from "./game.ts";
 const initial = {
   started: false,
   run: fresh(),
@@ -29,7 +36,7 @@ const requested = new URLSearchParams(globalThis.location?.search).get(
 );
 export const playtestLevel =
   requested &&
-  /^(09|[12]\d)$/.test(requested) &&
+  /^(09|[1-9]\d)$/.test(requested) &&
   Number(requested) <= maps.length
     ? Number(requested) - 1
     : undefined;
@@ -75,8 +82,16 @@ function loadCampaign(): typeof initial {
         data.run.marks.length ||
         data.run.undo.length ||
         data.run.clue;
-      if (!inProgress) data.run.layoutVersion = layoutVersion;
-      else data.run.layoutVersion ??= 1;
+      if (!inProgress) {
+        // An untouched Map 28 now starts with two hearts instead of three.
+        if (
+          data.run.layoutVersion === 5 &&
+          data.run.level >= 25 &&
+          data.run.level < 30
+        )
+          data.run = fresh(data.run.level);
+        data.run.layoutVersion = layoutVersion;
+      } else data.run.layoutVersion ??= 1;
       let previous: number | undefined;
       for (const cell of data.run.misses) {
         const id = data.run.junkByCell[cell];
@@ -91,7 +106,7 @@ function loadCampaign(): typeof initial {
       // older saves tracked lost hearts without the corresponding squares.
       data.run.mistakes ??= Math.max(
         data.run.misses.length,
-        3 - data.run.lives,
+        health[puzzleFor(data.run).band].capacity - data.run.lives,
       );
       // Older giveaway hints outlined the entire group.
       if (data.run.clue && !data.run.clue.family)

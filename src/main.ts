@@ -66,7 +66,14 @@ let currentScore: (typeof scores)[number] | undefined;
 function activeScore() {
   return scores[game.hidden ? 0 : run.level];
 }
+const mail = {
+  name: "Buccaneer Isles",
+  image: "harbor",
+  number: 5,
+  line: "The Misplaced Mail! A whole sack addressed to Captain Skelly. Every single envelope contains a bill.",
+};
 function chapterFor(level: number) {
+  if (level >= 25) return mail;
   return chapters[maps[level].band];
 }
 const titleSound = el("titleSound");
@@ -216,7 +223,7 @@ function namedIsland() {
 
 function render(message = "", foundAt = -1) {
   const { level, lives, tokens } = run;
-  const { regions, solution } = puzzleFor(run);
+  const { regions, solution, band } = puzzleFor(run);
   const size = solution.length;
   if (cells.length !== regions.length) buildGrid(size);
   updateChest(tokens.length, foundAt >= 0, size);
@@ -246,7 +253,7 @@ function render(message = "", foundAt = -1) {
   const label = lives + (lives === 1 ? " heart" : " hearts");
   if (newMap || hearts.getAttribute("aria-label") !== label) {
     hearts.innerHTML = Array.from(
-      { length: health[maps[level].band].capacity },
+      { length: health[band].capacity },
       (_, i) =>
         '<span class="' +
         (i < lives ? "full" : "lost") +
@@ -351,7 +358,7 @@ function render(message = "", foundAt = -1) {
   const mistakes =
     run.mistakes + (run.mistakes === 1 ? " mistake" : " mistakes");
   let tip = tokens.length + " / " + size + " found · " + mistakes;
-  if (maps[level].band !== "easy")
+  if (band !== "easy")
     tip =
       (size > 8
         ? size + "×" + size + " " + difficulty(level)
@@ -483,7 +490,7 @@ function start(level: number) {
   } else if (arriving && !data.focusMode)
     panel(
       chapter.name,
-      `<div class="arrival"><img alt="" src="/${chapter.image}.webp"><strong>Chapter ${chapter.number} · ${difficulty(level)}</strong></div><p>Clack · “${chapter.line}”</p><p><strong>${maps[level].solution.length}×${maps[level].solution.length} · ${chapter.rules}</strong></p>`,
+      `<div class="arrival"><img alt="" src="/${chapter.image}.webp"><strong>Chapter ${chapter.number} · ${difficulty(level)}</strong></div><p>Clack · “${chapter.line}”</p><p><strong>${maps[level].solution.length}×${maps[level].solution.length} · ${chapters[maps[level].band].rules}</strong></p>`,
       { ["Dig in · " + mapName(level)]: close },
     );
 }
@@ -509,7 +516,8 @@ function mapName(i: number) {
   return "Map " + String(i + 1).padStart(2, "0");
 }
 function difficulty(i: number) {
-  const band = maps[i].band;
+  const band =
+    i === run.level && !finished(run) ? puzzleFor(run).band : maps[i].band;
   return band[0].toUpperCase() + band.slice(1);
 }
 function totals() {
@@ -533,7 +541,7 @@ function results(celebrate = false, promoted = false, firstClear = false) {
   }
   const stars = rating(run);
   const benefit =
-    celebrate && health[maps[run.level].band].refill
+    celebrate && health[puzzleFor(run).band].refill
       ? '<span class="benefitStamp">HEALTH BENEFITS APPROVED</span>'
       : '<span class="verified">VERIFIED</span>';
   const prize = run.level;
@@ -577,7 +585,11 @@ function results(celebrate = false, promoted = false, firstClear = false) {
   const award = promoted ? "Promoted! " + rank.name : "Verified · " + rank.name;
 
   panel(
-    last ? "Voyage complete!" : "Chest opened!",
+    prize === 24
+      ? "Voyage complete!"
+      : last
+        ? "Mail run complete!"
+        : "Chest opened!",
     data.focusMode
       ? `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p><p>+${data.gain} coins · ${award}</p><p>${find.name} · ${find.use}</p>${news ? "<p>" + news + "</p>" : ""}${promoted ? "<p>" + rank.prize + " unlocked</p>" : ""}`
       : `${summary}<b aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</b> <span>${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</span><p class="appraisal">${find.name} · ${appraisal} · <strong class="verdict">${find.stamp}</strong></p><p class="payoff">${find.use}</p>${news ? `<div class="shipNews">${news}</div>` : ""}<span class="guildPay">Guild pay +${data.gain} coins</span> ${benefit}${totals()}<div class="award${promoted ? " promoted" : ""}">${uniform}<div>${award}<small>${promoted ? rank.prize + " unlocked" : milestone(data.best)}</small></div></div>`,
@@ -652,7 +664,10 @@ function choose() {
       if (i === run.level) b.setAttribute("aria-current", "true");
       if (i === 0 || chapterFor(i) !== chapterFor(i - 1)) {
         const heading = document.createElement("h3");
-        heading.textContent = (i >= 10 ? "Encore · " : "") + chapterFor(i).name;
+        heading.textContent =
+          i === 25
+            ? "Buccaneer Isles · The Misplaced Mail"
+            : (i >= 10 ? "Encore · " : "") + chapterFor(i).name;
         b.before(heading);
       }
     });
@@ -842,7 +857,7 @@ function fieldBook() {
     .join("");
   panel(
     "Skully Bones Guild",
-    `<p>Skelly · ${milestone(data.best)}</p><div class="ranks">${cards}</div><p>★ Unassisted · ${soloMaps || "Finish a map without buying a hint."}<br>One rank seal per new chest.<br><small>${maps.length} maps · Earn every seal to become Captain</small></p>`,
+    `<p>Skelly · ${milestone(data.best)}</p><div class="ranks">${cards}</div><p>★ Unassisted · ${soloMaps || "Finish a map without buying a hint."}<br>One rank seal per new chest.<br><small>${maps.length} maps · 25 seals to become Captain</small></p>`,
     {
       Done: close,
       "Treasure Museum": () => harbor.museum(fieldBook),

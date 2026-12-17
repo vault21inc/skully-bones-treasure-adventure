@@ -79,6 +79,22 @@ function unpack(level: typeof map5) {
     solution: level.solution.map(index),
   };
 }
+import map26 from "../docs/phase-2/mail/levels/level_0026.json" with { type: "json" };
+import map27 from "../docs/phase-2/mail/levels/level_0027.json" with { type: "json" };
+import map28 from "../docs/phase-2/mail/levels/level_0028.json" with { type: "json" };
+import map29 from "../docs/phase-2/mail/levels/level_0029.json" with { type: "json" };
+import map30 from "../docs/phase-2/mail/levels/level_0030.json" with { type: "json" };
+import map31 from "../docs/phase-2/mail/levels/level_0031.json" with { type: "json" };
+import map32 from "../docs/phase-2/mail/levels/level_0032.json" with { type: "json" };
+import map33 from "../docs/phase-2/mail/levels/level_0033.json" with { type: "json" };
+import map34 from "../docs/phase-2/mail/levels/level_0034.json" with { type: "json" };
+import map35 from "../docs/phase-2/mail/levels/level_0035.json" with { type: "json" };
+import map36 from "../docs/phase-2/mail/levels/level_0036.json" with { type: "json" };
+import map37 from "../docs/phase-2/mail/levels/level_0037.json" with { type: "json" };
+import map38 from "../docs/phase-2/mail/levels/level_0038.json" with { type: "json" };
+import map39 from "../docs/phase-2/mail/levels/level_0039.json" with { type: "json" };
+import map40 from "../docs/phase-2/mail/levels/level_0040.json" with { type: "json" };
+
 const campaign = [
   first,
   second,
@@ -105,6 +121,21 @@ const campaign = [
   map23,
   map24,
   map25,
+  map26,
+  map27,
+  map28,
+  map29,
+  map30,
+  map31,
+  map32,
+  map33,
+  map34,
+  map35,
+  map36,
+  map37,
+  map38,
+  map39,
+  map40,
 ];
 export const mapIds = campaign.map((level) => level.id);
 export const maps = campaign.map(unpack);
@@ -117,7 +148,14 @@ const originalMaps = [
   original10,
 ].map(unpack);
 
-export const layoutVersion = 5;
+export const layoutVersion = 6;
+// The first mail release used different board sizes and heart rules.
+import v5Map26 from "../docs/phase-2/mail/v5/level_0026.json" with { type: "json" };
+import v5Map27 from "../docs/phase-2/mail/v5/level_0027.json" with { type: "json" };
+import v5Map28 from "../docs/phase-2/mail/v5/level_0028.json" with { type: "json" };
+import v5Map29 from "../docs/phase-2/mail/v5/level_0029.json" with { type: "json" };
+import v5Map30 from "../docs/phase-2/mail/v5/level_0030.json" with { type: "json" };
+const originalMail = [v5Map26, v5Map27, v5Map28, v5Map29, v5Map30].map(unpack);
 // Preserve the original Hard and Master boards for campaign saves.
 const versionFour = [
   v4Map7,
@@ -145,6 +183,8 @@ const previousMaster = unpack(priorMaster);
 const previousFinale = unpack(smallerFinale);
 /** Keep earlier attempts on their original board until restart or replay. */
 export function puzzleFor(run: Run) {
+  if (run.layoutVersion === 5 && run.level >= 25 && run.level < 30)
+    return originalMail[run.level - 25];
   if (run.level === 8 && (run.layoutVersion === 2 || run.layoutVersion === 3))
     return previousHard;
   if (run.level === 9 && run.layoutVersion === 3) return previousMaster;
