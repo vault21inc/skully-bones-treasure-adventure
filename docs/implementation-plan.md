@@ -1,10 +1,95 @@
 # Skully Bones Treasure Adventure
 
-Browser edition • Official implementation plan • December 16, 2026
+Browser edition • Official implementation plan • December 17, 2026
 
 **Skelly is an apprentice undead pirate. She wants to earn her captain’s hat. Clack wants his desk job back.**
 
 Skully Bones is one of several guilds of undead pirates hunting buried treasure. Skelly belongs to Skully Bones. It assigns Clack, a Certified Pirate Accountant, to supervise her and certify every find. The Guild counts recovered chests. Clack calculates their value. They can both be right about a damp sock.
+
+## Phase 2 • Prove the content
+
+**In progress · December 17, 2026.** [Reference replay](phase-2.md) passed for the current 25 maps. The Python and C++ searches and Dart exporters reproduced every level, proof and selection report. Browser checks independently verified uniqueness and matched the imported campaign to the fixtures.
+
+**TypeScript replay passed.** All 25 levels, published traces and grading reports match the reference. All 200 orientations solve with stable bands. The [generator guide](phase-2.md#typescript-generator) records rejection counts and the repeatable checks. [Maps 26–40](phase-2.md#the-misplaced-mail) are playable. The first mail set repairs the sloop’s mailbox. Parcel Patrol adds a parcel crane and a Winged seal. The Night Shift adds a mail beacon and a Sunburst badge. Review where players pause in the final five placements on Maps 36–40. Physical playtest calibration remains open. The [first-ocean design](#phase-1m--the-first-100-maps) sets the target for the next 75 maps.
+
+### Buccaneer Isles lighting • The Misplaced Mail
+
+Maps 26–30 use a dedicated afternoon postal harbor. Maps 31–35 blend in the late-afternoon skyline and pier in steps of 20% per map. Maps 36–40 blend from late afternoon to golden hour in five equal steps. The schooner’s sails take on an amber tint as gold reflections spread across the water. The lighthouse post office, winged-envelope sails and dock mailbox anchor the scene. Portrait screens frame the board with a separate pier below and a compact skyline above. The schooner rocks, mail swings on a line, lights flicker and a gull occasionally carries off a letter. These effects share the 12 fps scenery clock, pause with dialogs and inactivity, and stop for reduced motion. Focus Mode hides the scene.
+
+Keep the same harbor throughout the voyage. Change the light gradually by map number so replays return to the same time of day. Use these five-map groups as visual targets and blend the lighting in small steps between them.
+
+| Maps | Light | Harbor changes | Status |
+| --- | --- | --- | --- |
+| 26–30 | Afternoon | Blue sky, peach clouds, sunlit timber and turquoise water | Playable |
+| 31–35 | Late afternoon | Warmer highlights and longer shadows across the pier | Playable |
+| 36–40 | Golden hour | Amber sails and gold reflections around the schooner | Playable |
+| 41–45 | Sunset | Coral horizon, violet clouds and lit post office windows | Planned |
+| 46–50 | Evening | Deep blue water, warm lantern reflections and a bright lighthouse guiding the Mail Schooner home | Planned |
+
+Keep color changes behind the characters, puzzle and controls. Check both orientations, reduced motion and board contrast at each milestone. Keep ambient movement subtle through the finale.
+
+## Phase 1M • The first 100 maps
+
+**Design review before Phase 2.** The playable build now ends at 40. Map 25 retains its ending, ship name, receipts and scores. The next production target is **75 additional maps** in the Buccaneer Isles. Use these four voyages to decide whether players enjoy coming back, saving for a favorite fitting and comparing records. All new names, prices and XP values below are playtest proposals.
+
+| [My Fleet](concept-art/phase-1m-fleet.webp) | [Home Island](concept-art/phase-1m-island.webp) | [Guild Ledger](concept-art/phase-1m-ledger.webp) |
+| --- | --- | --- |
+| ![Select the original sloop in the harbor](concept-art/phase-1m-fleet.webp) | ![Clack presents the island tax bill](concept-art/phase-1m-island.webp) | ![Private crew standings by lifetime coins](concept-art/phase-1m-ledger.webp) |
+
+[Screen flows, artwork references and production prompts](concept-art/phase-1m.md). These are concept screens. The Ledger shows a future connected family example.
+
+### Four voyages, one growing fleet
+
+| Campaign maps | Voyage | Easy / Medium / Hard / Master | Final promotion and permanent reward |
+| --- | --- | --- | --- |
+| 01–25 | Skelly earns her hat | 3 / 3 / 11 / 8 existing | Captain · Name the Captain’s Sloop. Clack stays. |
+| 26–50 | The Misplaced Mail | 0 / 5 / 12 / 8 | Senior Captain · Recover the Mail Schooner and open the captain’s quarters. |
+| 51–75 | The Great Biscuit Run | 0 / 2 / 11 / 12 | Commodore · Rescue the Biscuit Clipper and open My Fleet. |
+| 76–100 | The Last Coconut | 0 / 0 / 10 / 15 | Rear Admiral · Launch the Pirate Brigantine and claim Home Island. |
+
+Treat 100 as a complete adventure. At 26, Clack opens a sack of mail addressed to captains. Every envelope contains a bill. Carry mastery across voyage boundaries. Reserve Easy for the opening three maps. Map 26 opens at Hard. Alternate demanding stretches with deliberate recovery maps, using lower-intensity Hard boards for recovery after Map 75. Within each band, raise the challenge through more sustained chains and late decisions. Check actual stalls on phones before increasing grid size or considering new mechanics. Give each voyage a distinctive final deduction. Test whether players can reach Map 26 through the existing Master stretch. If they stall, review ordering before generating the rest. Keep saved map identities intact.
+
+- **Each clear** reveals a fixed find and its use. Every fifth clear pays off a running joke with a visible repair, room detail or completed set. Reserve full scenes for milestones. Budget 15 more sets of five with a free reward per set. Reuse artwork across related finds where it reads clearly.
+- **Every 25 clears** ends a story and grants a ship. At 50, switch between the two ships from My Ship. At 75, expand that picker into My Fleet. Select any owned flagship, rename it and remember its loadout. Keep the original sock in the sloop’s porthole and Clack’s paper boat over his desk. Later finds improve the voyage’s vessel even when another flagship is displayed.
+- **At 100**, award a sandbar, a palm, a broken chair and a bill for one coconut. The final collectible settles the bill automatically. Naming the island is optional. Show the fleet at anchor and let players place a free souvenir. Reserve construction, pets and visits for later review. No waiting or upkeep.
+- **During play**, keep all of this off the board. Adventure and Focus award identical progress. Show one upcoming milestone on results, keep Next map primary and allow every ceremony to be skipped or revisited.
+
+### Difficulty after Captain
+
+Maps 26–30 run Hard, Hard, Master, Medium, Master. Use 10×10 boards through 29 and a 12×12 finale. The Medium recovery still calls for eliminations beyond the opening. All five version 6 boards require eliminations with five, four and three tokens remaining in every orientation of the reference solve. Keep this finish as the selection target for future Hard and Master maps. Favor sustained reasoning over a difficult opening followed by a long automatic finish. Keep the existing five deduction families, unique solution, no-guess proof and blind-play limits.
+
+Maps 31–35 run Hard, Master, Medium, Hard, Master on 10×10 boards. Map 33 restores one heart per find. Map 34 requires two eliminations before placement eight. All five meet the same finish standard across all eight orientations. Compare the long opening on Map 32 with the more varied pacing on Map 35.
+
+Maps 36–40 run Hard, Master, Medium, Hard, Master on 10×10 boards. Check the recovery on Map 38 and compare how long players spend on the last five tokens of Maps 37 and 40. In all eight orientations, Map 40 requires three eliminations with five tokens left and at least one each with four and three left.
+
+That leaves two Medium, six Hard and two Master boards for Maps 41–50. Track the last deduction, hints, mistakes and stalls during playtests alongside the pacing score.
+
+### Three numbers players can explain
+
+1. **Guild rank** follows distinct clears. Keep the five ranks through Captain and add the three promotions above. Ship access, tools and ranks never cost coins.
+2. **Player level** rewards skill between promotions. Trial XP per map equals 10 / 15 / 20 / 25 by difficulty, plus 0 / 5 / 10 for one / two / three stars, plus 5 for an Unassisted seal. Use the best stars and the permanent seal independently, even across different attempts. Failed attempts and practice earn zero. Start at Level 1 and advance every 160 XP. Recompute from records, crediting previous saves. The proposed mix yields at most 3,635 XP, or Level 23. Compare level pacing at 25, 50, 75 and 100 before fixing thresholds.
+3. **Coins** retain the 30 / 60 / 100 best-score payouts. Display lifetime earnings on records and spendable coins at the dock. A two-star Hard clear earns 60 coins and 25 XP with help. A perfect solo replay adds 40 coins and 10 XP. Repeating that result adds nothing.
+
+### First-ocean budget
+
+The proposed 3 Easy, 10 Medium, 44 Hard and 43 Master maps yield 5,610 coins at minimum successful scores under current heart rules, 6,000 at two stars throughout and 10,000 at perfect scores. Recheck these figures when the pack is selected.
+
+Keep the original twelve cosmetics at 2,400 total. Trial three more collections of 2,200 each, released as voyages begin. Each could offer a 100-coin flag, 300-coin finish, 400-coin sail, 500-coin figurehead and 900-coin signature item. Try a postal pelican, a biscuit wheel and a gilded duck. This gives a 9,000-coin catalogue, leaving 1,000 at perfect scores. Players can afford all three signature items even on minimum clears if they save for them.
+
+One receipt unlocks an item across compatible ships. Show incompatible previews on a labeled sample. Keep defaults, switching and Museum rewards free. Never sell advantages or require a purchase to continue. Test whether two-star players can buy something early and still enjoy saving up. Watch for long stretches with nothing desirable to buy.
+
+### Guild Ledger and saves
+
+- **First 100, local** — Show the player’s rank, level, distinct clears, stars, Unassisted seals, perfect solves and lifetime coins. Award permanent badges for a first perfect voyage, ten solo Hard or Master solves and collecting all four ships. Offer a spoiler-free record card for voluntary sharing. A shared daily challenge is a later experiment.
+- **Connected option, Phase 4** — Private invite-only crews, chosen nicknames and sortable standings. Default to lifetime coins, share places on ties and keep spending private. Consider weekly comparisons and island visits after testing interest. No public directory or chat. Revisit verification before offering prizes.
+- **Storage** — Static puzzle packs and a versioned local guest save suffice for the first ocean. Migrate existing score and solo arrays using the original 25-map order to stable IDs. Preserve active attempts and layout versions, preferences, receipts at prices paid, free decorations and the original named sloop. Track selected ship, per-ship names and equipment, island name and placed souvenir. Derive all earned totals and unlocks. Test migration twice, storage failures, reloads, offline use and isolation of practice and playtest links. Never manufacture family scores. Live comparisons and cross-device recovery need the Phase 4 service.
+
+### Decision points
+
+- **1M design review** — Review the three screens at phone size, simulate the budget and agree on the first voyage after Captain. Keep the Phase 1L physical playtest and Phase 1K difficulty calibration open.
+- **Phase 2** — Prove generator parity against the existing 25. Validate 26–30 first, including one visible repair. Require exactly one solution and a complete deduction trace without guessing. Check symmetry, opening variety, late deductions and observed stalls before scaling.
+- **Phase 3A** — Playtest at 50, 75 and 100. Observe voluntary returns over several weeks, replay improvements, first savings goal, free ship switching, unprompted record comparisons and whether players can distinguish wallet, earnings, rank and level. Compare both modes on real phones. Record where people quit and why. Decide whether to adjust rewards, ordering or scope before commissioning Map 101.
+- **Deferred horizon** — If supported by playtests, extend to 20 voyages across five oceans. After the Buccaneer Isles, explore the Frozen Frontier, Haunted Caribbean, Volcanic Passage and Lost Ocean. Reserve ranks beyond Rear Admiral, elaborate island buildings and a possible Pirate Queen finale for that decision.
 
 ## Phase 1L • Treasure and progression
 
@@ -318,11 +403,11 @@ The browser game and its offline Dart tooling share this repository. Players nee
 | Saves | Versioned localStorage for the small guest save, Supabase Auth and Postgres for signed-in players | Play through a connection drop. Sync only when signed in. Use per-user database access policies and test cross-account isolation. |
 | Delivery | Static HTTPS hosting with a CDN, separate staging and production domains | A URL is sufficient. Cache the shell and current pack after first load. Pin active attempts to a content version. |
 
-**Current tools.** The [Dart core](../packages/puzzle_core/lib/puzzle_core.dart), [candidate builder](../tools/level_generator/lib/src/candidate_generator.dart), tests and lockfile live here. Use the [Phase 1K workflow](phase-1k.md) for campaign verification, ranking and calibration. Python and C++ still generate candidates. The generic [Dart pipeline](../tools/level_generator/lib/src/level_generation_pipeline.dart) stops at an empty pack. The phase scripts handle selected exports.
+**Current tools.** The [Dart core](../packages/puzzle_core/lib/puzzle_core.dart), [candidate builder](../tools/level_generator/lib/src/candidate_generator.dart), tests and lockfile live here. Use the [Phase 1K workflow](phase-1k.md) for campaign verification, ranking and calibration. Python and C++ remain available for reference replay. The generic [Dart pipeline](../tools/level_generator/lib/src/level_generation_pipeline.dart) stops at an empty pack. The phase scripts handle selected exports.
 
 **Phase 0A complete.** The [three opening puzzles and verification report](phase-0a/README.md) are ready for playtesting. The default three-cell minimum prevents a first Giveaway. Lowering the minimum alone yielded no unique boards in 5,000 attempts. An experimental growth method yielded 317 distinct verified Easy boards with one single-cell region each. Adopt this growth method for Easy. Require exactly one single-cell region and seven connected regions of 3–15 cells. Keep other bands unchanged and verify each generated puzzle with the solver and grader.
 
-**Phase 2.** Port the [eight-stage pipeline](level-generation.md) to TypeScript. Compare uniqueness, answers, proofs, bands, selection scores and blind play probabilities against the local Dart fixtures before retiring the reference. Measure rejection rates by stage before changing constraints.
+**Phase 2.** The [offline TypeScript generator](../tools/generator/cli.mjs) reproduces the campaign searches and passes the 25-map comparison. Keep the reference fixtures frozen and rerun parity on every change. Use ordered recipe manifests for curated packs. The [original pipeline design](level-generation.md) describes longer-term quota goals.
 
 **Trust boundary.** A local solution can be inspected by a determined player. Accept this for private solo scores. Keep payment entitlements server-side if selling access. Revisit score verification before offering competitive rewards.
 
@@ -348,8 +433,10 @@ Run the [browser project](../README.md) to play all 25 maps. The prototype draws
 | 1 • Make ten maps delightful | Guest play from link to chest, four chapters, Skelly and Clack, sound, local resume, accessible controls and three payoffs | Five new players try it on phones. Aim for four to solve the first board unaided and three to start the next voluntarily. Ask what made them laugh and what felt unfair. |
 | 1K • Validate the game | Focus and Adventure, export verification, difficulty grading, guess resistance, 25-map sample, reward and return experiments | Review external playtests and decide which features merit further production. |
 | 1L • Treasure and progression | Dockside menu, eight ship stages, Treasure Museum and cosmetic Trading Post | Test the opening, shopping, set reward and finale on phones. Verify balance clarity, ownership, guest upgrades and uninterrupted play in both modes. |
-| 2 • Prove the content | Complete the generator, verify difficulty fixtures and calibrate against the 25-map sample | Compare with Dart, reject symmetry duplicates, reproduce packs by seed and tune ordering from observed stalls. |
-| 3 • Quality and content | 500 verified levels, pacing, accessibility, performance, scenery and joke rotations | Verify 200 Easy, 175 Medium, 100 Hard and 25 Master. Test both modes on iPhone Safari, Android Chrome and desktop Safari, Chrome, Firefox and Edge. |
+| 1M • Design the first ocean | Four voyages, rank and XP proposals, fleet, island and Ledger concepts | Review the three screens, economy and guest save migration before Phase 2. |
+| 2 • Prove the content | Generator parity complete for Maps 01–25 and mail sets playable through 40 | Playtest golden hour and the Map 40 finish before selecting 41–45 for sunset. |
+| 3A • First ocean | 100 verified maps including the original 25, fleet, island and local records | Review at 50, 75 and 100. Check pacing, accessibility and performance in both modes on iPhone Safari, Android Chrome and desktop Safari, Chrome, Firefox and Edge. |
+| 3B • Conditional expansion | Decide on Maps 101–500 after the first ocean playtest | If approved, target 200 Easy, 175 Medium, 100 Hard and 25 Master across the complete campaign. |
 | 4 • Save the voyage and ship | Provider eligibility and staging, Google and Apple sign-in, guest import, cloud saves, offline retry, conflict handling, production auth, purchase restoration if paid, privacy and support | Start on a phone, sign in, continue on desktop, disconnect, reconnect and replay. Test both providers, cancellation, stale tabs and account isolation. Verify no lost progress, duplicated coins or leaked saves. |
 
 Automate rule and save tests alongside each behavior change. Use browser tests for gestures, keyboard, refresh, login cancellation, stale tabs and network loss. Check real devices for 60 fps during mark sweeps, legibility in both themes and responsive input on slow connections. Playtest the first three boards before commissioning the full art set.
