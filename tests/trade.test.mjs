@@ -16,10 +16,10 @@ const product = (id) => goods.find((item) => item.id === id);
 const duck = product("duck");
 const anchor = product("anchor");
 
-test("the 25 campaign maps fund every cosmetic with 100 coins left", () => {
+test("the first 25 campaign maps fund every cosmetic with 100 coins left", () => {
   assert.deepEqual(prices, { flag: 60, hull: 140, sail: 250, figurehead: 350 });
   assert.equal(new Set(goods.map((item) => item.id)).size, 12);
-  const earned = collection(maps.map(() => 3)).earned;
+  const earned = collection(maps.slice(0,25).map(() => 3)).earned;
   let shop = restoreShop();
   for (const slot of Object.keys(prices)) {
     const group = goods.filter((item) => item.slot === slot);

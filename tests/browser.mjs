@@ -196,10 +196,97 @@ try {
   assert.equal(await campaign(), prior);
   await tester.goto(base + "?playtest=25");
   await testMap("25", 2);
+  assert.ok(await tester.locator(".harbor").isHidden());
   await tester.locator("#maps").tap();
   await tester.getByText("Map 11 · Hard 8×8", { exact: true }).tap();
   await tester.locator("#maps").filter({ hasText: "Map 11" }).waitFor();
   assert.equal(await testCells.count(), 64);
+  assert.equal(await campaign(), prior);
+  for (let n = 26; n <= 40; n++) {
+    await tester.goto(base + "?playtest=" + n);
+    await tester
+      .locator("#maps")
+      .filter({ hasText: "Map " + n })
+      .waitFor();
+    const harbor = tester.locator(".harbor");
+    assert.ok(await harbor.isVisible());
+    assert.ok(await tester.locator("#game .beach").isHidden());
+    assert.equal(
+      await harbor.evaluate((el) => el.getAnimations({ subtree: true }).length),
+      0,
+    );
+    if (n === 26) {
+      await tester.emulateMedia({ reducedMotion: "no-preference" });
+      const motion = () =>
+        harbor.evaluate((el) =>
+          el
+            .getAnimations({ subtree: true })
+            .map((a) => [a.animationName, a.currentTime]),
+        );
+      await tester.waitForTimeout(180);
+      const loops = await motion();
+      assert.deepEqual([...new Set(loops.map(([name]) => name))].sort(), [
+        "harborBob",
+        "parcelSwing",
+        "postalFlight",
+        "warmLight",
+      ]);
+      await tester.waitForTimeout(300);
+      assert.ok((await motion()).every(([, time], i) => time > loops[i][1]));
+      await tester.locator("#maps").tap();
+      await tester.waitForTimeout(180);
+      const paused = await motion();
+      await tester.waitForTimeout(300);
+      assert.deepEqual(await motion(), paused);
+      await tester.getByText("Back", { exact: true }).click();
+      await tester.locator("#mode").tap();
+      assert.ok(await harbor.isHidden());
+      await tester.locator("#mode").tap();
+      await tester.emulateMedia({ reducedMotion: "reduce" });
+    }
+    if (n >= 31) {
+      assert.equal(
+        await tester
+          .locator(".portSky")
+          .evaluate((el) => Number(getComputedStyle(el, "::before").opacity)),
+        (((n - 31) % 5) + 1) / 5,
+      );
+      if (n === 35 || n === 40)
+        await tester.evaluate(
+          async (phase) => {
+            for (const [target, pseudo, file] of [
+              [".portSky", "::before", "harbor"],
+              [".harbor", "::after", "harbor-pier"],
+            ]) {
+              const src = "/" + file + "-" + phase + ".webp";
+              if (
+                !getComputedStyle(
+                  document.querySelector(target),
+                  pseudo,
+                ).backgroundImage.includes(src)
+              )
+                throw Error("Missing " + src);
+              const img = new Image();
+              img.src = src;
+              await img.decode();
+            }
+          },
+          n === 35 ? "late" : "gold",
+        );
+    }
+    assert.equal(await testCells.count(), n === 30 ? 144 : 100);
+    assert.equal(
+      await tester.locator("#lives .full").count(),
+      [28, 30, 32, 35, 37, 40].includes(n) ? 2 : 3,
+    );
+    assert.equal(await campaign(), prior);
+  }
+  // Master can simulate a one-star win despite the two-heart limit.
+  await tester.keyboard.press("Alt+Shift+k");
+  await tester.getByLabel("Mistakes", { exact: true }).fill("3");
+  await tester.keyboard.press("Enter");
+  await tester.getByText("Map 40 complete!", { exact: true }).waitFor();
+  assert.match(await tester.locator("#panel").innerText(), /★☆☆.*3 mistakes/s);
   assert.equal(await campaign(), prior);
   await tester.goto(base + "?playtest=08");
   await tester.locator("#play").waitFor();
@@ -515,7 +602,7 @@ try {
     await guest.evaluate(
       () => JSON.parse(localStorage.getItem("skully-biscuit-v1")).best,
     ),
-    Array(25).fill(0),
+    Array(40).fill(0),
   );
   const attempt = guest.locator("#board button");
   const dig = async (i) => attempt.nth(i).press("Enter");
@@ -557,6 +644,26 @@ try {
   assert.equal(await guest.locator(".windfall").count(), 0);
   assert.match(await guest.locator("#panel").innerText(), /3 mistakes/);
   assert.match(await guest.locator("#panel").innerText(), /\+30 coins/);
+  await guest.getByText("Replay", { exact: true }).click();
+  await dig(0);
+  await guest.keyboard.press("Alt+Shift+k");
+  const mistakes = guest.getByLabel("Mistakes", { exact: true });
+  assert.equal(await mistakes.inputValue(), "1");
+  await mistakes.fill("-1");
+  await guest.keyboard.press("Enter");
+  assert.ok(await mistakes.isVisible());
+  await guest.getByText("Cancel", { exact: true }).click();
+  assert.equal(await guest.locator("#lives .full").count(), 2);
+  await guest.keyboard.press("Alt+Shift+k");
+  await mistakes.fill("2");
+  await guest.getByText("Complete map", { exact: true }).click();
+  assert.match(await guest.locator("#panel").innerText(), /2 mistakes/);
+  const simulated = await guest.evaluate(() =>
+    JSON.parse(localStorage.getItem("skully-biscuit-v1")),
+  );
+  assert.equal(simulated.best[0], 2);
+  assert.equal(simulated.gain, 30);
+  assert.equal(simulated.run.assisted, true);
   await guest.getByText("Replay", { exact: true }).click();
   await guest.getByRole("button", { name: "Switch to Focus Mode" }).click();
   for (const i of route) await dig(i);
@@ -713,7 +820,7 @@ try {
   await page.locator("#home").click();
   await inspect("menu");
   await tap("museum");
-  assert.match(await page.locator("#panel").innerText(), /0 \/ 25 finds/);
+  assert.match(await page.locator("#panel").innerText(), /0 \/ 40 finds/);
   assert.equal(await page.locator(".entries .unknown").count(), 5);
   await page.locator(".portBack").click();
   await tap("myShip");
@@ -1045,7 +1152,7 @@ try {
   await checkRest();
   const click = (s) => page.locator(s).click();
   await click("#maps");
-  assert.equal(await page.locator("dialog button:disabled").count(), 24);
+  assert.equal(await page.locator("dialog button:disabled").count(), 39);
   await page.getByText("Back", { exact: true }).click();
   assert.deepEqual(
     await page
@@ -1687,7 +1794,7 @@ try {
     const lives = n === 10 || n >= 19 ? 2 : 3;
     assert.equal(await page.locator("#lives .full").count(), lives);
     await tap("maps");
-    assert.equal(await page.locator("dialog button:disabled").count(), 25 - n);
+    assert.equal(await page.locator("dialog button:disabled").count(), 40 - n);
     assert.deepEqual(await page.locator("#panel h3").allTextContents(), [
       "Biscuit Beach",
       "Shipwreck Shore",
@@ -1695,6 +1802,7 @@ try {
       "Dead Man’s Lagoon",
       "Encore · Crooked Cove",
       "Encore · Dead Man’s Lagoon",
+      "Buccaneer Isles · The Misplaced Mail",
     ]);
     await page.getByText("Back", { exact: true }).click();
     if (n <= 10) {
@@ -1843,6 +1951,10 @@ try {
     await page.locator('[data-step="1"]').click();
   }
   assert.equal(visited.size, 25);
+  // Pass all three locked mail collections to wrap back to the first find.
+  await page.locator('[data-step="1"]').click();
+  await page.locator('[data-step="1"]').click();
+  await page.locator('[data-step="1"]').click();
   await checkPort();
   await tap("viewShip");
   assert.equal(await page.locator(".shipyard [data-decoration]").count(), 5);
@@ -1868,6 +1980,60 @@ try {
   assert.deepEqual(afterTrim.run, beforeTrim.run);
   assert.equal(await page.locator("#mooring [data-decoration]").count(), 4);
 
+  // Resume the 25-map release with a named ship and equipped rewards.
+  await page.evaluate(() => {
+    const key = "skully-biscuit-v1";
+    const data = JSON.parse(localStorage.getItem(key));
+    data.best = data.best.slice(0, 25);
+    localStorage.setItem(key, JSON.stringify(data));
+  });
+  await page.reload();
+  assert.match(await page.locator("#action").innerText(), /Map 26/);
+  await tap("play");
+  await page.getByText("Dig in · Map 26").click();
+  for (let n = 26; n <= 40; n++) {
+    if (n > 26) await page.getByText("Next map").click();
+    assert.match(await page.locator("#home").innerText(), /Buccaneer Isles/);
+    const level = JSON.parse(
+      readFileSync("docs/phase-2/mail/levels/level_00" + n + ".json"),
+    );
+    for (const [r, c] of level.solution)
+      await cells.nth(r * level.size + c).press("Enter");
+    await page
+      .getByText(n === 40 ? "Mail run complete!" : "Chest opened!")
+      .waitFor();
+    await page
+      .locator(".reveal img")
+      .first()
+      .evaluate((img) => img.decode());
+    assert.match(
+      await page.locator("dialog").innerText(),
+      new RegExp(n * 100 + " coins"),
+    );
+  }
+  await page.getByRole("button", { name: "View ship", exact: true }).click();
+  assert.equal(await page.locator("#hullName").textContent(), shipName);
+  await page
+    .locator('.shipyard img[src="/finds/30.svg"]')
+    .evaluate((img) => img.decode());
+  await page.locator(".portBack").click();
+  await page.getByText("Main menu", { exact: true }).click();
+  await tap("museum");
+  await page.locator('[data-step="-1"]').click();
+  await tap("decoration");
+  await page.locator('[data-step="-1"]').click();
+  await tap("decoration");
+  await page.locator('[data-step="-1"]').click();
+  await tap("decoration");
+  await tap("viewShip");
+  for (const selector of [
+    'img[src="/finds/40.svg"]',
+    '[data-decoration="7"]',
+    'img[src="/finds/35.svg"]',
+    '[data-decoration="6"]',
+    '[data-decoration="5"]',
+  ])
+    await page.locator(".shipyard " + selector).evaluate((img) => img.decode());
   assert.deepEqual(errors, []);
   console.log("Browser playthrough passed");
 } finally {

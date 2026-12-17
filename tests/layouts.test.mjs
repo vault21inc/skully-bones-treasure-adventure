@@ -31,7 +31,33 @@ test("previous layouts resume safely until replay, including reloads and paid cl
     else delete globalThis.localStorage;
   });
   raw = JSON.stringify({ run: fresh(9), best: Array(10).fill(3) });
-  assert.deepEqual(load().best, [...Array(10).fill(3), ...Array(15).fill(0)]);
+  assert.deepEqual(load().best, [...Array(10).fill(3), ...Array(30).fill(0)]);
+  for (let level = 25; level < 30; level++) {
+    const old = JSON.parse(
+      readFileSync("docs/phase-2/mail/v5/level_00" + (level + 1) + ".json"),
+    );
+    const solution = old.solution.map(([r, c]) => r * old.size + c);
+    const run = {
+      ...fresh(level),
+      layoutVersion: 5,
+      lives: old.difficulty.band === "master" ? 2 : 3,
+    };
+    const best = maps.map((_, i) => (i < level ? 3 : 0));
+    raw = JSON.stringify({ run, best });
+    assert.deepEqual(load().run, fresh(level));
+    run.tokens.push(solution[0]);
+    raw = JSON.stringify({ run, best });
+    const resumed = load();
+    assert.deepEqual(resumed.best, best);
+    assert.deepEqual(resumed.run, JSON.parse(raw).run);
+    assert.equal(puzzleFor(resumed.run).band, old.difficulty.band);
+    assert.deepEqual(puzzleFor(resumed.run).solution, solution);
+    for (const cell of solution.slice(1))
+      assert.equal(play(resumed.run, cell, true), "found");
+    save(resumed);
+    assert.ok(finished(load().run));
+    assert.notDeepEqual(puzzleFor(fresh(level)).solution, solution);
+  }
   for (let level = 4; level < 10; level++) {
     const name = "level_" + String(level + 1).padStart(4, "0") + ".json";
     const old = JSON.parse(readFileSync("docs/phase-1f/levels/" + name));

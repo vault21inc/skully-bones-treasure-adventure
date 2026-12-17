@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  mapIds,
   maps,
   play,
   fresh,
@@ -36,7 +37,7 @@ function solutions(regions) {
   return answers;
 }
 
-test("campaign has 25 distinct, unique layouts and verified progression", () => {
+test("campaign has 40 distinct, unique layouts and verified progression", () => {
   assert.deepEqual(
     maps.map((m) => m.band),
     [
@@ -52,7 +53,34 @@ test("campaign has 25 distinct, unique layouts and verified progression", () => 
       "master",
       ...Array(8).fill("hard"),
       ...Array(7).fill("master"),
+      "hard",
+      "hard",
+      "master",
+      "medium",
+      "master",
+      "hard",
+      "master",
+      "medium",
+      "hard",
+      "master",
+      "hard",
+      "master",
+      "medium",
+      "hard",
+      "master",
     ],
+  );
+  const grades = ["phase-1k/resistance", "phase-2/mail"]
+    .map((path) =>
+      readFileSync("docs/" + path + "/report.jsonl", "utf8").trim(),
+    )
+    .join("\n")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  assert.deepEqual(
+    grades.map((row) => row.id),
+    mapIds,
   );
   const layouts = new Set();
   const best = [3, 3, 3];
@@ -61,7 +89,16 @@ test("campaign has 25 distinct, unique layouts and verified progression", () => 
       [...map.solution].sort((a, b) => a - b),
     ]);
     const ids = [...new Set(map.regions)];
-    const size = i === 9 || i >= 22 ? 12 : i === 8 || i >= 14 ? 10 : 8;
+    const size =
+      i >= 25
+        ? i === 29
+          ? 12
+          : 10
+        : i === 9 || i >= 22
+          ? 12
+          : i === 8 || i >= 14
+            ? 10
+            : 8;
     assert.equal(ids.length, size);
     assert.equal(map.solution.length, size);
     // Compare all rotations and reflections after normalizing island IDs.
@@ -82,16 +119,19 @@ test("campaign has 25 distinct, unique layouts and verified progression", () => 
       grid = grid[0].map((_, c) => grid.map((row) => row[c]).reverse());
     }
     layouts.add(views.sort()[0]);
-    if (i < 3) continue;
     const name = "level_" + String(i + 1).padStart(4, "0") + ".json";
     const read = (dir) =>
       JSON.parse(
         readFileSync(
-          (i === 3
-            ? "docs/phase-1f/"
-            : i >= 6
-              ? "docs/phase-1k/resistance/"
-              : "docs/phase-1h/") +
+          (i >= 25
+            ? "docs/phase-2/mail/"
+            : i < 3
+              ? "docs/phase-0a/"
+              : i === 3
+                ? "docs/phase-1f/"
+                : i >= 6
+                  ? "docs/phase-1k/resistance/"
+                  : "docs/phase-1h/") +
             dir +
             "/" +
             name,
@@ -99,10 +139,27 @@ test("campaign has 25 distinct, unique layouts and verified progression", () => 
       );
     const level = read("levels"),
       trace = read("traces");
+    // Tie the browser's actual import order to the audited files, including
+    // the opening boards. A different valid board could pass uniqueness alone.
+    assert.equal(level.id, mapIds[i], name);
+    assert.equal(level.size, size, name);
+    assert.equal(level.difficulty.band, map.band, name);
+    assert.equal(grades[i].size, size, name);
+    assert.equal(grades[i].band, map.band, name);
+    assert.deepEqual(grades[i].bands, [map.band], name);
+    assert.deepEqual(
+      level.solution.map(([r, c]) => r * size + c),
+      map.solution,
+      name,
+    );
+    for (const { id, cells } of level.regions)
+      for (const [r, c] of cells)
+        assert.equal(map.regions[r * size + c], id, name);
+    if (i < 3) continue;
     assert.equal(level.regions.flatMap((g) => g.cells).length, size * size);
     for (const { cells } of level.regions) {
       assert.ok(
-        cells.length >= 3 &&
+        (cells.length >= 3 || (map.band === "easy" && cells.length === 1)) &&
           cells.length <= (size === 12 ? 27 : size === 10 ? 21 : 15),
       );
       const visited = new Set([cells[0]]);
@@ -120,7 +177,7 @@ test("campaign has 25 distinct, unique layouts and verified progression", () => 
       trace.some((t) => t.family === "higherOrderConfinement"),
       map.band === "master",
     );
-    if (i >= 6) {
+    if (map.band === "hard" || map.band === "master") {
       const chains = trace
         .filter((step) => step.placed)
         .map((step) => trace[trace.indexOf(step) - 1]?.chainDepth ?? 0);
@@ -140,7 +197,7 @@ test("campaign has 25 distinct, unique layouts and verified progression", () => 
     assert.equal(record(run, best), 100);
     assert.equal(record(run, best), 0);
   }
-  assert.equal(layouts.size, 25);
+  assert.equal(layouts.size, 40);
 });
 
 test("Clack proves each elimination without trusting guesses or exposing the Master technique", () => {
@@ -148,6 +205,7 @@ test("Clack proves each elimination without trusting guesses or exposing the Mas
   for (let level = 3; level < maps.length; level++) {
     const map = maps[level],
       run = fresh(level);
+    if (map.band === "easy") continue;
     const first = clueFor(run, map.regions);
     assert.ok(first.family);
     assert.deepEqual(

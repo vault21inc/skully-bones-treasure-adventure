@@ -49,7 +49,7 @@ function blindOdds(start) {
 test("blind play matches both audits and every replacement reduces both risks", () => {
   const before = report("baseline"),
     after = report("report");
-  for (let level = 6; level < maps.length; level++) {
+  for (let level = 6; level < after.length; level++) {
     const old = { ...fresh(level), layoutVersion: 4 };
     const current = fresh(level);
     const floor = maps[level].band === "master" ? 5 : 4;
@@ -71,5 +71,22 @@ test("blind play matches both audits and every replacement reduces both risks", 
     for (const i of previous.solution)
       assert.equal(play(old, i, true), "found");
     assert.equal(puzzleFor(fresh(level)), maps[level]);
+  }
+});
+
+test("the mail challenges meet the blind play limits in the browser rules", () => {
+  const rows = readFileSync("docs/phase-2/mail/report.jsonl", "utf8")
+    .trim()
+    .split("\n")
+    .map(JSON.parse);
+  for (let level = 25; level < maps.length; level++) {
+    if (!["hard", "master"].includes(maps[level].band)) continue;
+    const row = rows[level - 25];
+    const [five, clear] = blindOdds(fresh(level));
+    assert.ok(Math.abs(row.reachFive - five) < 1e-10);
+    assert.ok(Math.abs(row.clear - clear) < 1e-10);
+    assert.ok(five <= (maps[level].band === "hard" ? 0.3 : 0.08));
+    assert.ok(clear <= (maps[level].band === "hard" ? 0.2 : 0.03));
+    assert.ok(row.minIsland >= 5);
   }
 });
