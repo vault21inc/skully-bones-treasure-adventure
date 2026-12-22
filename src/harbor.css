@@ -35,6 +35,51 @@ body:not(.focus) #game[data-chapter="harbor"] .harbor {
   filter: sepia(calc(0.55 * var(--lightBlend)))
     saturate(calc(1 + var(--lightBlend)));
 }
+.sunsetHarbor .portSky::before {
+  background-image: url(/harbor-sunset.webp);
+}
+.sunsetHarbor .schooner {
+  filter: sepia(0.55) saturate(2) hue-rotate(calc(-29deg * var(--lightBlend)))
+    brightness(calc(1 - 0.18 * var(--lightBlend)));
+}
+/* Blend a blue-hour exposure over sunset. Leave the UI and crew in daylight. */
+.eveningHarbor .portSky::before,
+.eveningHarbor .harbor::after {
+  background-image:
+    radial-gradient(ellipse at 12% 10%, transparent 3%, #133487 27%),
+    url(/harbor-sunset.webp);
+  background-blend-mode: color;
+  filter: brightness(0.64);
+}
+.eveningHarbor .portSky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--lightBlend);
+  background:
+    radial-gradient(
+      ellipse 1% 1.6% at 12% 10%,
+      white,
+      #ffdc76 50%,
+      transparent
+    ),
+    radial-gradient(ellipse 10% 15% at 12% 10%, #ffae3380, transparent),
+    radial-gradient(ellipse 5% 18% at 12% 53%, #ffb95366, transparent),
+    radial-gradient(ellipse 9% 13% at 95% 70%, #ffb13191, transparent),
+    radial-gradient(
+      circle at 72% 14%,
+      #fff8d2 1.6%,
+      #dee2fe33 1.8%,
+      transparent 8%
+    ),
+    radial-gradient(circle at 52% 9%, white 1px, transparent 2px),
+    radial-gradient(circle at 42% 16%, white 1px, transparent 2px),
+    radial-gradient(circle at 86% 5%, white 1px, transparent 2px);
+}
+.eveningHarbor .schooner {
+  filter: brightness(calc(0.82 - 0.23 * var(--lightBlend)));
+}
 .harbor .postSprite {
   position: absolute;
   aspect-ratio: 1;
@@ -174,6 +219,20 @@ body:is(.resting, :has(dialog[open])) .harbor * {
   }
   .goldHarbor .harbor::after {
     background-image: url(/harbor-pier-gold.webp);
+  }
+  .sunsetHarbor .harbor::before {
+    background-image: url(/harbor-pier-gold.webp);
+  }
+  .sunsetHarbor .harbor::after {
+    background-image: url(/harbor-pier-sunset.webp);
+  }
+  .eveningHarbor .harbor::before {
+    background-image: url(/harbor-pier-sunset.webp);
+  }
+  .eveningHarbor .harbor::after {
+    background-image:
+      radial-gradient(ellipse at 95% 70%, transparent 5%, #183785 32%),
+      url(/harbor-pier-sunset.webp);
   }
   .harbor .portSky,
   .harbor .lamp {

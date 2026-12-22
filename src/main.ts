@@ -520,9 +520,12 @@ function difficulty(i: number) {
     i === run.level && !finished(run) ? puzzleFor(run).band : maps[i].band;
   return band[0].toUpperCase() + band.slice(1);
 }
-function totals() {
+function starTotal() {
   const sum = (a: number, b: number) => a + b;
-  return `<p>★ ${data.best.reduce(sum, 0)} / ${maps.length * 3} · ${collection(data.best).earned} coins earned</p>`;
+  return `★ ${data.best.reduce(sum, 0)} / ${maps.length * 3}`;
+}
+function totals() {
+  return `<p>${starTotal()} · ${collection(data.best).earned} coins earned</p>`;
 }
 function results(celebrate = false, promoted = false, firstClear = false) {
   if (!run.lives) {
@@ -568,6 +571,13 @@ function results(celebrate = false, promoted = false, firstClear = false) {
     return;
   }
   const fleet = collection(data.best);
+  const available = balance(fleet.earned, data.shop);
+  const animate = celebrate && data.gain > 0 && !data.focusMode;
+  const payout = `<div class="payout${animate ? " paid" : ""}">
+    <div>Guild pay <strong>+${data.gain} coins</strong></div>
+    <div>Available <strong>${available} coins</strong></div>
+    ${data.focusMode ? "" : coin(200)}
+  </div>`;
   const upgraded = firstClear && fleet.seals === hulls[fleet.stage].seals;
   const reward =
     firstClear && fleet.completed[find.set] ? sets[find.set][1] : "";
@@ -591,8 +601,8 @@ function results(celebrate = false, promoted = false, firstClear = false) {
         ? "Mail run complete!"
         : "Chest opened!",
     data.focusMode
-      ? `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p><p>+${data.gain} coins · ${award}</p><p>${find.name} · ${find.use}</p>${news ? "<p>" + news + "</p>" : ""}${promoted ? "<p>" + rank.prize + " unlocked</p>" : ""}`
-      : `${summary}<b aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</b> <span>${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</span><p class="appraisal">${find.name} · ${appraisal} · <strong class="verdict">${find.stamp}</strong></p><p class="payoff">${find.use}</p>${news ? `<div class="shipNews">${news}</div>` : ""}<span class="guildPay">Guild pay +${data.gain} coins</span> ${benefit}${totals()}<div class="award${promoted ? " promoted" : ""}">${uniform}<div>${award}<small>${promoted ? rank.prize + " unlocked" : milestone(data.best)}</small></div></div>`,
+      ? `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p>${payout}<p>${award}</p><p>${find.name} · ${find.use}</p>${news ? "<p>" + news + "</p>" : ""}${promoted ? "<p>" + rank.prize + " unlocked</p>" : ""}`
+      : `${summary}<b aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</b> <span>${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</span><p class="appraisal">${find.name} · ${appraisal} · <strong class="verdict">${find.stamp}</strong></p><p class="payoff">${find.use}</p>${news ? `<div class="shipNews">${news}</div>` : ""}${starTotal()} · ${benefit}${payout}<div class="award${promoted ? " promoted" : ""}">${uniform}<div>${award}<small>${promoted ? rank.prize + " unlocked" : milestone(data.best)}</small></div></div>`,
     {
       ...(!last ? { "Next map": () => start(run.level + 1) } : {}),
       ...(!data.focusMode
@@ -1060,17 +1070,22 @@ function enterBoard() {
   performers.stage(run.level, guild(data.best).index);
   game.dataset.chapter = chapter.image;
   // Blend only the two adjacent times of day. Replays use the same light.
+  const evening = run.level >= 45;
+  game.classList.toggle("eveningHarbor", evening);
+  const sunset = run.level >= 40;
   const golden = run.level >= 35;
+  game.classList.toggle("sunsetHarbor", sunset);
   game.classList.toggle("lateHarbor", run.level >= 30);
   game.classList.toggle("goldHarbor", golden);
-  const blend = (run.level - (golden ? 34 : 29)) / 5;
+  const blend =
+    (run.level - (evening ? 44 : sunset ? 39 : golden ? 34 : 29)) / 5;
   game.style.setProperty(
     "--lightBlend",
     String(Math.min(1, Math.max(0, blend))),
   );
   game.style.setProperty(
     "--scene",
-    `url("/${golden ? "harbor-late" : chapter.image}.webp")`,
+    `url("/${evening ? "harbor-sunset" : sunset ? "harbor-gold" : golden ? "harbor-late" : chapter.image}.webp")`,
   );
   el("home").textContent = "☰ " + chapter.name;
   el("home").setAttribute("aria-label", "Main menu · " + chapter.name);
