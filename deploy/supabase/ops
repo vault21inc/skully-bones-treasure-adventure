@@ -1,0 +1,478 @@
+#!/usr/bin/env python3
+"""Owner-run private Supabase operations. No remote connections or Galaxy mutations."""
+import argparse
+import datetime
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+HERE = Path(__file__).resolve().parent
+ROOT = Path("/srv/skully-bones")
+ENV = ROOT / ".env"
+BACKUPS = ROOT / "backups"
+PROD = "skully-bones-prod"
+DRILL = "skully-bones-drill"
+GE = "galaxy-explorer-prod"
+SERVICES = {"db", "auth", "rest", "gateway"}
+SOCKET = "unix:///var/run/docker.sock"
+PORT = 18080
+MiB = 1024**2
+
+
+def require(ok, message):
+    """Fail before proceeding past an unmet deployment condition."""
+    if not ok:
+        raise SystemExit(message)
+
+
+def docker(*args, read=False, **kwargs):
+    """Use the local daemon explicitly. Do not inherit Compose overrides or remote contexts."""
+    env = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"]}
+    if read:
+        kwargs["stdout"] = subprocess.PIPE
+    result = subprocess.run(["docker", "--host", SOCKET, *args], env=env, check=True, **kwargs)
+    return result.stdout.decode().strip() if read else None
+
+
+def compose(*args, drill=False, **kwargs):
+    """Select the two fixed Skully projects, never a project inferred from the shell."""
+    return docker(
+        "compose",
+        "--project-name",
+        DRILL if drill else PROD,
+        "--env-file",
+        str(ENV),
+        "-f",
+        str(HERE / "compose.yaml"),
+        *args,
+        **kwargs,
+    )
+
+
+def galaxy():
+    """Check the audited release's running services and API without reading credentials."""
+    for service in ("postgres", "mcp", "api", "caddy", "backup"):
+        name = f"{GE}-{service}-1"
+        fmt = (
+            "{{.State.Status}}"
+            if service == "backup"
+            else "{{.State.Status}} {{.State.Health.Status}}"
+        )
+        status = docker("inspect", "-f", fmt, name, read=True)
+        require(
+            status == ("running" if service == "backup" else "running healthy"),
+            f"STOP: {name} reported {status}",
+        )
+    response = docker(
+        "exec", GE + "-caddy-1", "wget", "-T", "5", "-qO-", "http://api:3000/api/health", read=True
+    )
+    health = json.loads(response)["data"]
+    require(health["status"] == health["db"] == "ok", "STOP: Galaxy API or DB unhealthy")
+    print("Galaxy Explorer: services running, API and DB OK")
+
+
+def resources(minimum=750):
+    """Check available host memory and disk without counting swap as RAM."""
+    fields = Path("/proc/meminfo").read_text().splitlines()
+    available = next(
+        int(line.split()[1]) // 1024 for line in fields if line.startswith("MemAvailable:")
+    )
+    free = min(shutil.disk_usage(p).free for p in ("/srv", "/var/lib")) // MiB
+    print(f"Host: {available} MiB available RAM, {free} MiB free disk")
+    require(available >= minimum and free >= 10240, "STOP: insufficient operating reserve")
+
+
+def preflight():
+    """The private first deployment requires its own free loopback port and capacity."""
+    galaxy()
+    resources(2400)
+    print(docker("compose", "version", read=True))
+    print(docker("version", "--format", "Docker Engine {{.Server.Version}}", read=True))
+    print("Kernel:", os.uname().release)
+    print("Port 18080: checking availability")
+    require(
+        shutil.which("docker") and sys.version_info >= (3, 11),
+        "Requires existing Docker and Python 3.11+",
+    )
+    require(
+        docker("info", "--format", "{{.Architecture}}", read=True) in ("x86_64", "amd64"),
+        "Unexpected host architecture",
+    )
+    require(
+        not docker(
+            "ps",
+            "-aq",
+            "--filter",
+            "label=com.docker.compose.project=" + DRILL,
+            "--filter",
+            "status=running",
+            read=True,
+        ),
+        "A recovery drill is active",
+    )
+    require(
+        not docker("ps", "-q", "--filter", "publish=18080", read=True),
+        "A Docker container is using port 18080",
+    )
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", PORT))
+    print("Preflight passed. No services started.")
+
+
+def new_project(project):
+    """Refuse accidental secret replacement or reuse of a previous recovery database."""
+    volumes = docker("volume", "ls", "-q", read=True).splitlines()
+    require(
+        not any(v.startswith(project + "_") for v in volumes),
+        "Existing project volumes. Stop and review.",
+    )
+    require(
+        not docker(
+            "ps", "-aq", "--filter", "label=com.docker.compose.project=" + project, read=True
+        ),
+        "Existing project containers. Stop and review.",
+    )
+
+
+def initialize():
+    """Generate independent URL-safe secrets once, without placing values in shell history."""
+    new_project(PROD)
+    with ENV.open("x") as output:
+        os.fchmod(output.fileno(), 0o600)
+        for key in ("POSTGRES_PASSWORD", "JWT_SECRET"):
+            output.write(key + "=" + secrets.token_hex(32) + "\n")
+    print("Created private .env. Escrow it securely before starting the database.")
+
+
+def validate():
+    """Refuse sample values, shared files and unexpected Compose exposure."""
+    for path in ("envoy.yaml", "init/roles.sql", "init/privileges.sql"):
+        source = HERE / path
+        require(
+            source.is_file() and not source.is_symlink() and source.stat().st_mode & 0o004,
+            "Missing or unreadable bind file: " + path,
+        )
+    require(
+        not ENV.is_symlink()
+        and ENV.stat().st_uid == os.getuid()
+        and ENV.stat().st_mode & 0o777 == 0o600,
+        "Expected owner-only .env mode 600",
+    )
+    lines = ENV.read_text().splitlines()
+    require(
+        len(lines) == 2
+        and all(
+            re.fullmatch(key + "=[0-9a-f]{64}", line)
+            for key, line in zip(("POSTGRES_PASSWORD", "JWT_SECRET"), lines)
+        )
+        and lines[0].split("=")[1] != lines[1].split("=")[1],
+        "Invalid .env",
+    )
+    config = json.loads(compose("config", "--format", "json", read=True))
+    services = config["services"]
+    require(config["name"] == PROD and set(services) == SERVICES, "Unexpected Compose project")
+    ports = [
+        (n, p.get("host_ip"), str(p["published"]), p["target"])
+        for n, svc in services.items()
+        for p in svc.get("ports", [])
+    ]
+    require(ports == [("gateway", "127.0.0.1", "18080", 8000)], "Unexpected published ports")
+    require(
+        config["networks"]["backend"]["internal"]
+        and all(
+            not item.get("external") and item["name"].startswith(PROD + "_")
+            for kind in ("networks", "volumes")
+            for item in config[kind].values()
+        ),
+        "Unexpected shared volume or network",
+    )
+    for name, svc in services.items():
+        expected = {"backend", "loopback"} if name == "gateway" else {"backend"}
+        require(
+            set(svc["networks"]) == expected
+            and not svc.get("privileged")
+            and not svc.get("network_mode"),
+            "Unexpected service network or privileges",
+        )
+        require(
+            all(
+                m["type"] == "volume"
+                or (
+                    m["type"] == "bind"
+                    and m.get("read_only")
+                    and Path(m["source"]).resolve().is_relative_to(HERE)
+                )
+                for m in svc.get("volumes", [])
+            ),
+            "Unexpected writable or external bind mount",
+        )
+        require(
+            "@sha256:" in svc["image"] and svc.get("mem_limit") and svc.get("cpus"),
+            "Missing digest or resource limits: " + name,
+        )
+
+
+def probe(path, expected):
+    """Never follow redirects, use a proxy or print response bodies."""
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            return None
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    try:
+        with opener.open(f"http://127.0.0.1:{PORT}" + path, timeout=6) as result:
+            status = result.status
+    except urllib.error.HTTPError as error:
+        status = error.code
+    require(status == expected, f"Unexpected HTTP {status} for {path}")
+    print(path, status)
+
+
+def sql(statement, drill=False):
+    """Run a fixed query inside only the selected Skully database."""
+    return compose(
+        "exec",
+        "-T",
+        "db",
+        "psql",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "supabase_admin",
+        "-d",
+        "postgres",
+        "-c",
+        statement,
+        drill=drill,
+        read=True,
+    )
+
+
+def check():
+    """Exercise the gateway, auth migrations and the existing application independently."""
+    galaxy()
+    compose("ps")
+    require(
+        set(compose("ps", "--services", "--status", "running", read=True).splitlines()) == SERVICES,
+        "Some Skully services are not running",
+    )
+    for path, status in (
+        ("/auth/v1/health", 200),
+        ("/rest/v1/ready", 200),
+        ("/auth/v1/signup", 404),
+        ("/rest/v1/", 404),
+        ("/", 404),
+    ):
+        probe(path, status)
+    require(sql("SELECT to_regclass('auth.users') IS NOT NULL") == "t", "Auth migration missing")
+    ids = compose("ps", "-q", read=True).split()
+    require(len(ids) == 4, "Expected exactly four Skully containers")
+    for container in ids:
+        health = docker("inspect", "-f", "{{.State.Health.Status}}", container, read=True)
+        require(health == "healthy", "Container health: " + health)
+    docker("stats", "--no-stream", *ids)
+    resources()
+
+
+def start():
+    """Only start a stopped private stack. Stop it on a failed acceptance check."""
+    require(
+        not compose("ps", "--status", "running", "-q", read=True),
+        "Already running. Use check or explicitly stop first.",
+    )
+    preflight()
+    volumes = docker("volume", "ls", "-q", read=True).splitlines()
+    existing = [v for v in volumes if v.startswith(PROD + "_")]
+    require(
+        not existing or set(existing) == {PROD + "_pgdata", PROD + "_pgconfig"},
+        "Incomplete volume set. Stop and inspect.",
+    )
+    try:
+        compose("up", "-d", "--pull", "never", "--wait", "--wait-timeout", "240")
+        check()
+    except (Exception, SystemExit, KeyboardInterrupt):
+        print(
+            "Acceptance failed. Stopping only Skully services, retaining volumes.", file=sys.stderr
+        )
+        compose("stop", "-t", "45")
+        raise
+
+
+def digest(path):
+    """Hash large dumps without buffering them in memory."""
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def backup():
+    """Online logical backup of Auth and optional game data for this private phase."""
+    resources()
+    BACKUPS.mkdir(mode=0o700, exist_ok=True)
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    final = BACKUPS / (stamp + ".dump")
+    temp = final.with_suffix(".partial")
+    require(not final.exists(), "Backup exists")
+    require(not final.with_suffix(".sha256").exists(), "Checksum exists")
+    with temp.open("xb") as stream:
+        compose(
+            "exec",
+            "-T",
+            "db",
+            "pg_dump",
+            "-U",
+            "supabase_admin",
+            "-d",
+            "postgres",
+            "-Fc",
+            "-n",
+            "auth",
+            "-n",
+            "private",
+            stdout=stream,
+        )
+    with temp.open("rb") as stream:
+        listing = compose("exec", "-T", "db", "pg_restore", "--list", stdin=stream, read=True)
+    require("TABLE DATA auth users " in listing, "Backup missing auth.users")
+    temp.rename(final)
+    with final.with_suffix(".sha256").open("x") as stream:
+        stream.write(digest(final) + "  " + final.name + "\n")
+    print(
+        "Local backup:", final.name, final.stat().st_size, "bytes. Copy dump and checksum off-host."
+    )
+
+
+def restore(filename):
+    """Restore only to a new disposable project with no gateway or published ports."""
+    require(re.fullmatch(r"[0-9]{8}T[0-9]{6}Z\.dump", filename or ""), "Expected UTC dump basename")
+    dump = BACKUPS / filename
+    require(
+        not dump.is_symlink()
+        and digest(dump) + "  " + filename == dump.with_suffix(".sha256").read_text().strip(),
+        "Invalid backup checksum",
+    )
+    new_project(DRILL)
+    require(
+        not compose("ps", "--status", "running", "-q", read=True),
+        "Stop the private stack before the restore drill",
+    )
+    galaxy()
+    resources(1700)
+    try:
+        compose(
+            "up",
+            "-d",
+            "--no-deps",
+            "--pull",
+            "never",
+            "--wait",
+            "--wait-timeout",
+            "180",
+            "db",
+            drill=True,
+        )
+        with dump.open("rb") as stream:
+            compose(
+                "exec",
+                "-T",
+                "db",
+                "pg_restore",
+                "--clean",
+                "--if-exists",
+                "--single-transaction",
+                "--exit-on-error",
+                "-U",
+                "supabase_admin",
+                "-d",
+                "postgres",
+                drill=True,
+                stdin=stream,
+            )
+        print("Restored auth.users count:", sql("SELECT count(*) FROM auth.users", drill=True))
+        print(
+            "Restored game tables:",
+            sql("SELECT count(*) FROM pg_tables WHERE schemaname='private'", drill=True),
+        )
+    finally:
+        compose("stop", "-t", "45", "db", drill=True)
+    galaxy()
+    print("Drill database stopped. No automatic promotion or deletion.")
+
+
+def main():
+    """Require a named phase. No default install, migration or remote connection."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "action",
+        choices=[
+            "preflight",
+            "init",
+            "validate",
+            "pull",
+            "start",
+            "check",
+            "stop",
+            "backup",
+            "drill",
+        ],
+    )
+    parser.add_argument("dump", nargs="?")
+    options = parser.parse_args()
+    require((options.action == "drill") == bool(options.dump), "Only drill takes a dump filename")
+    require(
+        os.getuid() != 0 and socket.gethostname().split(".")[0] == "galaxy-explorer-prod",
+        "Expected deploy user on galaxy-explorer-prod",
+    )
+    if options.action == "preflight":
+        preflight()
+        return
+    require(
+        HERE.parent == ROOT / "releases",
+        "Run from an extracted release under /srv/skully-bones/releases",
+    )
+    require(
+        ROOT.stat().st_uid == os.getuid() and not ROOT.stat().st_mode & 0o077,
+        "Expected private owner-only root directory",
+    )
+    os.umask(0o077)
+    with (ROOT / ".ops-lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if options.action == "init":
+            preflight()
+            initialize()
+        if options.action == "stop":
+            compose("stop", "-t", "45")
+            galaxy()
+            return
+        validate()
+        if options.action == "pull":
+            preflight()
+            compose("pull")
+        elif options.action == "start":
+            start()
+        elif options.action == "check":
+            check()
+        elif options.action == "backup":
+            backup()
+        elif options.action == "drill":
+            restore(options.dump)
+        else:
+            print("Compose checks passed.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
+        sys.exit("STOP: " + str(exc))

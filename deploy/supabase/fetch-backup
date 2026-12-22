@@ -1,0 +1,18 @@
+#!/bin/bash
+# Owner-run on the Mac. Fetch only a timestamped pair into a new private folder.
+set -euo pipefail
+umask 077
+stamp=${1:-}
+target=${2:-}
+if [[ ! "$stamp" =~ ^[0-9]{8}T[0-9]{6}Z$ || "$target" != /* || $# != 2 ]]; then
+  echo "Usage: ./fetch-backup YYYYMMDDTHHMMSSZ /absolute/new/encrypted-folder" >&2
+  exit 2
+fi
+mkdir -m 700 "$target"
+cd "$target"
+remote=deploy@159.203.101.110:/srv/skully-bones/backups
+scp -o StrictHostKeyChecking=yes "$remote/$stamp.dump" "$remote/$stamp.sha256" .
+# Compare the digest of exactly the requested file, without trusting paths in a remote manifest.
+actual=$(shasum -a 256 "$stamp.dump")
+[[ "$actual" == "$(cat "$stamp.sha256")" ]] || { echo "Checksum mismatch. Do not use." >&2; exit 1; }
+echo "Verified local copy of $stamp.dump"
