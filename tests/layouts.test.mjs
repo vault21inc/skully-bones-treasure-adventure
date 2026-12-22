@@ -31,7 +31,7 @@ test("previous layouts resume safely until replay, including reloads and paid cl
     else delete globalThis.localStorage;
   });
   raw = JSON.stringify({ run: fresh(9), best: Array(10).fill(3) });
-  assert.deepEqual(load().best, [...Array(10).fill(3), ...Array(30).fill(0)]);
+  assert.deepEqual(load().best, [...Array(10).fill(3), ...Array(40).fill(0)]);
   for (let level = 25; level < 30; level++) {
     const old = JSON.parse(
       readFileSync("docs/phase-2/mail/v5/level_00" + (level + 1) + ".json"),

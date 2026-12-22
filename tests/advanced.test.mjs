@@ -37,7 +37,7 @@ function solutions(regions) {
   return answers;
 }
 
-test("campaign has 40 distinct, unique layouts and verified progression", () => {
+test("campaign has 50 distinct, unique layouts and verified progression", () => {
   assert.deepEqual(
     maps.map((m) => m.band),
     [
@@ -65,6 +65,16 @@ test("campaign has 40 distinct, unique layouts and verified progression", () => 
       "master",
       "hard",
       "master",
+      "medium",
+      "hard",
+      "master",
+      "hard",
+      "hard",
+      "medium",
+      "hard",
+      "master",
+      "hard",
+      "hard",
       "medium",
       "hard",
       "master",
@@ -197,7 +207,7 @@ test("campaign has 40 distinct, unique layouts and verified progression", () => 
     assert.equal(record(run, best), 100);
     assert.equal(record(run, best), 0);
   }
-  assert.equal(layouts.size, 40);
+  assert.equal(layouts.size, 50);
 });
 
 test("Clack proves each elimination without trusting guesses or exposing the Master technique", () => {

@@ -6,12 +6,12 @@ import { mapIds, maps, fresh, play, record } from "../src/game.ts";
 import { collection, finds, sets, repairText } from "../src/collection.ts";
 
 test("every campaign chest has a distinct find and a shelf", () => {
-  assert.equal(new Set(mapIds).size, 40);
-  assert.equal(new Set(finds.map((f) => f.name)).size, 40);
-  assert.equal(sets.length, 8);
+  assert.equal(new Set(mapIds).size, 50);
+  assert.equal(new Set(finds.map((f) => f.name)).size, 50);
+  assert.equal(sets.length, 10);
   assert.deepEqual(
     collection(maps.map(() => 3)).counts,
-    [5, 5, 5, 5, 5, 5, 5, 5],
+    [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
   );
   assert.deepEqual(
     finds.filter((f) => f.art).map((f) => f.art.number),
@@ -43,7 +43,7 @@ test("a missed dig gives no treasure, assisted clears count and replays only pay
   const fleet = collection(best);
   assert.equal(fleet.earned, 100);
   assert.equal(fleet.seals, 1);
-  assert.deepEqual(fleet.counts, [1, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(fleet.counts, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(solo, [0]);
 });
 test("each campaign clear restores the right drawing and the next ship milestone", () => {
@@ -57,7 +57,7 @@ test("each campaign clear restores the right drawing and the next ship milestone
     [20, "Small pirate ship"],
     [25, "Captain’s sloop"],
   ];
-  for (let n = 0; n <= 40; n++) {
+  for (let n = 0; n <= 50; n++) {
     const saved = Array.from({ length: n }, (_, i) => (i < 6 ? 3 : 2));
     const fleet = collection(saved);
     const stage = progression.findLastIndex(([min]) => n >= min);
@@ -75,14 +75,14 @@ test("each campaign clear restores the right drawing and the next ship milestone
     );
     assert.deepEqual(
       fleet.completed,
-      [17, 22, 23, 24, 25, 30, 35, 40].map((i) => n >= i),
+      [17, 22, 23, 24, 25, 30, 35, 40, 45, 50].map((i) => n >= i),
     );
     if (n === 10) assert.equal(fleet.earned, 840);
     for (let i = 0; i < n; i++) {
       assert.match(vessel(fleet, [], i), /class="inspection"/);
       assert.ok(repairText(fleet, i));
     }
-    const ship = vessel(fleet, [0, 1, 2, 3, 4, 5, 6, 7]);
+    const ship = vessel(fleet, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     assert.equal(
       (ship.match(/data-decoration=/g) || []).length,
       fleet.completed.filter(Boolean).length,
@@ -92,7 +92,7 @@ test("each campaign clear restores the right drawing and the next ship milestone
   }
   const sparse = collection([0, 0, 2]);
   assert.deepEqual(sparse.owned.slice(0, 3), [false, false, true]);
-  assert.deepEqual(sparse.counts, [0, 1, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(sparse.counts, [0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
 });
 test("later repairs change the ship while preserving the original finds", () => {
   const at = (n) => collection(Array(n).fill(2));

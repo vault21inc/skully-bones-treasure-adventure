@@ -114,7 +114,7 @@ test("The Misplaced Mail reproduces the published levels, proofs and reports aft
     .split("\n")
     .map(JSON.parse);
   const { entries } = generate(mail.recipes);
-  assert.equal(entries.length, 40);
+  assert.equal(entries.length, 50);
   assert.deepEqual(
     entries.slice(25).map((e) => e.report),
     reports,
@@ -139,6 +139,10 @@ test("The Misplaced Mail reproduces the published levels, proofs and reports aft
       );
       // Golden hour ends with a longer chain before the sixth placement.
       if (level.id === "level_0040") assert.ok(chains.at(-5) >= 3);
+      if (level.id === "level_0045") assert.ok(chains.at(-5) >= 2);
+      if (level.id === "level_0050") {
+        assert.deepEqual(chains.slice(-5), [3, 1, 1, 0, 0]);
+      }
       assert.equal(cascade, 2);
     }
   }

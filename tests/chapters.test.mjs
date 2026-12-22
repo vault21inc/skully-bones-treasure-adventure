@@ -12,7 +12,7 @@ test("saved map indices retain their chapter and heart rules", () => {
     ["Crooked Cove", 3, 0],
     ["Dead Man’s Lagoon", 2, 0],
   ];
-  assert.equal(maps.length, 40);
+  assert.equal(maps.length, 50);
   maps.slice(0, 25).forEach(({ band }, index) => {
     const chapter = index < 10 ? Math.floor(index / 3) : index < 18 ? 2 : 3;
     const [name, capacity, refill] = itinerary[chapter];

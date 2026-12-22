@@ -202,7 +202,7 @@ try {
   await tester.locator("#maps").filter({ hasText: "Map 11" }).waitFor();
   assert.equal(await testCells.count(), 64);
   assert.equal(await campaign(), prior);
-  for (let n = 26; n <= 40; n++) {
+  for (let n = 26; n <= 50; n++) {
     await tester.goto(base + "?playtest=" + n);
     await tester
       .locator("#maps")
@@ -251,7 +251,16 @@ try {
           .evaluate((el) => Number(getComputedStyle(el, "::before").opacity)),
         (((n - 31) % 5) + 1) / 5,
       );
-      if (n === 35 || n === 40)
+      if (n >= 46)
+        assert.equal(
+          await tester
+            .locator(".portSky")
+            .evaluate(
+              (el) => getComputedStyle(el, "::before").backgroundBlendMode,
+            ),
+          "color",
+        );
+      if (n === 35 || n === 40 || n === 45 || n === 50)
         await tester.evaluate(
           async (phase) => {
             for (const [target, pseudo, file] of [
@@ -271,13 +280,13 @@ try {
               await img.decode();
             }
           },
-          n === 35 ? "late" : "gold",
+          n === 35 ? "late" : n === 40 ? "gold" : "sunset",
         );
     }
     assert.equal(await testCells.count(), n === 30 ? 144 : 100);
     assert.equal(
       await tester.locator("#lives .full").count(),
-      [28, 30, 32, 35, 37, 40].includes(n) ? 2 : 3,
+      [28, 30, 32, 35, 37, 40, 45, 50].includes(n) ? 2 : 3,
     );
     assert.equal(await campaign(), prior);
   }
@@ -285,7 +294,7 @@ try {
   await tester.keyboard.press("Alt+Shift+k");
   await tester.getByLabel("Mistakes", { exact: true }).fill("3");
   await tester.keyboard.press("Enter");
-  await tester.getByText("Map 40 complete!", { exact: true }).waitFor();
+  await tester.getByText("Map 50 complete!", { exact: true }).waitFor();
   assert.match(await tester.locator("#panel").innerText(), /★☆☆.*3 mistakes/s);
   assert.equal(await campaign(), prior);
   await tester.goto(base + "?playtest=08");
@@ -602,7 +611,7 @@ try {
     await guest.evaluate(
       () => JSON.parse(localStorage.getItem("skully-biscuit-v1")).best,
     ),
-    Array(40).fill(0),
+    Array(50).fill(0),
   );
   const attempt = guest.locator("#board button");
   const dig = async (i) => attempt.nth(i).press("Enter");
@@ -820,7 +829,7 @@ try {
   await page.locator("#home").click();
   await inspect("menu");
   await tap("museum");
-  assert.match(await page.locator("#panel").innerText(), /0 \/ 40 finds/);
+  assert.match(await page.locator("#panel").innerText(), /0 \/ 50 finds/);
   assert.equal(await page.locator(".entries .unknown").count(), 5);
   await page.locator(".portBack").click();
   await tap("myShip");
@@ -1152,7 +1161,7 @@ try {
   await checkRest();
   const click = (s) => page.locator(s).click();
   await click("#maps");
-  assert.equal(await page.locator("dialog button:disabled").count(), 39);
+  assert.equal(await page.locator("dialog button:disabled").count(), 49);
   await page.getByText("Back", { exact: true }).click();
   assert.deepEqual(
     await page
@@ -1456,7 +1465,7 @@ try {
     await scene.evaluate((img) => img.decode());
     assert.equal(await scene.getAttribute("src"), "/find" + n + ".webp");
     const verdict = ["WORTHLESS", "NOT DEDUCTIBLE", "PERSONAL EXPENSE"][n - 1];
-    assert.equal(await page.locator("#panel strong").innerText(), verdict);
+    assert.equal(await page.locator("#panel .verdict").innerText(), verdict);
     assert.match(
       await page.locator("#panel").innerText(),
       [/dripping sock/i, /golden toilet plunger/i, /portrait of Skelly/i][
@@ -1504,6 +1513,10 @@ try {
       }
       await page.emulateMedia({ reducedMotion: "no-preference" });
     }
+    assert.equal(
+      await page.locator(".payout.paid strong").last().innerText(),
+      n * 100 + " coins",
+    );
     assert.equal(await page.locator(".soloSeal").count(), 1);
     assert.equal(
       await page.locator(".uniformChange .portrait").count(),
@@ -1525,7 +1538,7 @@ try {
       );
       assert.match(
         await page.locator("#panel").innerText(),
-        /Guild pay \+100 coins/,
+        /Guild pay\s+\+100 coins/,
       );
       assert.match(
         await page.locator(".award").innerText(),
@@ -1628,7 +1641,7 @@ try {
   await tap("lastChest");
   await locks(8);
   assert.equal(
-    await page.locator("#panel strong").innerText(),
+    await page.locator("#panel .verdict").innerText(),
     "PERSONAL EXPENSE",
   );
   assert.equal(await page.locator(".opening").count(), 0);
@@ -1679,6 +1692,7 @@ try {
   assert.equal(await page.locator("#lives .full").count(), 3);
   for (const i of solved.slice(1)) await cells.nth(i).press("Enter");
   assert.equal(await page.locator("#panel b").innerText(), "★★☆");
+  assert.equal(await page.locator(".payout.paid").count(), 0);
   assert.match(await page.locator("dialog").innerText(), /\+0 coins/);
 
   await pose("victory");
@@ -1794,7 +1808,7 @@ try {
     const lives = n === 10 || n >= 19 ? 2 : 3;
     assert.equal(await page.locator("#lives .full").count(), lives);
     await tap("maps");
-    assert.equal(await page.locator("dialog button:disabled").count(), 40 - n);
+    assert.equal(await page.locator("dialog button:disabled").count(), 50 - n);
     assert.deepEqual(await page.locator("#panel h3").allTextContents(), [
       "Biscuit Beach",
       "Shipwreck Shore",
@@ -1951,7 +1965,9 @@ try {
     await page.locator('[data-step="1"]').click();
   }
   assert.equal(visited.size, 25);
-  // Pass all three locked mail collections to wrap back to the first find.
+  // Pass all five locked mail collections to wrap back to the first find.
+  await page.locator('[data-step="1"]').click();
+  await page.locator('[data-step="1"]').click();
   await page.locator('[data-step="1"]').click();
   await page.locator('[data-step="1"]').click();
   await page.locator('[data-step="1"]').click();
@@ -1991,7 +2007,7 @@ try {
   assert.match(await page.locator("#action").innerText(), /Map 26/);
   await tap("play");
   await page.getByText("Dig in · Map 26").click();
-  for (let n = 26; n <= 40; n++) {
+  for (let n = 26; n <= 50; n++) {
     if (n > 26) await page.getByText("Next map").click();
     assert.match(await page.locator("#home").innerText(), /Buccaneer Isles/);
     const level = JSON.parse(
@@ -2000,7 +2016,7 @@ try {
     for (const [r, c] of level.solution)
       await cells.nth(r * level.size + c).press("Enter");
     await page
-      .getByText(n === 40 ? "Mail run complete!" : "Chest opened!")
+      .getByText(n === 50 ? "Mail run complete!" : "Chest opened!")
       .waitFor();
     await page
       .locator(".reveal img")
@@ -2025,8 +2041,16 @@ try {
   await tap("decoration");
   await page.locator('[data-step="-1"]').click();
   await tap("decoration");
+  await page.locator('[data-step="-1"]').click();
+  await tap("decoration");
+  await page.locator('[data-step="-1"]').click();
+  await tap("decoration");
   await tap("viewShip");
   for (const selector of [
+    'img[src="/finds/50.svg"]',
+    '[data-decoration="9"]',
+    'img[src="/finds/45.svg"]',
+    '[data-decoration="8"]',
     'img[src="/finds/40.svg"]',
     '[data-decoration="7"]',
     'img[src="/finds/35.svg"]',
