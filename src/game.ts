@@ -94,6 +94,16 @@ import map37 from "../docs/phase-2/mail/levels/level_0037.json" with { type: "js
 import map38 from "../docs/phase-2/mail/levels/level_0038.json" with { type: "json" };
 import map39 from "../docs/phase-2/mail/levels/level_0039.json" with { type: "json" };
 import map40 from "../docs/phase-2/mail/levels/level_0040.json" with { type: "json" };
+import map41 from "../docs/phase-2/mail/levels/level_0041.json" with { type: "json" };
+import map42 from "../docs/phase-2/mail/levels/level_0042.json" with { type: "json" };
+import map43 from "../docs/phase-2/mail/levels/level_0043.json" with { type: "json" };
+import map44 from "../docs/phase-2/mail/levels/level_0044.json" with { type: "json" };
+import map45 from "../docs/phase-2/mail/levels/level_0045.json" with { type: "json" };
+import map46 from "../docs/phase-2/mail/levels/level_0046.json" with { type: "json" };
+import map47 from "../docs/phase-2/mail/levels/level_0047.json" with { type: "json" };
+import map48 from "../docs/phase-2/mail/levels/level_0048.json" with { type: "json" };
+import map49 from "../docs/phase-2/mail/levels/level_0049.json" with { type: "json" };
+import map50 from "../docs/phase-2/mail/levels/level_0050.json" with { type: "json" };
 
 const campaign = [
   first,
@@ -136,6 +146,16 @@ const campaign = [
   map38,
   map39,
   map40,
+  map41,
+  map42,
+  map43,
+  map44,
+  map45,
+  map46,
+  map47,
+  map48,
+  map49,
+  map50,
 ];
 export const mapIds = campaign.map((level) => level.id);
 export const maps = campaign.map(unpack);

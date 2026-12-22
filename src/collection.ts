@@ -10,6 +10,8 @@ export const sets = [
   ["The Misplaced Mail", "Express delivery pennant"],
   ["Parcel Patrol", "Winged seal"],
   ["The Night Shift", "Sunburst badge"],
+  ["Last Call", "Twilight pennant"],
+  ["Homeward Bound", "North Star"],
 ] as const;
 
 type Entry = {
@@ -349,15 +351,87 @@ const catalogue: Record<string, Entry> = {
     "First delivery at dusk!",
     "Legendary",
   ),
+  level_0041: find(
+    8,
+    "Bent coat hanger",
+    "STRAIGHTENED",
+    "Skelly bends the hanger into a bracket for the mail bell.",
+    "It was straight for a whole minute.",
+  ),
+  level_0042: find(
+    8,
+    "Cracked teacup",
+    "RESONANT",
+    "Clack hangs the cup upside down on the bracket.",
+    "Tea time is officially over.",
+  ),
+  level_0043: find(
+    8,
+    "Stray marble",
+    "ROUND",
+    "Skelly ties the marble inside the cup as a clapper.",
+    "Found my last marble!",
+  ),
+  level_0044: find(
+    8,
+    "Curtain tassel",
+    "PULL HERE",
+    "Skelly threads the tassel through the bracket so Clack can reach it.",
+    "He says the deck is too low.",
+    "Rare",
+  ),
+  level_0045: find(
+    8,
+    "Dusk bell",
+    "LAST CALL",
+    "Clack rings the bell for the last mail boat. Every gull in the harbor turns up for tea.",
+    "Who sent the invitations?",
+    "Legendary",
+  ),
+  level_0046: find(
+    9,
+    "Tin lid",
+    "SEAWORTHY",
+    "Skelly bolts the lid to the rail as a compass base.",
+    "Still smells like sardines.",
+  ),
+  level_0047: find(
+    9,
+    "Fridge magnet",
+    "ATTRACTIVE",
+    "Clack strokes a needle with the magnet to make it point north.",
+    "The fridge misses me.",
+  ),
+  level_0048: find(
+    9,
+    "Bottle cork",
+    "AFLOAT",
+    "Skelly floats the needle on a slice of cork in the lid.",
+    "No swimming lessons needed.",
+  ),
+  level_0049: find(
+    9,
+    "Jam jar",
+    "WEATHERPROOF",
+    "Clack fits the glass over the needle to keep the spray out.",
+    "And the jam in.",
+    "Rare",
+  ),
+  level_0050: find(
+    9,
+    "Homeward compass",
+    "DELIVERED",
+    "The compass guides the last mail boat home. The missing letter was addressed to Clack.",
+    "A bill for five stamps!",
+    "Legendary",
+  ),
 };
 
 export function relicFile(key: number | string) {
   return (
     "/finds/" +
     key +
-    (key === "set5" || key === "set6" || key === "set7" || Number(key) > 25
-      ? ".svg"
-      : ".webp")
+    (/^set[5-9]$/.test(String(key)) || Number(key) > 25 ? ".svg" : ".webp")
   );
 }
 
