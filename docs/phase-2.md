@@ -2,7 +2,7 @@
 
 December 17, 2026 · Browser layout version 5 · Maps 01–25
 
-**Reference replay passed.** Starting at the source searches, all 25 level JSON files, 25 deduction traces and the complete [selection report](phase-1k/resistance/report.jsonl) matched the shipped fixtures byte for byte. These are the comparison targets for the TypeScript generator port. The reference remains frozen at 25. The live campaign continues through Map 30.
+**Reference replay passed.** Starting at the source searches, all 25 level JSON files, 25 deduction traces and the complete [selection report](phase-1k/resistance/report.jsonl) matched the shipped fixtures byte for byte. These are the comparison targets for the TypeScript generator port. The reference remains frozen at 25. The live campaign continues through Map 50.
 
 | Band | Maps | Median pacing score range across maps | Median late decisions per map | Mean blind clear chance |
 | --- | ---: | ---: | ---: | ---: |
@@ -13,7 +13,7 @@ December 17, 2026 · Browser layout version 5 · Maps 01–25
 
 - The pack has twelve 8×8, nine 10×10 and four 12×12 boards. All have complete connected regions, exactly one solution and a full deduction proof from empty. All 200 orientation checks produced the transformed answer and retained the published band. No two layouts coincide after rotation, reflection or island relabeling.
 - [Browser checks](../tests/advanced.test.mjs) independently enumerate answers and now compare the actual imported IDs, order, sizes, cells, answers and bands with the audited fixtures. The [blind play test](../tests/resistance.test.mjs) independently matches both reach-five and clear probabilities. All 19 Hard and Master boards meet the [selection limits](phase-1k/resistance/README.md). These odds model one attempt using a specific smallest-island strategy. They do not estimate human solve rates.
-- The opening three maps tie at zero because they use only Giveaway Cell. Map 04 has zero median late decisions. For Maps 26–40 review the opening pattern and forced finish by hand alongside the score. A valid proof establishes that guessing is unnecessary. Difficulty and motivation still need playtests.
+- The opening three maps tie at zero because they use only Giveaway Cell. Map 04 has zero median late decisions. For Maps 26–50 review the opening pattern and forced finish by hand alongside the score. A valid proof establishes that guessing is unnecessary. Difficulty and motivation still need playtests.
 
 ## Reference replay
 
@@ -91,6 +91,16 @@ Layout version 6 carries Captain-level play into the Buccaneer Isles. The aftern
 | 38 | Medium | 10×10 | 42 | 1 0 1 0 0 1 1 1 0 0 | — |
 | 39 | Hard | 10×10 | 42 | 2 0 0 0 0 4 2 1 0 0 | 13.67% |
 | 40 | Master | 10×10 | 59 | 4 1 0 0 0 3 1 1 0 0 | 2.64% |
+| 41 | Hard | 10×10 | 57 | 8 0 0 0 0 1 1 1 0 0 | 10.52% |
+| 42 | Hard | 10×10 | 48 | 1 1 0 3 3 1 1 1 0 0 | 9.56% |
+| 43 | Medium | 10×10 | 39 | 1 0 0 0 0 1 2 1 0 0 | — |
+| 44 | Hard | 10×10 | 50 | 2 6 0 0 0 2 1 1 0 0 | 12.65% |
+| 45 | Master | 10×10 | 51 | 2 0 0 0 0 2 1 1 0 0 | 1.53% |
+| 46 | Hard | 10×10 | 53 | 5 0 0 0 0 1 1 1 0 0 | 16.26% |
+| 47 | Hard | 10×10 | 50 | 3 0 0 0 1 1 1 1 0 0 | 15.54% |
+| 48 | Medium | 10×10 | 39 | 1 0 0 0 0 2 1 1 0 0 | — |
+| 49 | Hard | 10×10 | 59.5 | 5 1 0 1 0 1 1 1 0 0 | 13.54% |
+| 50 | Master | 10×10 | 55 | 2 0 1 0 0 3 1 1 0 0 | 2.10% |
 
 Each board needs fresh eliminations with five, four and three tokens left in all eight orientations of the reference solve. The last two placements are forced. Other solve orders may differ. Map 28 has an eight-step opening and a five-step chain before placement six. Map 29 restores one heart per find and uses short deductions. Map 30 broadens the search to twelve islands and requires higher-order confinement twice in its published proof. Pacing scores summarize deduction timing and variety. Blind clear estimates one smallest-island attempt under the live heart rules. Test the perceived difficulty with players.
 
@@ -98,4 +108,8 @@ Maps 31–35 use 10×10 grids to keep cells readable on phones. Map 32 opens wit
 
 Maps 36–40 keep the 10×10 grid. Compare the two chains of three eliminations that open Map 36 with the late chains of four and two on Map 39. Map 38 restores a heart per find. Map 40 requires three eliminations with five tokens remaining in every reference orientation. Check whether players still pause there after using automatic marks. Each step of golden hour brings a new music cue and a find for The Night Shift. Map 40 installs the mail beacon. Completing the set unlocks the Sunburst badge.
 
-The [manifest](phase-2/mail/manifest.json) records all 40 recipes in order. Run `npm test` to replay it, compare the [fifteen mail proofs](phase-2/mail/traces) and [report](phase-2/mail/report.jsonl), check symmetry across the full pack and independently simulate guessing. The first 25 keep their original files. The browser test resumes a named ship from an older save, clears the fifteen mail maps and equips all three rewards.
+Maps 41–45 keep the 10×10 grid through sunset. Map 42 requires eliminations before seven of its ten placements. Map 45 uses higher-order confinement early. Check whether the quick middle on Maps 41 and 45 makes the fresh deductions with five tokens remaining more surprising. Each map has a new score and find for Last Call. Map 45 mounts the dusk bell and the full set unlocks the Twilight pennant.
+
+Maps 46–50 move from sunset to moonlight. Map 47 requires fresh eliminations before placements five through eight. Map 48 restores one heart per find. Map 49 spreads six deduction breaks across ten placements. Map 50 uses all five deduction families. With five tokens left, two Confinement steps lead to a Touch-All elimination in the published proof. Fresh eliminations follow with four and three remaining. All eight reference orientations finish with the same 3–1–1–0–0 pattern. Completing Homeward Bound installs the compass and unlocks the North Star. The Mail Schooner is planned for Phase 3A.
+
+The [manifest](phase-2/mail/manifest.json) records all 50 recipes in order. Run `npm test` to replay it, compare the [twenty-five mail proofs](phase-2/mail/traces) and [report](phase-2/mail/report.jsonl), check symmetry across the full pack and independently simulate guessing. The first 25 keep their original files. The browser test resumes a named ship from an older save, clears the twenty-five mail maps and equips all five rewards.

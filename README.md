@@ -1,10 +1,14 @@
 # Skully Bones Treasure Adventure
 
-Play 40 verified maps across Biscuit Beach, Shipwreck Shore, Crooked Cove, Dead Man’s Lagoon and the Buccaneer Isles as a guest. On Node 24 or newer, use `npm ci` and `npm run dev`. Open the local URL printed by Vite. Use the same browser and URL to resume. The small save lives in localStorage. Clearing site data clears progress. No accounts, remote requests or payment flow.
+Play 50 verified maps across Biscuit Beach, Shipwreck Shore, Crooked Cove, Dead Man’s Lagoon and the Buccaneer Isles as a guest. On Node 24 or newer, use `npm ci` and `npm run dev`. Open the local URL printed by Vite. Use the same browser and URL to resume. The small save lives in localStorage. Clearing site data clears progress. No accounts, remote requests or payment flow.
+
+**Voyage log** — Open `?activity=local` on the same browser and origin to review campaign and playtest attempts. Select a map, step through moves or play at 1×, 2× or 4×. The map breakdown covers the latest 1,000 events. Selecting an attempt loads all its stored positions. Active time counts up to 30 seconds between actions and skips hidden time. Anyone sharing this browser profile can see the same local log.
+
+The browser stores moves in IndexedDB and briefly journals pending writes in sessionStorage. The previous tab-only rehearsal buffers are not imported. Clearing site data also clears the game save. No activity leaves the browser. The server modules are unconnected source, with no live database, sign-in or email delivery. After building, run `node tests/activity-browser.mjs` for the local replay checks alongside the existing browser suite.
 
 **Adventure and Focus** — Tap Focus below the map or choose Focus Mode in Settings for a flat grid, silent play and short results. Dots show automatic exclusions, X marks are your notes, checks are finds and red diamonds show misses. Tap Adventure to restore the scenery and your sound preferences. Both views share your attempt, tools and rewards. The choice is saved with the campaign or the current playtest map. See the [Phase 1K plan](docs/implementation-plan.md#phase-1k--validate-the-game) and [competitive research](docs/competitive-research.md).
 
-**Playtest shortcuts** — Append `?playtest=09` through `?playtest=40` to jump directly to a challenge, even on a fresh device. Try `?playtest=26` for Hard, `?playtest=28` for 10×10 Master or `?playtest=40` for the golden hour Master finale. Tap the map number or Playtest badge to switch between them. Each attempt survives refreshes in that tab. Restart for a clean board. The main menu returns to the normal campaign. Test solves leave campaign progress, unlocks and rewards unchanged.
+**Playtest shortcuts** — Append `?playtest=09` through `?playtest=50` to jump directly to a challenge, even on a fresh device. Try `?playtest=26` for Hard, `?playtest=28` for 10×10 Master or `?playtest=50` for the evening Master finale. Tap the map number or Playtest badge to switch between them. Each attempt survives refreshes in that tab. Restart for a clean board. The main menu returns to the normal campaign. Test solves leave campaign progress, unlocks and rewards unchanged.
 
 **Tap or left-click** an empty square to dig. A miss costs one heart and leaves a random piece of junk with a red badge. **Hold or right-click** to toggle a pebble-and-shell X for free. After the X appears, drag to mark more squares. Start on an X to erase marks instead. Undo works one square at a time. Erase your note before digging. Undo only affects removable marks. Each island, row and column needs one token. Tokens cannot touch, even diagonally. Skulls are automatic. The gear opens rules, accessibility and audio settings. Use the map menu for scores and replay. Switching maps clears the active attempt after confirmation.
 
@@ -12,13 +16,13 @@ Each new dig plays a sandy scoop. A miss adds a short fart and uncovers a boot, 
 
 The [encore voyage](docs/phase-1k.md#encore-voyage) starts after the original ten maps. Maps 11–14 use 8×8 grids, 15–22 use 10×10 and 23–25 use 12×12. All Hard and Master boards now pass the [guess resistance checks](docs/phase-1k/resistance/README.md). Previous scores and in-progress campaign layouts carry over. Restart to try a replacement board.
 
-After Map 25, continue to [The Misplaced Mail](docs/phase-2.md#the-misplaced-mail) in the Buccaneer Isles. Collect five mail finds to repair the mailbox on the Captain’s sloop and unlock the Express delivery pennant.
+After Map 25, continue to [The Misplaced Mail](docs/phase-2.md#the-misplaced-mail) in the Buccaneer Isles. Collect five mail finds to repair the mailbox on the Captain’s sloop and unlock the Express delivery pennant. Finish Homeward Bound on Maps 46–50 to install the compass and unlock the North Star decoration.
 
 ## Hearts and scoring
 
 Start by looking for an island with just one square. Every island needs a coin, so that square is a sure find. Then look for a row, column or island with only one opening.
 
-Maps 01–03 are Easy and refill all three hearts on a find. Medium maps 04–06, 29, 33 and 38 restore one heart per find. Hard maps 07–09, 11–18, 26–27, 31, 34, 36 and 39 start with three hearts. Master maps 10, 19–25, 28, 30, 32, 35, 37 and 40 start with two. Neither gives refills. A miss stays on your scorecard after a refill. Finish with zero mistakes for three stars and 100 coins, one or two mistakes for two stars and 60 coins, or three or more mistakes for one star and 30 coins. Improving a previous score pays the difference. Running out of hearts ends the attempt.
+Maps 01–03 are Easy and refill all three hearts on a find. Medium maps 04–06, 29, 33, 38, 43 and 48 restore one heart per find. Hard maps 07–09, 11–18, 26–27, 31, 34, 36, 39, 41–42, 44, 46–47 and 49 start with three hearts. Master maps 10, 19–25, 28, 30, 32, 35, 37, 40, 45 and 50 start with two. Neither gives refills. A miss stays on your scorecard after a refill. Finish with zero mistakes for three stars and 100 coins, one or two mistakes for two stars and 60 coins, or three or more mistakes for one star and 30 coins. Improving a previous score pays the difference. Running out of hearts ends the attempt.
 
 ## Ask Clack
 
@@ -34,15 +38,15 @@ Clear a new map to earn a Guild seal. The first seal unlocks the spyglass and th
 
 ## Phase 1L playtest
 
-Each of the 40 campaign maps has a fixed treasure. Clear it once, with or without hints, to earn the find and a Guild seal. Returning guests get credit for previous clears. Replays can improve scores. Focus Mode awards the same finds with a text summary. Bootcamp and direct playtest links leave the campaign collection alone.
+Each of the 50 campaign maps has a fixed treasure. Clear it once, with or without hints, to earn the find and a Guild seal. Returning guests get credit for previous clears. Replays can improve scores. Focus Mode awards the same finds with a text summary. Bootcamp and direct playtest links leave the campaign collection alone.
 
 In Adventure, try **View ship** after a chest. From the dock or Guild book, open **My Ship** to inspect repairs by tapping the ship or choosing an item from the scrolling row. The hull changes at 1, 3, 5, 10, 15, 20 and 25 seals. Look for the first sock in the Captain’s sloop, then choose **Name your ship**.
 
-In **Treasure Museum**, browse the eight collections with the arrows. Select a find, choose **View on ship**, then go Back to the same page. Complete a set of five to equip its free decoration on that page. The dock remembers your ship name and decorations on reload.
+In **Treasure Museum**, browse the ten collections with the arrows. Select a find, choose **View on ship**, then go Back to the same page. Complete a set of five to equip its free decoration on that page. The dock remembers your ship name and decorations on reload.
 
 Open the **Trading Post** from the dock or **My Ship**. Pick a flag (60 coins), hull finish (140), sail (250) or figurehead (350). **Preview on ship** is free. **Buy & equip** shows the price and remaining balance before you confirm. Each purchase is permanent in this browser’s campaign save. Switch among owned items or restore the original look for free. Sails bought early appear when you clear Map 06.
 
-The dock shows coins available to spend. Your lifetime earnings in the Museum and on the map selection screen stay the same when you shop. The 12 [cosmetics](docs/concept-art/phase-1l-runtime.md#trading-post) cost 2,400 coins altogether. Perfect scores across 40 maps earn 4,000. All repairs, set rewards and ranks are free.
+The dock shows coins available to spend. Your lifetime earnings in the Museum and on the map selection screen stay the same when you shop. The 12 [cosmetics](docs/concept-art/phase-1l-runtime.md#trading-post) cost 2,400 coins altogether. Perfect scores across 50 maps earn 5,000. All repairs, set rewards and ranks are free.
 
 See the [playtest plan](docs/implementation-plan.md#phase-1l--treasure-and-progression), [official Skelly](docs/concept-art/phase-1l-skelly.md) and [browser captures](docs/concept-art/phase-1l-runtime.md).
 
@@ -50,7 +54,7 @@ See the [playtest plan](docs/implementation-plan.md#phase-1l--treasure-and-progr
 
 - Run `npm run generator -- verify` to rebuild Maps 01–25 from seeds and compare levels, proofs and grading reports. The [TypeScript generator guide](docs/phase-2.md) covers offline candidate scans and verified exports.
 - [Offline puzzle tools](docs/phase-1k.md) live in this repo. Run `dart pub get --enforce-lockfile` once, then `dart test packages/puzzle_core tools/level_generator` and `(cd docs/phase-1h && dart check.dart --current --report)`. Dart is optional for browser development.
-- `npm test` checks the [opening maps](docs/phase-0a/README.md), [Map 04](docs/phase-1f/README.md), [Maps 05–06](docs/phase-1h/README.md), [Maps 07–25 and their blind play odds](docs/phase-1k/resistance/README.md), Clack’s hints, scoring, undo, adjacency, collections, ship milestones and Trading Post purchases.
+- `npm test` checks the [opening maps](docs/phase-0a/README.md), [Map 04](docs/phase-1f/README.md), [Maps 05–06](docs/phase-1h/README.md), [Maps 07–25 and their blind play odds](docs/phase-1k/resistance/README.md), [Maps 26–50 and their deduction proofs](docs/phase-2.md#the-misplaced-mail), Clack’s hints, scoring, undo, adjacency, collections, ship milestones and Trading Post purchases.
 - `npm run build` type-checks and creates the static site in dist.
-- `npm run test:browser` serves that build locally and tests all 25 maps with Playwright. It also checks the shop, including cancelling, reloading and failed saves. Install its browser with `npx playwright install chromium` or set CHROME_PATH to a Chrome executable. Set SHOTS to an existing folder to capture viewport screenshots.
+- `npm run test:browser` serves that build locally and tests all 50 maps with Playwright. It also checks the shop, including cancelling, reloading and failed saves. Install its browser with `npx playwright install chromium` or set CHROME_PATH to a Chrome executable. Set SHOTS to an existing folder to capture viewport screenshots.
 - See the [official implementation plan](docs/implementation-plan.md) for production scope and pending playtests.
