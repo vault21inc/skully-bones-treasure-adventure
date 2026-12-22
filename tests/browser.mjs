@@ -372,6 +372,7 @@ try {
   const washes = () => coach.evaluate(() => window.washes);
   await coach.clock.install();
   await coach.goto(server.resolvedUrls.local[0]);
+  await coach.locator("#landing.intro").waitFor();
   const press = (id) => coach.locator("#" + id).click();
   // Autoplay may already be allowed. Test both ways without leaving the title.
   if ((await coach.locator("#titleSound").innerText()).includes("Play sound"))

@@ -1,3 +1,4 @@
+import { recorder } from "./activity.ts";
 import { balance } from "./trade.ts";
 import { scores } from "./scores.ts";
 import { chapters } from "./chapters.ts";
@@ -52,6 +53,7 @@ const harbor = port(data, panel, (shop = data.shop) => {
   return true;
 });
 let run = data.run;
+const capture = recorder(String(playtestLevel ?? "campaign"));
 
 let tool: Tool | undefined;
 let selected = -1;
@@ -428,6 +430,9 @@ function act(i: number, dig: boolean) {
   const before = run.lives;
   const result = play(run, i, dig);
   if (result === "locked") return;
+  if (result === "marked")
+    capture(run, run.marks.includes(i) ? "mark" : "erase", i);
+  else if (result !== "clear") capture(run, result, i);
 
   let note = "";
   const previous = guild(data.best);
@@ -480,8 +485,9 @@ function start(level: number) {
     !data.best[level] &&
     run.level !== level;
   dialog.close();
+  if (!finished(run)) capture(run, run.level === level ? "restart" : "leave");
   data.run = run = fresh(level);
-  enterBoard();
+  enterBoard(true);
   cells.forEach((c, i) => (c.tabIndex = i === 0 ? 0 : -1));
   if (level === 1 && data.best[0] && !data.best[1] && !data.spyglassSeen) {
     data.spyglassSeen = true;
@@ -715,6 +721,7 @@ function askClack() {
   const portrait = data.focusMode ? "" : '<div class="teacher advisor"></div>';
   const showClue = () => {
     const clue = consult(run);
+    if (clue || run.clue) capture(run, "hint");
     if (!clue) {
       render();
       panel(
@@ -837,6 +844,7 @@ function bootcamp(advanced = false, onward?: () => void) {
   const wasMenu = !landing.hidden,
     returning = data.started;
   close();
+  if (!game.hidden) capture(run, "pause");
   landing.hidden = game.hidden = true;
   if (audio) syncAmbience();
   training(
@@ -954,7 +962,9 @@ el("tools").onclick = () => {
 };
 el("undo").onclick = () => {
   endTool();
+  const cell = run.undo.at(-1);
   undo(run);
+  if (cell !== undefined && !finished(run)) capture(run, "undo", cell);
 
   render();
 };
@@ -1008,6 +1018,7 @@ function testCompletion() {
     close();
     endTool();
     data.run = run = attempt;
+    capture(run, "resume");
     act(puzzle.solution.at(-1)!, true);
   };
 }
@@ -1061,7 +1072,8 @@ const chat = crewChat(
     !finished(run),
 );
 dialog.addEventListener("close", chat.reset);
-function enterBoard() {
+function enterBoard(newAttempt = false) {
+  capture(run, newAttempt ? "start" : "resume");
   close();
   endTool();
   data.started = true;
@@ -1112,7 +1124,11 @@ function paintShip(title = false) {
     ? `Next · ${fleet.next.name} · ${fleet.seals}/${fleet.next.seals}`
     : data.shipName || fleet.hull;
 }
+document.addEventListener("visibilitychange", () => {
+  if (!game.hidden) capture(run, document.hidden ? "pause" : "resume");
+});
 function showMenu(title = false) {
+  if (!game.hidden) capture(run, "pause");
   if (playtesting) {
     const url = new URL(location.href);
     url.searchParams.delete("playtest");
@@ -1158,7 +1174,7 @@ function continueLevel() {
     ? run.level + 1
     : run.level;
 }
-el("lastChest").onclick = enterBoard;
+el("lastChest").onclick = () => enterBoard();
 el("play").onclick = () => {
   chime([523, 659, 784]);
   if (continueLevel() !== run.level) start(continueLevel());

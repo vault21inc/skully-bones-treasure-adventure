@@ -184,6 +184,10 @@
       <h2 id="title"></h2>
       <div id="panel"></div>
     </dialog>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module">
+      if (new URLSearchParams(location.search).get("activity") === "local")
+        import("./src/viewer.ts");
+      else import("./src/main.ts");
+    </script>
   </body>
 </html>
