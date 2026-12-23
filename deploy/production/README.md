@@ -1,4 +1,4 @@
-See the [app-006 upgrade and recovery guide](upgrade.md). After migration 005, use app-006 for backups and app-004 for emergency web rollback. The [app-005 notes](upgrade.md#previous-release--app-005--guild-ledger-and-map-rewards) describe the previous schema. The app-001 notes below are historical. Do not repeat initial provisioning.
+See the [app-008 upgrade and recovery guide](upgrade.md). This web release keeps migration 005 and supports rollback to app-007. The app-001 notes below are historical. Do not repeat initial provisioning.
 
 # Skully Bones production • app-001
 

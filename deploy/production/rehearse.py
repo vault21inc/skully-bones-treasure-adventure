@@ -40,14 +40,14 @@ def smoke(folder):
         run(
             "image",
             "inspect",
-            "skully-bones:app-006",
+            "skully-bones:app-008",
             "--format",
             "{{.Os}}/{{.Architecture}} {{.Config.User}}",
         )
         == "linux/amd64 node",
         "Wrong app image",
     )
-    release = folder / "releases/app-006"
+    release = folder / "releases/app-008"
     release.mkdir(parents=True)
     config = release / "compose.yaml"
     config.write_bytes((here / "compose.yaml").read_bytes())
@@ -263,7 +263,12 @@ async function request(path, payload) {
  });req.on('error',reject);req.end(payload && JSON.stringify(payload));
  });
 }
-assert.equal((await request('/'))[0],200);
+const [homeStatus,home]=await request('/');
+assert.equal(homeStatus,200);
+assert.ok(home.includes('id="myCrew"'));
+assert.ok(home.includes('https://skullybonesgame.com/skully-bones-share.jpg'));
+for(const file of ['/favicon.svg','/favicon.ico','/apple-touch-icon.png','/skully-bones-share.jpg'])
+  assert.equal((await request(file))[0],200);
 assert.equal((await request('/apple-sign-in.png'))[0],200);
 for(const file of ['/my-record.webp','/my-crew.webp','/crew-badges.webp','/skelly/ledger.webp'])
   assert.equal((await request(file))[0],200);
@@ -310,6 +315,39 @@ console.log('AMD64 web, DB health, guest, owner denial and GoTrue Google redirec
         sql((server / "migrations/005_multi_crew.sql").read_text())
         check(ready(sql), "Check private crew grants")
         print("Migrations 004 and 005 and private crew grants passed")
+        # Use the packaged code and separate PostgreSQL connections for a group invite.
+        sql(
+            """WITH accounts AS (
+                INSERT INTO auth.users(id) SELECT gen_random_uuid() FROM generate_series(1,3)
+                RETURNING id
+            ) INSERT INTO private.players(auth_user_id,registered_at,display_name)
+              SELECT id,now(),'Crew tester' FROM accounts"""
+        )
+        print(run(
+            *cmd, "exec", "-T", "web", "node", "--input-type=module", "-",
+            data="""
+import assert from 'node:assert/strict';
+import { pool } from './server/production.mjs';
+import { store } from './server/app.mjs';
+import { changeCrew, crewState } from './server/crews.ts';
+const game=pool('game'), db=store(game);
+try {
+  const {rows}=await db.query("SELECT id FROM private.players WHERE display_name='Crew tester'");
+  assert.equal(rows.length,3);
+  const [sender,...friends]=rows.map(({id})=>({kind:'account', playerId:id}));
+  const change=(owner,action,body)=>db.transaction(tx=>changeCrew(tx,owner,action,body));
+  const {crew}=await change(sender,'create',{name:'Group',nickname:'Captain',avatar:0});
+  const {code}=await change(sender,'invite',{crewId:crew.id});
+  await Promise.all(friends.map((friend,i)=>
+    change(friend,'join',{code,nickname:'Pirate '+i,avatar:i+1})));
+  assert.equal((await crewState(db,sender)).crew.members.length,3);
+  await change(sender,'revoke',{crewId:crew.id});
+  await assert.rejects(change(sender,'preview',{code}),{statusCode:404});
+  assert.equal((await crewState(db,friends[0])).crew.members.length,3);
+  console.log('Concurrent group joins and link revocation passed');
+} finally { await game.end(); }
+"""
+        ))
         check(
             sql("SELECT provider FROM game_login.sessions WHERE digest='old'")
             == "google",

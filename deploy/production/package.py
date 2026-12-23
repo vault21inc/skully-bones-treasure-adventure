@@ -10,8 +10,8 @@ import tempfile
 here = Path(__file__).resolve().parent
 root = here.parents[1]
 docker = ["docker", "--context", "desktop-linux"]
-tag = "skully-bones:app-006"
-output = here / "dist/skully-app-006.tar.gz"
+tag = "skully-bones:app-008"
+output = here / "dist/skully-app-008.tar.gz"
 
 
 def inspect(*args):
@@ -45,7 +45,7 @@ def package():
     subprocess.run([sys.executable, "-B", here / "rehearse.py"], check=True)
     output.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:
-        release = Path(directory) / "app-006"
+        release = Path(directory) / "app-008"
         release.mkdir()
         for source in [
             here / name
@@ -75,7 +75,7 @@ def package():
             sys.exit("Image changed during packaging")
         archive = Path(directory) / output.name
         with tarfile.open(archive, "w:gz", compresslevel=3) as tar:
-            tar.add(release, arcname="app-006")
+            tar.add(release, arcname="app-008")
         with archive.open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
         archive.rename(output)

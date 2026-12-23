@@ -1,4 +1,48 @@
-# Skully Bones app-006 · Invitation links and multiple crews
+# Skully Bones app-008 · Crew shortcuts and reusable invitations
+
+Replace only the web container. Keep migration 005, Auth, the database, worker and tunnel in place. The game now accepts multiple players through the same active invitation until its original seven-day expiry. Invitations consumed before the upgrade are gone. Ask players with an older tab to reload for the new controls.
+
+Build and rehearse with `python3 -B deploy/production/package.py`. Verify the archive in `deploy/production/dist` with `shasum -a 256 -c skully-app-008.tar.gz.sha256`. Check the app-007 web image against its saved ID, record container IDs and restart counts, run `./ops status` from app-007 and verify both sites. Transfer the archive and checksum over verified SSH. Compare the digest with the Mac result and inspect the contents before extracting.
+
+```sh
+set -eu
+cd "$HOME"
+sha256sum -c skully-app-008.tar.gz.sha256
+tar -tzf skully-app-008.tar.gz
+umask 077
+cd /srv/skully-bones/releases
+test ! -e app-008
+tar --no-same-owner -xzf "$HOME/skully-app-008.tar.gz"
+cd app-008
+./ops load
+./ops apple-web
+./ops status
+```
+
+Verify the web image ID, other service IDs and restart counts, game health, signed-out crew and admin denials, and Galaxy HTTPS. Check the public dock shortcut and test two recipients opening the same invitation with isolated accounts. For rollback run `./ops apple-web` and `./ops status` from `/srv/skully-bones/releases/app-007` and recheck both sites. Rollback restores single-use behavior for remaining links. Existing memberships stay intact.
+
+## Previous release · app-007 · Browser icons and message previews
+
+This web-only release adds the favicon, Apple touch icon and public link preview. It keeps the app-006 database schema and both sign-in providers. Leave the database, Auth, worker and tunnel running.
+
+Build and rehearse with `python3 -B deploy/production/package.py` on the Mac. Verify the archive in `deploy/production/dist` with `shasum -a 256 -c skully-app-007.tar.gz.sha256`. Check the running app-006 web image against its saved ID, record container IDs and restart counts, run `./ops status` from app-006 and check both sites. Transfer the archive and checksum over verified SSH. Compare the digest against the Mac result and inspect the archive before extraction.
+
+```sh
+cd "$HOME"
+sha256sum -c skully-app-007.tar.gz.sha256
+tar -tzf skully-app-007.tar.gz
+umask 077
+cd /srv/skully-bones/releases
+test ! -e app-007 && tar --no-same-owner -xzf "$HOME/skully-app-007.tar.gz"
+cd app-007
+./ops load
+./ops apple-web
+./ops status
+```
+
+Check the web image ID, unchanged services, health, signed-out access controls and Galaxy HTTPS. Verify the public HTML on `/` and `/?join` and compare the downloaded favicon files, touch icon and share JPEG with the packaged assets. For rollback run `./ops apple-web` and `./ops status` from `/srv/skully-bones/releases/app-006` and recheck both sites. Keep schema 005 and player data in place.
+
+## Previous release · app-006 · Invitation links and multiple crews
 
 This upgrade from app-005 requires migration 005 and a web replacement. Existing pirates and unused codes keep their original crew. Allow a short interruption to My Crew between migration and replacement. Keep Auth, the worker, database and tunnel running.
 
