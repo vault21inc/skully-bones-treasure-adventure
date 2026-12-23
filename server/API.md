@@ -48,6 +48,31 @@ The browser [transport](../src/api.ts) is opt-in. Capture queueKey once per prof
 
 Upload all frames through lastEventId before requesting a save or win. The guest preview drains up to ten batches of 50 per pass. It stores pending save commands in IndexedDB alongside event acknowledgements, retries them after reload, and serializes tabs using Web Locks. A retry for the same final event and previous revision returns the accepted revision. A stale save stays local for review. Never add a retried reward twice. [progress.ts](progress.ts) derives the save and score from the ordered campaign actions, including undo, hints and miss artwork. Partial histories, playtests, inconsistent frames and attempts over 2,000 events are ineligible for this first synchronization path. They remain available for analytics. Preserve those local saves. Existing saves without a matching history need a separate import flow before enabling cloud sync.
 
+### Private crews
+
+The connected game requires [004_crews.sql](migrations/004_crews.sql) once as the migration owner after the runtime roles exist, before serving a build with My Crew. The local Google preview applies it during setup. Production applied migration 004 with [app-005](../deploy/production/upgrade.md) on December 23, 2026. Use that release's backup command to include the crew tables. The new `game_crew` schema grants access to the game role. It adds no columns to saved campaigns or sign-in sessions.
+
+All routes below are relative to `/api/v1` and require a verified account. The browser sends the expected player ID on both reads and writes. The server determines which crew that account can access. There is no lookup by name or player ID. Each account can belong to one crew.
+
+| Request | Body | Result |
+| --- | --- | --- |
+| GET /crew | — | Own crew and members, or `{crew: null}` |
+| POST /crew/create | name, nickname, avatar | Create a private crew with the caller as its first member |
+| POST /crew/join | code, nickname, avatar | Consume an unexpired invitation and return the new standings |
+| POST /crew/profile | nickname, avatar | Update the caller's pirate and return standings |
+| POST /crew/invite | `{}` | Issue a single-use code valid for seven days, replacing the caller's previous code |
+| POST /crew/leave | `{}` | Revoke the caller's code, remove membership and delete an empty crew |
+
+Crew names allow 20 characters. Pirate nicknames allow 14 and must be unique within the crew ignoring case. Portraits use indices 0–3. The client removes spaces and hyphens and uppercases the 12-character code. Only its digest is stored. A rejected join rolls back the invitation change.
+
+[Standings](crews.ts) include the crew name, each nickname and portrait, a self marker and five totals derived from confirmed campaign wins. The ledger never accepts client totals. Lifetime coins sum the payout for each map's best stars. Tied scores share a place in join order. Account names, IDs, purchases, available balances and individual solve times stay out of the response. Run `npm run test:api` and `npm run test:crew` for isolated integration checks.
+
+### Personal solve times
+
+A timed campaign win includes `solveMs` on its final `found` event. This optional positive integer measures milliseconds while the board was playable, including long thinking intervals. Older clients and attempts that began without a timer can omit it. The browser saves elapsed time locally across pauses and reloads.
+
+`GET /game/state` returns `progress[].best_solve_ms` as the lowest reported duration among confirmed campaign wins on that map, or `null` without a timed win. The browser keeps the faster of its local and restored records. Replay validation confirms the win. The elapsed time is client-reported and intended for personal records. The existing `activeMs` intervals and `best_ms` analytics retain their 30-second cap per interval. They cannot reconstruct historical solve times.
+
 ## Administration
 
 - /admin lists up to 100 profiles. /admin/players/:playerId and /admin/accounts/:accountId show attempt history. The latter accepts the stable Auth ID used in notification links.

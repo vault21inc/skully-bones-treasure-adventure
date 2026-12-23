@@ -1,10 +1,10 @@
 # Skully Bones Treasure Adventure
 
-Browser implementation plan · December 17, 2026
+Browser implementation plan · December 23, 2026
 
-**Maps 01–50 are playable locally.** Phase 2 content is complete. Playtest the sunset and evening maps on phones before Phase 3A introduces a second ship.
+**[Live playtest](https://skullybonesgame.com/) · app-005 · December 23, 2026.** All 50 maps, [My Record and My Crew](#guild-ledger), personal best solve times and skippable map rewards are live. Phase 2 phone checks and the rest of Phase 3A remain open. [Release verification](#app-005-verification) · [Before Map 51](#before-starting-map-51)
 
-[Roadmap](#production-sequence) · [Next checks](#next-checks) · [First ocean](#phase-3a--complete-the-first-ocean) · [Expansion](#phase-3b--decide-on-expansion) · [Launch](#phase-4--accounts-and-launch-dependencies) · [Design history](design-history.md)
+[Roadmap](#production-sequence) · [Next checks](#next-checks) · [First ocean](#phase-3a--complete-the-first-ocean) · [Guild Ledger](#guild-ledger) · [Expansion](#phase-3b--decide-on-expansion) · [Launch](#phase-4--accounts-and-launch-dependencies) · [Design history](design-history.md)
 
 ## Project overview
 
@@ -22,15 +22,15 @@ This plan tracks the browser project. **Implemented** means available in the loc
 | 1L | Implemented, phone review open | Ship repairs, Museum, Trading Post and coin economy |
 | 1M | Design documented | First-ocean progression, XP, fleet, island and Ledger proposals |
 | **2** | **In progress** | **50 maps implemented. Phone playtests remain.** |
-| 3A | Planned | Deliver the second ship, progression systems and Maps 51–100 |
+| 3A | Guild Ledger and map rewards live | Verify sync on phones and deliver the second ship and progression updates before Map 51. Then complete Maps 51–100. |
 | 3B | Conditional | Review player evidence before authorizing Maps 101–500 |
-| 4 | Deferred to launch | Accounts, cloud saves, privacy, support and release readiness |
+| 4 | Playtest accounts live | Apple and Google sign-in are live. Complete recovery, privacy, support and launch checks. |
 
 ## Puzzle contract
 
 - Use 8×8, 10×10 or 12×12 boards. Place one token in each row, column and connected region. Tokens cannot touch, including at corners. Longer diagonals are legal.
 - Require exactly one solution and a complete deduction proof without guessing. Keep search for uniqueness verification. Preserve the four player-facing deduction families and grader-only Higher-Order Confinement.
-- Share the attempt, scores and rewards between Adventure and Focus. Keep guest saves local through Phase 3. Preserve keyboard, touch, screen reader, high contrast and reduced-motion support.
+- Share the attempt, scores and rewards between Adventure and Focus. Keep guest play and personal records available without sign-in. Save locally first and sync when the service is enabled. Preserve keyboard, touch, screen reader, high contrast and reduced-motion support.
 - Keep cosmetics optional. A purchase must never affect puzzle difficulty, tools, rank or access to the next map.
 
 See [controls](../README.md#controls), [hearts and scoring](../README.md#hearts-and-scoring), the [full rules and fixtures](design-history.md#puzzle-contract) and [generator verification](phase-2.md).
@@ -47,7 +47,7 @@ Adventure and Focus share progress. Export verification, difficulty grading and 
 
 ### Phase 1L • Treasure and progression
 
-The dock, eight ship stages, Treasure Museum, twelve Trading Post cosmetics and five ranks through Captain are implemented. The chest screen shows Guild pay and spendable coins. Lifetime earnings remain on records. Confirm on phones that players understand replay payouts, purchases, set rewards and ship navigation. See [delivery and acceptance checks](design-history.md#phase-1l--treasure-and-progression).
+The dock, eight ship stages, Treasure Museum, twelve Trading Post cosmetics and five ranks through Captain are implemented. The Guild pay screen shows the payout and spendable coins. Lifetime earnings remain on records. Confirm on phones that players understand replay payouts, purchases, set rewards and ship navigation. See [delivery and acceptance checks](design-history.md#phase-1l--treasure-and-progression).
 
 #### The ship remembers each find
 
@@ -55,7 +55,7 @@ The current campaign includes 50 finds in ten sets. Each set of five unlocks a f
 
 ### Phase 1M • The first 100 maps
 
-The [fleet, island and Ledger concepts](concept-art/phase-1m.md) and [economy proposal](design-history.md#three-numbers-players-can-explain) are ready for review. Player levels, extended ranks, multiple playable ships, Home Island and the Guild Ledger remain planned. Review the screens at phone size, simulate the budget and test migration before enabling those features.
+The [fleet, island and Ledger concepts](concept-art/phase-1m.md) and [economy proposal](design-history.md#three-numbers-players-can-explain) informed the [Phase 3A Ledger](#guild-ledger). Extended ranks, multiple playable ships and Home Island remain planned. Review the screens at phone size, simulate the budget and test migration before enabling those features.
 
 ## Phase 2 • Prove the content
 
@@ -75,7 +75,7 @@ The TypeScript generator reproduced the original 25 levels, proofs and grading r
 
 1. Playtest Maps 41–50 on phones. Record guesses, hints, mistakes, mis-taps and stalls. Compare the five-step opening on 46 with the three-step chain with five placements left on 50. Check whether the last five placements stay engaging with automatic marks.
 2. Check evening contrast, sound and performance in both orientations, reduced motion and Focus Mode. Resume a prior save and confirm the Homeward Bound reward on the sloop.
-3. Review the [50-map audit](phase-2.md#the-misplaced-mail) before starting Phase 3A.
+3. Review the [50-map audit](phase-2.md#the-misplaced-mail) before producing Map 51.
 
 ## Phase 3A • Complete the first ocean
 
@@ -90,10 +90,41 @@ The TypeScript generator reproduced the original 25 levels, proofs and grading r
 
 ### At Map 50, before producing Map 51
 
-1. Deliver the Mail Schooner and free ship switching from My Ship. Preserve the original sloop, its name, repairs and equipment.
-2. Introduce XP and player levels between promotions. Keep ranks tied to distinct clears and coins tied to best scores. Trial the [proposed XP formula and budget](design-history.md#three-numbers-players-can-explain) against existing records before fixing thresholds.
-3. Build the local Guild Ledger for personal records. Migrate saves to stable map IDs and per-ship loadouts. Verify repeat migration, old attempts, earned seals, paid prices and storage failures.
-4. Playtest the full 50-map experience. Watch for voluntary returns, replay improvements, savings goals, ship switching and whether players can explain rank, level, lifetime earnings and available coins.
+1. **Live in app-005.** Compare [My Record in the browser](concept-art/phase-3a-my-record-browser.webp) with the [approved concepts](concept-art/phase-3a-ledger.md). Check the dock, Guild book and share preview on phones.
+2. **Live in app-005.** Check [My Crew in the browser](concept-art/phase-3a-my-crew-browser.webp) against the approved concept. Verify score sync and account isolation on the existing 50 maps.
+3. Deliver the Senior Captain promotion, Mail Schooner and free ship switching from My Ship. Preserve the original sloop, its name, repairs and equipment. Migrate saves to stable map IDs and per-ship loadouts. Verify repeat migration, old attempts, earned seals, paid prices and storage failures.
+4. Calibrate the [trial XP formula and budget](design-history.md#three-numbers-players-can-explain) against existing records before fixing thresholds. My Record derives the displayed level from campaign bests and seals. Keep ranks tied to distinct clears and coins tied to best scores.
+5. Playtest the full 50-map experience. Watch for voluntary returns, record comparisons, replay improvements, savings goals and ship switching. Check whether players can explain rank, level, lifetime earnings and available coins.
+
+### Guild Ledger
+
+Apple and Google sign-in are live for the playtest. This brings the [original private crew proposal](design-history.md#guild-ledger-and-saves) forward from Phase 4. Open My Record from the dock or the Guild book. The My Crew tab uses [private membership and confirmed scores](../server/API.md#private-crews) in the connected game. Standalone play keeps the personal ledger available offline.
+
+| [My Record](concept-art/phase-3a-my-record.webp) | [My Crew](concept-art/phase-3a-my-crew.webp) |
+| --- | --- |
+| ![Captain Skelly's personal record with 3,220 lifetime coins and 35 maps cleared](concept-art/phase-3a-my-record.webp) | ![Clack's private Family Crew standings with Skelly in third place on 3,220 coins](concept-art/phase-3a-my-crew.webp) |
+
+**My Record · live in app-005.** The [personal record](../src/record.ts) reads the active guest or account save, including restored progress. It shows Guild rank, trial level, lifetime coins, distinct clears, total stars, perfect solves and Unassisted seals. A three-star best and an unassisted win can come from different attempts. The [share preview](../src/myRecord.ts) sends only the displayed text after a player chooses Share or Copy. Local records can include unsynced progress. Crew standings require confirmed scores.
+
+**[Best times](concept-art/phase-3a-best-times-browser.webp) · live in app-005.** Open the Maps cleared row to see each map's fastest campaign win, including wins with hints. The [solve timer](../src/solveTime.ts) counts all thinking time while the puzzle is playable and pauses when the player leaves the board. A faster win replaces the personal best independently of stars and seals. Older clears need a timed replay. Analytics keep their existing 30-second cap per activity interval. The server checks the win and accepts the player's reported duration for personal records only.
+
+**[Map rewards](concept-art/phase-3a-solve-result-browser.webp) · live in app-005.** The [reward sequence](../src/rewards.ts) gives the find, ship repair, stars, solve time, Guild pay and rank their own screens. A new set decoration appears after the repair. The first timed win on a map and any faster replay trigger a gold banner, even when the player earns no extra coins. Focus Mode gives short text results and reduced motion keeps the illustrations still.
+
+The winning move saves progress before the rewards open. Players can tap through immediately, revisit individual rewards or jump straight to the next map. The last map returns to map selection. Check rapid taps on real phones, including a final dig under the reward controls. Returning from My Ship or reviewing the last chest must preserve the solve time and never repeat a payout.
+
+**[My Crew](../src/myCrew.ts) · live in app-005.** Guests can sign in and return to the crew tab. Each account can join one private crew with a pirate nickname and portrait. A new crew starts with just its creator. **Invite a pirate** makes a single-use code that expires after seven days. Each member can have one active code. The gear on the sign opens the pirate editor, refresh and leave controls. Only members see standings. Account details, purchases, solve times and wallet balances stay private.
+
+The [browser playthrough](../tests/crew-browser.mjs) exercises four simulated accounts and one guest against the game API and a disposable database. It checks the concept scores, ties, long names, portrait and landscape layouts, pending local progress and reconnecting. The [API checks](../tests/api.mjs) also cover guest linking, a purchase, account isolation and expired, replaced and reused invitations. Real-device sign-in and sync checks remain open.
+
+**Standings.** Default to lifetime coins. Let members switch to maps cleared, stars, perfect solves or Unassisted seals. Highlight the player's row with “You” and share places on ties. Use [server-verified campaign results](../server/progress.ts) keyed by player and stable map ID. Each map's best one-, two- or three-star result contributes 30, 60 or 100 coins. Improving two stars to three adds 40. Repeating the win or buying a sail leaves the score unchanged.
+
+#### Before starting Map 51
+
+- Check **My Record** offline and after reconnecting. Distinguish pending local progress from confirmed crew scores. Verify repeat uploads, guest linking and cross-device restore without double counting. Exclude Bootcamp, direct playtests and simulated test completions from standings.
+- Have two players on separate phones join the same crew, one through Apple and one through Google. Verify that each sees their own record, both see the same standings after sync, and an account outside the crew cannot read them.
+- Check tied places, an improved replay, a cosmetic purchase and switching to Unassisted. Confirm the share preview is optional. Check both screens at 320 px with keyboard navigation, screen reader labels and reduced motion.
+
+Keep weekly standings and a shared daily puzzle as later experiments. The family playtest has no public directory, chat or prizes.
 
 ### At Maps 75 and 100
 
@@ -107,15 +138,15 @@ Decide whether to stop at 100, refine the first ocean or commission more voyages
 
 ### Approved production deployment
 
-The owner runs the droplet commands and shares results between phases. Production runs [app-003](../deploy/production/upgrade.md) with Apple and Google sign-in as of December 23, 2026. The [initial deployment notes](../deploy/production/README.md) describe earlier provisioning.
+Production runs [app-005](../deploy/production/upgrade.md) with Apple and Google sign-in. The previous web release is app-004. The [initial deployment notes](../deploy/production/README.md) describe earlier provisioning.
 
 1. Reuse DigitalOcean’s `galaxy-explorer-prod` droplet (2 vCPUs, 4 GB RAM, 80 GB disk) subject to measured headroom during play and backups.
 2. Route `skullybonesgame.com` through a dedicated Cloudflare Tunnel to `http://web:3100`. Redirect www to the apex. Keep Galaxy Explorer’s Caddy, ports, networks, releases and volumes unchanged. Preserve Resend DNS. Bypass caching for API, Auth and admin traffic.
 3. Deploy web, worker and tunnel in `skully-bones-app`, separate from `galaxy-explorer-prod` and `skully-bones-prod`. Use scoped private networks, bounded CPU, memory and logs, with no new public host ports. Keep the probe gateway on loopback. Allow only required service egress.
 4. Serve built game assets, dashboard and API through Fastify. Enable production Google sign-in with the exact callback `https://skullybonesgame.com/auth/v1/callback`. Keep database, Auth service and REST private. Add rate limits and redact secrets and callback codes.
 5. Restrict access during validation. Open by URL only after acceptance. New account alerts do not identify guests. Revisit consent and retention on the first unfamiliar sign-in.
-6. Leave admin disabled until the owner signs in with Google and the verified production UUID is pinned independently. Require separate least-privilege gameplay, reporting and mail logins.
-7. **Deferred by the owner.** Continue manual off-host copies. The proposed encrypted backup schedule is 04:30 UTC after confirming no overlap with Galaxy backups. Keep seven daily and four weekly copies. Test restores, role recreation and session invalidation.
+6. Restrict admin access to the independently verified Google owner UUID. Require separate least-privilege gameplay, reporting and mail logins.
+7. **Scheduled backups deferred by the owner.** Continue manual off-host copies using the app-005 backup command to include crew data. The proposed encrypted backup schedule is 04:30 UTC after confirming no overlap with Galaxy backups. Keep seven daily and four weekly copies. Test restores, role recreation and session invalidation.
 8. Build pinned Linux AMD64 images off-host. Initially deploy manual, versioned releases with a prior release available for rollback.
 
 #### Deployment sequence
@@ -124,10 +155,21 @@ The owner runs the droplet commands and shares results between phases. Productio
 - **1 — Local release prepared.** `app-001` includes the AMD64 web and worker image, migration 002, private project definitions, Auth overlay, checks and rollback commands. The web server enables accounts only on the approved apex and the local Google preview. The worker, admin access and tunnel require separate operator steps. No production changes in this phase.
 - **2 — Initial recovery checks complete.** The owner verified the off-host database copy, backed up credentials and confirmed the droplet snapshot.
 - **3–6 — Application deployed.** The private database, Auth service, application, dedicated tunnel and mail worker are running. Keep the existing volumes and private network boundaries.
-- **7–10 — Playtest live.** The owner removed the temporary Cloudflare Access gate and verified Google login, owner dashboard access and first-sign-in delivery on app-002. Apple verification followed on app-003.
+- **7–10 — Playtest live.** The owner removed the temporary Cloudflare Access gate and verified Google login, owner dashboard access and first-sign-in delivery on app-002. Apple verification followed on app-003. App-004 introduced tap to mark, drag to fill and double-tap to dig. App-005 added the Guild Ledger and map rewards.
 - **11–12 — Recovery follow-up.** Verify automated off-host recovery before expanding testing.
 
 Recheck Galaxy HTTPS, API, database and resource use after infrastructure changes. Investigate sustained available memory below 1 GiB. Stop the new Skully application services for Galaxy degradation, sustained swapping, repeated restarts or available memory below 750 MiB. Roll back the affected Skully release independently. Whole-droplet restore would affect both applications.
+
+#### App-005 verification
+
+On December 23, 2026 at 19:50 UTC, the web container switched from app-004 to app-005 after [migration 004](../server/migrations/004_crews.sql). The deployed image ID matched the rehearsed AMD64 image. The app-002 worker, tunnel, database, Auth, REST and gateway kept their container IDs and restart counts. Galaxy HTTPS, API and database checks passed.
+
+- **Before deployment** — 80 unit tests passed, along with the API, admin, mail, guest, provider, crew and full browser suites. The disposable PostgreSQL rehearsal verified the migration, grants and provider rollback. The transferred archive matched the Mac checksum.
+- **Production** — The home page and health endpoint returned 200. Signed-out crew access returned 401 and admin access returned 403. All four Ledger artwork files matched the build. A read-only standings query ran with the deployed game role and a random nonmember ID.
+- **Mobile interface** — The public client passed the training skip, board, dock, 50-map personal best list, My Crew tab and provider chooser checks in an isolated browser. A local guest fixture prevented production writes. Live Apple and Google account comparison on separate phones remains open.
+- **Recovery** — Pre- and post-migration backups were verified off-host. The second included all three crew tables. Use the [app-005 guide](../deploy/production/upgrade.md) for manual backups and web rollback to app-004. Automated recovery and a full restore drill remain open.
+
+#### Account and activity design
 
 **Activity and replay.** The local Voyage log at `?activity=local` shows campaign and playtest attempts, map outcomes and read-only playback. IndexedDB records ordered moves under a random browser ID and session ID. The pending queue retries stable event IDs and acknowledges only confirmed records. Use the isolated guest preview for sync tests without production traffic.
 
@@ -135,7 +177,7 @@ Recheck Galaxy HTTPS, API, database and resource use after infrastructure change
 
 Save locally immediately, sync about every 10 seconds during play and flush on completion or purchase. Account purchases require a live server transaction. Guests can shop locally. Send a live heartbeat every minute while visible and active. Show playing through two minutes, recent through fifteen and offline thereafter. Never infer presence from delayed uploads.
 
-**Production database.** The owner applied [migration 001](../server/tables.sql) on December 22, 2026. The supplied deployment output confirmed the commit, 12 tables, 3 views, 135 layout definitions, health checks and verified pre- and post-migration backups. The API has not been deployed.
+**Production database.** The owner applied [migration 001](../server/tables.sql) on December 22, 2026. The supplied deployment output confirmed the commit, 12 tables, 3 views, 135 layout definitions, health checks and verified pre- and post-migration backups. The application deployment followed in steps 3–6 above.
 
 **Approved backend architecture.** Build one Node.js LTS and TypeScript service with Fastify and direct PostgreSQL access through pg. Serve it on the game's origin under `/api/v1/` through the dedicated Cloudflare Tunnel. Keep Supabase Auth and the database private, with only reviewed provider callback routes. Keep the probe gateway private. Keep the application in its own Compose project and update the four-service checks for the reviewed Auth network changes. Restrict administrator access to the owner's verified Google session and stable Supabase Auth account UUID. Host the separate administrator interface at `/admin` in the same application.
 
@@ -143,7 +185,7 @@ Save locally immediately, sync about every 10 seconds during play and flush on c
 
 ### Sign in with Apple
 
-**Live on December 23, 2026.** [Apple sign-in](../deploy/local/apple.md) is disabled in the base configuration and enabled in production with the app-003 Auth and web overlays. Migration 003 retained Google sessions. The owner approved activation before iOS publication, accepting the unresolved question of Apple web eligibility. The first successful provider stays fixed for each account even when Auth links identities. Only the pinned Google owner can access the dashboard.
+**Live on December 23, 2026.** [Apple sign-in](../deploy/local/apple.md) is disabled in the base configuration and enabled in production with the app-003 Auth configuration and the app-005 Apple-enabled web overlay. Migration 003 retained Google sessions. The owner approved activation before iOS publication, accepting the unresolved question of Apple web eligibility. The first successful provider stays fixed for each account even when Auth links identities. Only the pinned Google owner can access the dashboard.
 
 The owner verified Hide My Email, sign-out and repeat sign-in. Production had one Apple account and one Google account, each with one identity, one player and one accepted alert on a single attempt. Both alerts arrived. The queue and review list were empty. The existing app-002 worker remained in place. Galaxy HTTPS checks passed.
 
@@ -156,7 +198,7 @@ Keep the .p8 on the Mac. Two one-time Codex reminders on the owner's Mac are sch
 2. Check legacy saves, reconnect, shared-device isolation, long and partial histories, stale tabs, purchase reconciliation and restore.
 3. Retain Google-only owner authorization and independent mail credentials. Revisit consent and retention on the first unfamiliar sign-in.
 4. Verify dashboard authorization, cross-device recovery, cancelled login, deletion and operational readiness. Review the [account and launch design](design-history.md#phase-4--accounts-and-launch-dependencies) before wider release.
-5. Consider private invite-only crew standings after reliable sync. Keep spending private. Confirm demo length, pricing, checkout and purchase restoration if paid. Preserve the ad-free intent.
+5. Confirm demo length, pricing, checkout and purchase restoration if paid. Preserve the ad-free intent.
 
 ## Open issues and release checks
 

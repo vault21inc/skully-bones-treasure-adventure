@@ -1,6 +1,8 @@
 # Skully Bones Treasure Adventure
 
-Play 50 verified maps across Biscuit Beach, Shipwreck Shore, Crooked Cove, Dead Man’s Lagoon and the Buccaneer Isles as a guest. On Node 24 or newer, use `npm ci` and `npm run dev`. Open the local URL printed by Vite. Use the same browser and URL to resume. The small save lives in localStorage. Clearing site data clears progress. No accounts, remote requests or payment flow.
+**[Play the live game](https://skullybonesgame.com/) · app-005** includes [My Record](#my-record), [My Crew](#my-crew), personal best solve times and [map rewards](#map-rewards). See [project status and production checks](docs/implementation-plan.md#app-005-verification).
+
+Play 50 verified maps across Biscuit Beach, Shipwreck Shore, Crooked Cove, Dead Man’s Lagoon and the Buccaneer Isles as a guest. On Node 24 or newer, use `npm ci` and `npm run dev`. Open the local URL printed by Vite. Use the same browser and URL to resume. The small save lives in localStorage. Clearing site data clears progress. The standalone development build uses no accounts, remote requests or payments.
 
 **Voyage log** — Open `?activity=local` on the same browser and origin to review campaign and playtest attempts. Select a map, step through moves or play at 1×, 2× or 4×. The map breakdown covers the latest 1,000 events. Selecting an attempt loads all its stored positions. Active time counts up to 30 seconds between actions and skips hidden time. Anyone sharing this browser profile can see the same local log.
 
@@ -41,6 +43,30 @@ After 30 seconds of inactivity Clack may offer help. The reminder is free. Setti
 Choose Play for a skippable tour, or open the Guild book to practice again. Basic training uses two separate 4×4 maps and unlimited attempts. Before Map 04, choose Start practice or Skip to Map 04. Advanced Bootcamp offers a third practice map. Use five shell marks to prove the first dig. Ask Clack for free demonstrations, skip the lesson or replay it anytime from Help or the Guild book. Tap a skull to see why a square is blocked. No campaign moves or rewards carry over from training.
 
 Clear a new map to earn a Guild seal. The first seal unlocks the spyglass and the third unlocks chalk. Select Tools, choose a tool, then tap any square to inspect its row and column or island. Done returns to digging. Replays can improve scores without adding rank seals. Ten seals unlock First Mate and Clack’s ledger. The first 25 seals earn the Captain portrait.
+
+## My Record
+
+Open **My Record** from the dock or the Guild book during a campaign puzzle. Back returns to the same screen. Skelly wears the uniform you earned. Each map contributes its best stars and coin payout once. Three stars count as a perfect solve, even with a hint. An Unassisted seal can come from another attempt. Shopping leaves lifetime coins unchanged.
+
+Choose [**Best times**](docs/concept-art/phase-3a-best-times-browser.webp) under **Maps cleared** to see your fastest win on each map, with or without hints. The clock counts all thinking time while the puzzle is playable. Menus, dialogs, Bootcamp and hidden tabs pause it. Returning to the same attempt resumes the clock. Restarting starts a fresh timer. Earlier clears show **No time yet** until you replay them.
+
+**Share my record** previews a text summary. Choose Share on supported devices, copy the text or cancel. The summary omits player identity, puzzle answers and save information. See [My Record in the browser](docs/concept-art/phase-3a-my-record-browser.webp).
+
+## Map rewards
+
+After a win, [six screens](docs/concept-art/phase-3a-solve-result-browser.webp) show the find, ship repair, stars, solve time, Guild pay and rank. Completing a set adds a reveal for the new decoration. Tap the artwork or **Continue** to advance immediately. The dots and arrow keys move between rewards. **Next map** jumps ahead from any screen. The winning move saves every reward before the first animation.
+
+Your first timed win on a map and every faster replay earn a gold **New personal best!** banner. Ties show **Matched your best**. Slower wins show your best time for comparison. Untimed wins skip the clock. Choose **View ship** on the repair screen or **Replay** and **Main menu** on the rank screen.
+
+The [trial level calculation](docs/design-history.md#three-numbers-players-can-explain) uses difficulty, best stars and Unassisted seals. It starts at Level 1 and adds one level per 160 XP. Only Guild seals unlock ranks and tools.
+
+## My Crew
+
+In the connected build, open **My Record → My Crew** from the dock or Guild book. Sign in, pick a pirate nickname and portrait, then create a private crew or enter a friend's code. Each account can belong to one crew at a time. **Invite a pirate** lets you copy or share a single-use code. Each new code replaces your previous one and expires in seven days.
+
+Tap **Lifetime coins** to compare clears, stars, perfect solves or Unassisted seals. Ties share a place. The teal row marks your pirate. Scroll for more than three players. Tap the gear on the wooden sign to edit your pirate, refresh scores or leave. Only confirmed wins count here. Spending coins never changes your place.
+
+[See the browser capture](docs/concept-art/phase-3a-my-crew-browser.webp). The standalone build keeps My Record local. To exercise the connected flow without real accounts, run `npm run test:crew` with Playwright Chromium available. The [test](tests/crew-browser.mjs) creates four isolated players and a guest in a disposable database. See [crew API and setup](server/API.md#private-crews).
 
 ## Phase 1L playtest
 
