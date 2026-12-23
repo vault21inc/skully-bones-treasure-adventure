@@ -3,10 +3,11 @@ import { formatSolveTime } from "./solveTime.ts";
 import { personalRecord, recordText, type CampaignRecord } from "./record.ts";
 import "./myRecord.css";
 import { showCrew } from "./myCrew.ts";
+import type { CrewEntry } from "./invitation.ts";
 
 /** A separate modal preserves the calling screen, its scroll and its focus,
  * including when the record is opened from the Guild book during a puzzle. */
-export function showRecord(campaign: CampaignRecord, openCrew = false) {
+export function showRecord(campaign: CampaignRecord, openCrew?: CrewEntry) {
   const record = personalRecord(campaign);
   const dialog = document.createElement("dialog");
   dialog.className = "ledger";
@@ -61,7 +62,7 @@ export function showRecord(campaign: CampaignRecord, openCrew = false) {
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);
   dialog.showModal();
-  if (openCrew) showCrew(dialog, campaign);
+  if (openCrew) showCrew(dialog, campaign, openCrew);
 }
 
 /** Preserve the underlying ledger and campaign while browsing the full map list. */

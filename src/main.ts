@@ -1,4 +1,4 @@
-import { current, returnToCrew } from "./account.ts";
+import { current, takeCrewEntry } from "./account.ts";
 import { queueKey } from "./api.ts";
 import { previewGuest, guestRecorder } from "./guestSync.ts";
 import { recorder } from "./activity.ts";
@@ -1264,5 +1264,6 @@ if (playtesting) {
   enterBoard();
 } else {
   showMenu(!data.started);
-  if (returnToCrew) showRecord(data, true);
+  const entry = takeCrewEntry();
+  if (entry) showRecord(data, entry);
 }

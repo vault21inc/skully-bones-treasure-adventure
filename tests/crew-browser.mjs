@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fastify from "fastify";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { createApp } from "../server/app.mjs";
 import { signedIn } from "../server/identity.ts";
 import { layoutVersion } from "../src/game.ts";
@@ -12,9 +12,9 @@ const origin = "http://127.0.0.1:54324";
 const db = await localDatabase();
 const apps = [];
 const errors = [];
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH,
-});
+const browser = process.argv.includes("--webkit")
+  ? await webkit.launch({ executablePath: process.env.WEBKIT_PATH })
+  : await chromium.launch({ executablePath: process.env.CHROME_PATH });
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const capture = async (locator, name) => {
   if (process.env.CREW_SHOTS)
@@ -23,7 +23,7 @@ const capture = async (locator, name) => {
     });
 };
 async function phone(provider, cleared = 0, perfect = 0, solo = 0) {
-  const account = provider
+  let account = provider
     ? { provider, accountId: crypto.randomUUID(), displayName: "Personal name" }
     : null;
   const app = createApp(fastify, {
@@ -79,7 +79,8 @@ async function phone(provider, cleared = 0, perfect = 0, solo = 0) {
         value: { writeText: async (text) => (window.copied = text) },
       });
       Object.defineProperty(navigator, "share", {
-        value: async ({ text }) => (window.shared = text),
+        configurable: true,
+        value: async (data) => (window.shared = data),
       });
     },
     { id: key, pending: !!account && !cleared },
@@ -90,6 +91,20 @@ async function phone(provider, cleared = 0, perfect = 0, solo = 0) {
       const request = route.request();
       const url = new URL(request.url());
       if (url.origin !== origin) return route.abort();
+      if (
+        !provider &&
+        ["/api/v1/auth/apple", "/api/v1/auth/google"].includes(url.pathname)
+      ) {
+        assert.deepEqual(request.postDataJSON(), {});
+        account = {
+          provider: url.pathname.split("/").pop(),
+          accountId: crypto.randomUUID(),
+          displayName: "Phone account",
+        };
+        await db.addAccount(account.accountId);
+        await db.transaction((tx) => signedIn(tx, account, true));
+        return route.fulfill({ json: { url: origin + "/?login=success" } });
+      }
       if (!url.pathname.startsWith("/api/"))
         return route.fulfill({
           path: "dist" + (url.pathname === "/" ? "/index.html" : url.pathname),
@@ -127,23 +142,31 @@ async function pirate(page, name, portrait, code) {
   await button(sheet, title).tap();
   await page.locator(".crewRow.mine").waitFor();
 }
-async function invite(page) {
+async function invite(page, crewName = "Family Crew") {
+  await page.evaluate(() => {
+    window.shared = window.copied = undefined;
+  });
   await button(page, "Invite a pirate").tap();
   const sheet = page.locator(".crewSheet");
-  await button(sheet, "Make a code").tap();
+  await button(sheet, "Make invite link").tap();
+  await button(sheet, "Copy link").tap();
+  const link = await page.evaluate(() => window.copied);
+  assert.equal(await sheet.locator(".crewLink").isVisible(), false);
   await button(sheet, "Copy code").tap();
   const code = await page.evaluate(() => window.copied);
   assert.match(code, /^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/);
   assert.equal(await page.evaluate(() => window.shared), undefined);
   await button(sheet, "Share invitation").tap();
   const shared = await page.evaluate(() => window.shared);
+  assert.equal(link, origin + "/?join#" + code);
+  assert.equal(shared.url, link);
   assert.ok(
-    shared.includes(code) &&
-      shared.includes("Family Crew") &&
-      !shared.includes("Personal name"),
+    shared.text.includes(code) &&
+      shared.text.includes(crewName) &&
+      !shared.text.includes("Personal name"),
   );
   await button(sheet, "Done").tap();
-  return code.toLowerCase();
+  return { code: code.toLowerCase(), link };
 }
 try {
   const red = await phone("google", 42, 35, 20);
@@ -151,9 +174,9 @@ try {
   await pirate(red, "Redbeard", "Redbeard");
   assert.equal(await red.locator(".crewRow").count(), 1);
   const dog = await phone("apple", 39, 35, 20);
-  await pirate(dog, "Biscuit", "Biscuit", await invite(red));
+  await pirate(dog, "Biscuit", "Biscuit", (await invite(red)).code);
   const skelly = await phone("google", 35, 28, 29);
-  await pirate(skelly, "Skelly", "Skelly", await invite(dog));
+  await pirate(skelly, "Skelly", "Skelly", (await invite(dog)).code);
   const ledger = skelly.locator(".ledger");
   assert.deepEqual(await ledger.locator(".crewPoints").allTextContents(), [
     "3,920",
@@ -229,7 +252,7 @@ try {
   await button(red, "Refresh standings").click();
   await red.locator(".crewRow").nth(2).waitFor();
   const fourth = await phone("apple");
-  await pirate(fourth, "Calico Emerald", "Clack", await invite(skelly));
+  await pirate(fourth, "Calico Emerald", "Clack", (await invite(skelly)).code);
   assert.equal(await fourth.locator(".mine .crewNumber").textContent(), "4");
   assert.equal(await fourth.locator(".mine .crewPoints").textContent(), "0");
   assert.match(
@@ -271,7 +294,9 @@ try {
     null,
   );
   await button(fourth.locator(".ledger"), "My Record").click();
-  await fourth.route("**/api/v1/crew", (route) => route.abort(), { times: 1 });
+  await fourth.route("**/api/v1/crew/*", (route) => route.abort(), {
+    times: 1,
+  });
   await button(fourth, "My Crew").click();
   await button(fourth, "Try again").waitFor();
   assert.equal(await fourth.locator(".crewRow").count(), 0);
@@ -283,6 +308,106 @@ try {
   await button(guest, "Keep playing as a guest").tap();
   await button(guest.locator(".ledger"), "My Record").tap();
   await guest.locator(".recordRank").waitFor();
+  // A member can open a second crew without changing the first pirate.
+  await button(red, "Switch crews").tap();
+  await button(red, "Create a crew").tap();
+  await red.getByLabel("Crew name").fill("Work Fleet");
+  await red.getByLabel("Pirate nickname").fill("Captain");
+  await button(red, "Create a crew").tap();
+  await red.locator(".crewName", { hasText: "Work Fleet" }).waitFor();
+  assert.equal(await red.locator(".crewRow").count(), 1);
+  assert.equal(await red.locator(".crewPoints").textContent(), "3,920");
+  const work = await invite(red, "Work Fleet");
+  await button(red, "Switch crews").tap();
+  await capture(red.locator(".crewSheet"), "switch");
+  await red.locator(".crewItem", { hasText: "Family Crew" }).tap();
+  await red.locator(".mine").getByText("Redbeard").waitFor();
+  await invite(red); // Must not invalidate the Work invitation.
+  // Already in Family, open the new link, decline and reopen before joining.
+  await dog.goto(work.link);
+  await button(dog, "Join crew").waitFor();
+  assert.equal(dog.url(), origin + "/");
+  assert.equal(await dog.locator(".crewTarget").textContent(), "Work Fleet");
+  await capture(dog.locator(".crewSheet"), "accept");
+  await button(dog, "Cancel").tap();
+  assert.equal(await dog.locator(".crewName").textContent(), "Family Crew");
+  await dog.goto(work.link);
+  await dog.getByLabel("Pirate nickname").fill("First Mate");
+  await button(dog, "Join crew").tap();
+  await dog.locator(".mine").getByText("First Mate").waitFor();
+  assert.deepEqual(await dog.locator(".crewPoints").allTextContents(), [
+    "3,920",
+    "3,740",
+  ]);
+  await dog.reload();
+  await dog.locator("#myRecord").tap();
+  await button(dog, "My Crew").tap();
+  await dog.locator(".mine").getByText("First Mate").waitFor();
+  const savedCrew = await dog.evaluate(() =>
+    Object.entries(localStorage).find(([key]) =>
+      key.startsWith("skully-selected-crew-"),
+    ),
+  );
+  await button(dog, "Crew settings").tap();
+  await button(dog, "Leave crew").tap();
+  await button(dog.locator(".crewSheet[open]"), "Leave crew").tap();
+  await dog.locator(".mine").getByText("Biscuit").waitFor();
+  // Simulate opening the game on a device that still remembers Work Fleet.
+  await dog.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    savedCrew,
+  );
+  await dog.reload();
+  await dog.locator("#myRecord").tap();
+  await button(dog, "My Crew").tap();
+  await dog.locator(".mine").getByText("Biscuit").waitFor();
+  await dog.goto(work.link);
+  await dog.getByText(/expired or already used/).waitFor();
+
+  // Sign-in can round-trip without exposing the invite to the provider.
+  const freshInvite = await invite(red);
+  await red.goto(freshInvite.link);
+  await button(red, "View crew").tap();
+  await guest.goto(freshInvite.link);
+  await guest.getByText(/You’re invited/).waitFor();
+  assert.equal(guest.url(), origin + "/");
+  await button(guest.locator(".ledger"), "Sign in").tap();
+  await button(guest, "Sign in with Apple").tap();
+  await button(guest, "Join crew").waitFor();
+  assert.equal(
+    await guest.evaluate(() => sessionStorage.getItem("skully-crew-return")),
+    null,
+  );
+  assert.equal(await guest.locator(".crewTarget").textContent(), "Family Crew");
+  assert.equal(await guest.locator(".crewRow").count(), 0);
+  await guest.getByLabel("Pirate nickname").fill("Pearl");
+  await button(guest, "Join crew").tap();
+  await guest.locator(".mine").getByText("Pearl").waitFor();
+  await guest.goto(origin + "/?join#broken");
+  await guest.getByText(/incomplete, expired/).waitFor();
+  await button(guest, "Enter a code").tap();
+  await guest.getByLabel("Invitation code").waitFor();
+  await button(guest, "Cancel").tap();
+  // A browser without native sharing or clipboard access still offers a link.
+  await guest.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+    navigator.clipboard.writeText = async () => {
+      throw new Error("Denied");
+    };
+  });
+  await button(guest, "Invite a pirate").tap();
+  await button(guest, "Make invite link").tap();
+  await button(guest, "Copy link").tap();
+  assert.equal(await button(guest, "Share invitation").isVisible(), false);
+  const fallback = guest.getByLabel("Invitation link");
+  await fallback.waitFor();
+  assert.equal(
+    await fallback.inputValue(),
+    origin +
+      "/?join#" +
+      (await guest.getByLabel("Invitation code").inputValue()),
+  );
+  await button(guest, "Done").tap();
   assert.deepEqual(errors, []);
   console.log("Private crew browser checks passed");
 } finally {

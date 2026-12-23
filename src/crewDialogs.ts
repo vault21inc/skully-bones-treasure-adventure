@@ -1,25 +1,30 @@
 import type { api } from "./api.ts";
-import type { CrewState, Pirate } from "./standings.ts";
+import type { Crew, CrewState, Membership } from "./standings.ts";
+import { inviteLink, normalizeCode, validCode } from "./invitation.ts";
 
 type Client = ReturnType<ReturnType<typeof api>["forPlayer"]>;
 type Update = (result: CrewState) => void;
 
-function sheet(title: string, contents: string) {
+function sheet(title: string, contents: string, crewName?: string) {
   const dialog = document.createElement("dialog");
   dialog.className = "crewSheet";
   dialog.setAttribute("aria-labelledby", "crewTitle");
   dialog.innerHTML = `<form autocomplete="off">
-    <h2 id="crewTitle">${title}</h2>${contents}
+    <h2 id="crewTitle">${title}</h2>${crewName ? '<div class="crewTarget" dir="auto"></div>' : ""}${contents}
     <p role="alert"></p>
     <button type="button" class="crewCancel">Cancel</button>
   </form>`;
   const form = dialog.querySelector("form")!;
+  if (crewName) form.querySelector(".crewTarget")!.textContent = crewName;
   const cancel = form.querySelector<HTMLButtonElement>(".crewCancel")!;
   cancel.onclick = () => dialog.close();
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);
   const alert = form.querySelector<HTMLElement>('[role="alert"]')!;
-  function submit(run: (button: HTMLElement | null) => Promise<void>) {
+  function submit(
+    run: (button: HTMLElement | null) => Promise<void>,
+    joining = false,
+  ) {
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (form.ariaBusy === "true") return;
@@ -34,7 +39,9 @@ function sheet(title: string, contents: string) {
         const status = (error as { status?: number }).status;
         alert.textContent =
           status === 404
-            ? "That code expired or was already used. Ask for a new one."
+            ? joining
+              ? "That invitation expired or was already used. Ask for a new one."
+              : "You’re no longer in this crew. Reopen My Crew to refresh."
             : status === 409
               ? "Try another pirate nickname or reopen My Crew to check your membership."
               : status === 400
@@ -58,19 +65,24 @@ const avatars = ["Redbeard", "Biscuit", "Skelly", "Clack"];
 export function pirateForm(
   client: Client,
   update: Update,
-  action: "create" | "join" | "edit",
-  pirate?: Pirate,
+  options:
+    | { action: "create" }
+    | { action: "join"; invitation?: { name: string; code: string } }
+    | { action: "edit"; pirate: Membership },
 ) {
+  const { action } = options;
+  const pirate = action === "edit" ? options.pirate : undefined;
+  const invitation = action === "join" ? options.invitation : undefined;
   const title = {
     create: "Create a crew",
-    join: "Join a crew",
+    join: invitation ? "Join this crew?" : "Join a crew",
     edit: "My pirate",
   }[action];
   const { dialog, form, submit } = sheet(
     title,
     `
     ${action === "create" ? `<label>Crew name<input required name="crewName" maxlength="20" value="Family Crew" spellcheck="false"></label>` : ""}
-    ${action === "join" ? `<label>Invitation code<input required name="code" maxlength="24" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false"></label>` : ""}
+    ${action === "join" && !invitation ? `<label>Invitation code<input required name="code" maxlength="24" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false"></label>` : ""}
     <label>Pirate nickname<input required name="nickname" placeholder="Pick a nickname" maxlength="14" spellcheck="false"></label>
     <fieldset><legend>Choose a portrait</legend>
       ${avatars
@@ -82,14 +94,15 @@ export function pirateForm(
         )
         .join("")}
     </fieldset>
-    <p>Only your crew sees your pirate and scores. Keep your real name private.</p>
-    <button type="submit">${pirate ? "Save changes" : title}</button>
+    <p>Your nickname, portrait and scores will be visible to this crew. Keep your real name private.</p>
+    <button type="submit">${pirate ? "Save changes" : invitation ? "Join crew" : title}</button>
     ${
       pirate
         ? `<button type="submit" formnovalidate class="crewRefresh">Refresh standings</button>
       <button type="button" class="crewLeave">Leave crew</button>`
         : ""
     }`,
+    pirate?.name ?? invitation?.name,
   );
   if (pirate) {
     form.querySelector<HTMLInputElement>('[name="nickname"]')!.value =
@@ -98,19 +111,20 @@ export function pirateForm(
       dialog.close();
       const confirm = sheet(
         "Leave crew?",
-        `<p>Your scores stay in My Record. Your invite stops working and you’ll need a new invitation to rejoin.</p><button type="submit" class="crewLeave">Leave crew</button>`,
+        `<p>Your other crews and scores stay with you. Your invitation for this crew stops working and you’ll need a new one to rejoin.</p><button type="submit" class="crewLeave">Leave crew</button>`,
+        pirate.name,
       );
       confirm.cancel.autofocus = true;
       confirm.submit(async () => {
-        update(await client.leaveCrew());
+        update(await client.leaveCrew(pirate.id));
         confirm.dialog.close();
       });
       confirm.dialog.showModal();
     };
   }
   submit(async (button) => {
-    if (button?.classList.contains("crewRefresh")) {
-      update(await client.crew());
+    if (pirate && button?.classList.contains("crewRefresh")) {
+      update(await client.crew(pirate.id));
       dialog.close();
       return;
     }
@@ -119,7 +133,6 @@ export function pirateForm(
       nickname: String(fields.get("nickname")).trim(),
       avatar: Number(fields.get("avatar")),
     };
-    const code = String(fields.get("code")).toUpperCase().replace(/[\s-]/g, "");
     const result =
       action === "create"
         ? await client.createCrew(
@@ -127,58 +140,194 @@ export function pirateForm(
             profile,
           )
         : action === "join"
-          ? await client.joinCrew(code, profile)
-          : await client.editPirate(profile);
+          ? await client.joinCrew(
+              invitation?.code ?? normalizeCode(String(fields.get("code"))),
+              profile,
+            )
+          : await client.editPirate(options.pirate.id, profile);
     update(result);
     dialog.close();
-  });
+  }, action === "join");
   dialog.showModal();
 }
 
-export function invitePirate(client: Client, crewName: string) {
+type SelectCrew = (id: string) => void;
+
+export function chooseCrew(
+  client: Client,
+  update: Update,
+  crews: Membership[],
+  active: string,
+  select: SelectCrew,
+) {
+  const { dialog, form } = sheet(
+    "My crews",
+    `
+    <div class="crewList"></div>
+    <div class="crewOptions">
+      <button type="button" class="crewJoin">Join a crew</button>
+      <button type="button" class="crewStart">Create a crew</button>
+    </div>`,
+  );
+  const list = form.querySelector(".crewList")!;
+  for (const crew of crews) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "crewItem";
+    item.setAttribute("aria-current", String(crew.id === active));
+    item.innerHTML = `<span class="crewSprite" aria-hidden="true" style="--sprite:${crew.avatar}"></span>
+      <span><strong dir="auto"></strong><small dir="auto"></small></span>
+      <span aria-hidden="true">${active === crew.id ? "✓" : "›"}</span>`;
+    item.querySelector("strong")!.textContent = crew.name;
+    item.querySelector("small")!.textContent = crew.nickname;
+    item.onclick = () => {
+      dialog.close();
+      select(crew.id);
+    };
+    list.append(item);
+  }
+  form.querySelector<HTMLButtonElement>(".crewJoin")!.onclick = () => {
+    dialog.close();
+    pirateForm(client, update, { action: "join" });
+  };
+  form.querySelector<HTMLButtonElement>(".crewStart")!.onclick = () => {
+    dialog.close();
+    pirateForm(client, update, { action: "create" });
+  };
+  dialog.showModal();
+  list.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus();
+}
+
+// Looking up the invitation is safe to repeat. Only a submit on the pirate
+// form can redeem it, so previews, provider redirects and Cancel never do.
+export function openInvitation(
+  client: Client,
+  update: Update,
+  code: string,
+  select: SelectCrew,
+) {
+  const { dialog, form, cancel } = sheet(
+    "Crew invitation",
+    `
+    <p role="status">Checking your invitation…</p>
+    <button type="button" class="crewContinue" hidden></button>`,
+  );
+  const message = form.querySelector<HTMLElement>('[role="status"]')!;
+  const next = form.querySelector<HTMLButtonElement>(".crewContinue")!;
+  function offer(text: string, button: string, action: () => void) {
+    message.textContent = text;
+    next.textContent = button;
+    next.hidden = false;
+    next.onclick = action;
+    next.focus();
+  }
+  function unavailable() {
+    offer(
+      "This link is incomplete, expired or already used. Ask for a new invite or enter a code.",
+      "Enter a code",
+      () => {
+        dialog.close();
+        pirateForm(client, update, { action: "join" });
+      },
+    );
+  }
+  async function preview() {
+    if (!validCode(code)) return unavailable();
+    next.hidden = true;
+    message.textContent = "Checking your invitation…";
+    try {
+      const { name, joinedId } = await client.previewInvite(code);
+      if (!dialog.open) return;
+      if (joinedId) {
+        offer(`You’re already in ${name}.`, "View crew", () => {
+          dialog.close();
+          select(joinedId);
+        });
+      } else {
+        dialog.close();
+        pirateForm(client, update, {
+          action: "join",
+          invitation: { name, code },
+        });
+      }
+    } catch (error) {
+      if (!dialog.open) return;
+      const status = (error as { status?: number }).status;
+      if (status === 400 || status === 404) return unavailable();
+      offer(
+        "Couldn’t check your invitation. Check your connection and try again.",
+        "Try again",
+        preview,
+      );
+    }
+  }
+  cancel.autofocus = true;
+  dialog.showModal();
+  void preview();
+}
+
+export function invitePirate(client: Client, crew: Crew) {
   const { dialog, form, cancel, submit, alert } = sheet(
     "Invite a pirate",
     `
-    <p>Anyone with this code can join your crew and see its scores. Send it privately to one friend.</p>
-    <p>Each code works once for 7 days. Making a new code replaces your last one.</p>
-    <button type="submit">Make a code</button>
-    <section hidden>
+    <section class="crewExplain">
+      <p>Send a private link to one friend. Anyone with it can join and see this crew’s scores.</p>
+      <p>It works once for 7 days and replaces your last invitation for this crew.</p>
+      <button type="submit">Make invite link</button>
+    </section>
+    <section class="crewReady" hidden>
+      <p>Send this link to one friend. It works once for 7 days.</p>
+      <button type="button" class="crewShare">Share invitation</button>
+      <button type="button" class="crewCopyLink">Copy link</button>
+      <input aria-label="Invitation link" class="crewLink" readonly hidden>
       <label>Invitation code<input readonly class="crewCode"></label>
       <button type="button" class="crewCopy">Copy code</button>
-      <button type="button" class="crewShare">Share invitation</button>
     </section>`,
+    crew.name,
   );
   submit(async () => {
-    const { code } = await client.invite();
+    const { code } = await client.invite(crew.id);
     const input = form.querySelector<HTMLInputElement>(".crewCode")!;
+    const link = form.querySelector<HTMLInputElement>(".crewLink")!;
     input.value = code.match(/.{4}/g)!.join("-");
-    form.querySelector<HTMLElement>('button[type="submit"]')!.hidden = true;
-    form.querySelector("section")!.hidden = false;
+    link.value = inviteLink(location.origin, input.value);
+    // Enter in a read-only field must not issue a replacement invitation.
+    form.onsubmit = (event) => event.preventDefault();
+    form.querySelector(".crewExplain")!.remove();
+    form.querySelector<HTMLElement>(".crewReady")!.hidden = false;
     cancel.textContent = "Done";
-    input.onclick = () => input.select();
-    input.focus();
-    const copy = form.querySelector<HTMLButtonElement>(".crewCopy")!;
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(input.value);
-        copy.textContent = "Copied!";
-      } catch {
-        input.select();
-        alert.textContent = "Select and copy the code above.";
-      }
-    };
+    function copyButton(selector: string, field: HTMLInputElement) {
+      const button = form.querySelector<HTMLButtonElement>(selector)!;
+      field.onclick = () => field.select();
+      button.onclick = async () => {
+        alert.textContent = "";
+        try {
+          await navigator.clipboard.writeText(field.value);
+          button.textContent = field === link ? "Link copied!" : "Code copied!";
+        } catch {
+          field.hidden = false;
+          field.select();
+          alert.textContent = "Select and copy the highlighted text.";
+        }
+      };
+    }
+    copyButton(".crewCopyLink", link);
+    copyButton(".crewCopy", input);
     const share = form.querySelector<HTMLButtonElement>(".crewShare")!;
     share.hidden = !navigator.share;
     share.onclick = async () => {
       try {
         await navigator.share({
-          text: `Join ${crewName} in Skully Bones Treasure Adventure! Open My Record → My Crew → Join a crew and enter ${input.value}.`,
+          title: "Skully Bones Treasure Adventure",
+          text: `Join ${crew.name} in Skully Bones Treasure Adventure! Open the link or enter code ${input.value} in My Crew.`,
+          url: link.value,
         });
       } catch (error) {
         if ((error as Error).name !== "AbortError")
-          alert.textContent = "Try copying the code instead.";
+          alert.textContent = "Try copying the invitation link instead.";
       }
     };
+    input.focus();
   });
   dialog.showModal();
 }

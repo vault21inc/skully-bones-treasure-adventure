@@ -3,6 +3,27 @@ import { chromium, devices, webkit } from "playwright";
 import { appleAuth, apple, callback } from "./apple-auth.mjs";
 import { localDatabase } from "./local-db.mjs";
 import { origin, productionApp } from "../server/production.mjs";
+import { identify, signedIn } from "../server/identity.ts";
+import { changeCrew } from "../server/crews.ts";
+import { inviteLink } from "../src/invitation.ts";
+
+async function makeInvitation(db) {
+  const issuer = { accountId: crypto.randomUUID(), provider: "google" };
+  await db.addAccount(issuer.accountId);
+  return db.transaction(async (tx) => {
+    await signedIn(tx, issuer, true);
+    const player = await identify(tx, "", issuer, true);
+    const { crew } = await changeCrew(tx, player, "create", {
+      name: "Coral Bay",
+      nickname: "Skipper",
+      avatar: 0,
+    });
+    const { code } = await changeCrew(tx, player, "invite", {
+      crewId: crew.id,
+    });
+    return inviteLink(origin, code);
+  });
+}
 
 // Intercept every request. Never use the live site, DNS, Google login or an existing browser profile.
 const preview = process.argv.includes("--preview-apple");
@@ -183,13 +204,35 @@ try {
           .waitFor();
         assert.equal(new URL(page.url()).search, "");
       }
-      await button("Sign in").click();
+      // On the phone, return from the simulated provider to a real invitation.
+      const joining = !process.argv.includes("--desktop");
+      if (joining) await page.goto(await makeInvitation(db));
+      const signIn = joining
+        ? page
+            .locator(".ledger")
+            .getByRole("button", { name: "Sign in", exact: true })
+        : button("Sign in");
+      await signIn.click();
       await button("Sign in with Apple").click();
       await button("Cancel test").click();
-      await page.getByText("Sign-in cancelled.", { exact: true }).waitFor();
-      await button("Sign in").click();
+      if (joining)
+        await page
+          .locator(".crewNotice")
+          .getByText(/Sign-in cancelled/)
+          .waitFor();
+      else
+        await page.getByText("Sign-in cancelled.", { exact: true }).waitFor();
+      await signIn.click();
       await button("Sign in with Apple").click();
       await button("Approve test").click();
+      if (joining) {
+        await page.locator(".crewTarget", { hasText: "Coral Bay" }).waitFor();
+        assert.equal(page.url(), origin + "/");
+        await page.getByLabel("Pirate nickname").fill("Pearl");
+        await button("Join crew").click();
+        await page.locator(".crewRows").getByText("Skipper").waitFor();
+        await page.locator(".ledger .crewPage .recordBack").click();
+      }
       await page.getByText(/Captain [0-9]+ · Sign out/).click();
       await button("Sign in").waitFor();
       assert.equal(auth.stats.logout, 1);

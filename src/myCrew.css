@@ -42,21 +42,44 @@
   rotate: -2deg;
   font-size: 4.7cqw;
 }
-.ledger .crewPage .crewSettings {
+.ledger .crewPage .crewSwitch {
   top: 54%;
   left: 54%;
   width: 43%;
   height: 36%;
 }
+.ledger .crewPage .crewSwitch svg {
+  position: absolute;
+  width: 6.7%;
+  right: 21.5%;
+  bottom: 14.5%;
+  color: #ffe05e;
+  filter: drop-shadow(0 0.35cqw #002740);
+}
+.crewPrivate:has(+ .crewSwitch:not([hidden])) {
+  left: 69.6%;
+  width: 15.4%;
+  font-size: 4.1cqw;
+}
+.ledger .crewPage .crewSettings {
+  top: 52%;
+  right: 0.5%;
+  width: 11%;
+  height: 18%;
+  min-width: 36px;
+  min-height: 36px;
+}
 .crewSettings svg {
   position: absolute;
-  top: 8%;
-  right: 2%;
-  width: 11%;
+  top: 50%;
+  right: 3.3cqw;
+  translate: 0 -50%;
+  width: 5.1cqw;
   color: #ffdc56;
   filter: drop-shadow(0 0.25cqw 0.17cqw #2c1000);
 }
 .crewPage [hidden],
+.crewSheet input[hidden],
 .crewSheet [hidden] {
   display: none;
 }
@@ -339,4 +362,101 @@
 .crewSheet .crewCode {
   text-align: center;
   letter-spacing: 0.09em;
+}
+.crewTarget {
+  margin: 0.35em auto 0.7em;
+  width: fit-content;
+  padding: 0.34em 0.95em;
+  border: 2px solid #f5c250;
+  background: linear-gradient(#00878b, #004557);
+  box-shadow: 0 2px #773b09;
+  color: #fffbea;
+  border-radius: 1.2em;
+  overflow-wrap: anywhere;
+  font-size: 1.12em;
+  font-weight: 700;
+}
+.crewList {
+  margin-block: 0.8em 0.3em;
+  padding: 5px;
+  max-height: 48dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.crewSheet .crewItem {
+  display: grid;
+  grid-template-columns: 2.7em minmax(0, 1fr) 1em;
+  text-align: left;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em;
+  border: 2px solid #d79436;
+  border-radius: 0.9em;
+  background: #fff7de;
+  box-shadow:
+    inset 0 0.14em #fff,
+    0 2px #854412;
+  color: #09283f;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  margin: 0 0 0.55em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.crewSheet .crewItem:last-child {
+  margin-bottom: 3px;
+}
+.crewItem[aria-current="true"] {
+  color: #fff;
+  border-color: #ffc925;
+  background: linear-gradient(#008682, #004157);
+  box-shadow:
+    inset 0 0.12em #64e0ca,
+    0 2px #854412;
+}
+.crewItem small {
+  display: block;
+  font-weight: 500;
+  margin-top: 0.25em;
+}
+.crewItem span:last-child {
+  text-align: center;
+  font-size: 1.35em;
+}
+.crewItem[aria-current="true"] span:last-child {
+  color: #ffdf4e;
+}
+.crewOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55em;
+}
+.crewOptions button {
+  font-size: 1em;
+  padding: 0.65em 0.18em;
+  line-height: 1.05;
+}
+.crewOptions .crewStart,
+.crewSheet .crewCopyLink {
+  background: linear-gradient(#fff697, #ffcb16 65%, #f6a316);
+  color: #0d2240;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.crewSheet .crewReady .crewCopy {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: #00515b;
+  font-size: 1em;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  margin-top: 0;
+  text-decoration: underline;
+}
+.crewReady .crewLink {
+  margin-top: 1em;
+}
+.crewSheet .crewReady label {
+  margin-top: 1.3em;
 }

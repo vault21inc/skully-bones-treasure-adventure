@@ -4,12 +4,19 @@ import { synchronize } from "./guestSync.ts";
 import { load, save, playtestLevel } from "./save.ts";
 import { mapIds } from "./game.ts";
 import { keepBest } from "./solveTime.ts";
+import { crewEntry, type CrewEntry } from "./invitation.ts";
 
 export let current: Profile | undefined;
 const pending = "skully-import";
 const crewReturn = "skully-crew-return";
-export let returnToCrew = false;
+let returnToCrew: CrewEntry | undefined;
 const client = api();
+
+export function takeCrewEntry() {
+  const entry = returnToCrew;
+  returnToCrew = undefined;
+  return entry;
+}
 
 /** Resolve the cookie owner before opening a campaign or its offline queue. */
 async function resolve() {
@@ -26,7 +33,7 @@ async function resolve() {
 async function signIn(
   owner: Profile,
   provider: "google" | "apple",
-  fromCrew: boolean,
+  fromCrew?: CrewEntry,
 ) {
   sessionStorage.removeItem(pending);
   const db = await openActivity(owner.id);
@@ -46,7 +53,7 @@ async function signIn(
     db.close();
   }
   const { url } = await client.signIn(provider);
-  if (fromCrew) sessionStorage.setItem(crewReturn, "1");
+  if (fromCrew) sessionStorage.setItem(crewReturn, fromCrew.code || "1");
   else sessionStorage.removeItem(crewReturn);
   location.assign(url);
   return true;
@@ -109,7 +116,7 @@ function chooseProvider() {
   });
 }
 
-export async function beginSignIn(owner: Profile, fromCrew = false) {
+export async function beginSignIn(owner: Profile, fromCrew?: CrewEntry) {
   const provider = owner.appleSignIn ? await chooseProvider() : "google";
   return provider && signIn(owner, provider, fromCrew);
 }
@@ -117,17 +124,18 @@ export async function beginSignIn(owner: Profile, fromCrew = false) {
 /** The production site and local preview share this bootstrap. Recheck stale tabs
  * before allowing them to continue with a different player's cookies. */
 export async function prepare() {
-  const result = new URLSearchParams(location.search).get("login");
-  if (result) history.replaceState(null, "", "/");
+  const url = new URL(location.href);
+  const result = url.searchParams.get("login");
   const warning = document.getElementById("warning")!;
   try {
+    returnToCrew = crewEntry(
+      url,
+      result ? sessionStorage.getItem(crewReturn) : null,
+    );
+    if (result || returnToCrew) history.replaceState(null, "", "/");
     const owner = await navigator.locks.request("skully-profile", resolve);
     current = owner;
     const account = owner.kind === "account";
-    returnToCrew =
-      account &&
-      result === "success" &&
-      sessionStorage.getItem(crewReturn) === "1";
     sessionStorage.removeItem(crewReturn);
     if (result !== "success") sessionStorage.removeItem(pending);
     if (account && playtestLevel === undefined) await restore(owner);
@@ -141,6 +149,8 @@ export async function prepare() {
       warning.textContent =
         "Use " + method + " to return to your existing voyage.";
     }
+    if (returnToCrew && result && warning.textContent)
+      returnToCrew.signInMessage = warning.textContent;
     const button = document.createElement("button");
     button.id = "googleAccount";
     button.textContent = account

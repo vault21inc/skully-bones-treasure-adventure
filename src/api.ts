@@ -1,6 +1,6 @@
 import { deliverBatch } from "./activity.ts";
 import type { Frame } from "./replay.ts";
-import type { CrewState, Pirate } from "./standings.ts";
+import type { CrewState, Invitation, Pirate } from "./standings.ts";
 
 export type Profile = {
   admin?: boolean;
@@ -95,15 +95,24 @@ export function api(send: typeof fetch = fetch) {
         buy: (itemId: string, operationId: string) =>
           post("shop/purchases", { itemId, operationId }),
         state: () => request("game/state", undefined, owner),
-        crew: (): Promise<CrewState> => request("crew", undefined, owner),
+        crew: (id?: string): Promise<CrewState> =>
+          request(
+            id ? "crew/" + encodeURIComponent(id) : "crew",
+            undefined,
+            owner,
+          ),
+        previewInvite: (code: string): Promise<Invitation> =>
+          post("crew/preview", { code }),
         createCrew: (name: string, pirate: Pirate): Promise<CrewState> =>
           post("crew/create", { name, ...pirate }),
         joinCrew: (code: string, pirate: Pirate): Promise<CrewState> =>
           post("crew/join", { code, ...pirate }),
-        editPirate: (pirate: Pirate): Promise<CrewState> =>
-          post("crew/profile", pirate),
-        invite: (): Promise<{ code: string }> => post("crew/invite", {}),
-        leaveCrew: (): Promise<CrewState> => post("crew/leave", {}),
+        editPirate: (crewId: string, pirate: Pirate): Promise<CrewState> =>
+          post("crew/profile", { crewId, ...pirate }),
+        invite: (crewId: string): Promise<{ code: string }> =>
+          post("crew/invite", { crewId }),
+        leaveCrew: (crewId: string): Promise<CrewState> =>
+          post("crew/leave", { crewId }),
       };
     },
   };
