@@ -14,6 +14,7 @@ import { receiveActivity } from "./activity.mjs";
 import { recentSignIns } from "./reports.mjs";
 import { gameState, writeRun, balance, closeRun } from "./progress.ts";
 import { goods, prices } from "../src/trade.ts";
+import { changeCrew, crewState } from "./crews.ts";
 
 type Options = {
   db: Store;
@@ -192,6 +193,33 @@ export function routes(app: FastifyInstance, options: Options) {
       isAdmin ? { ...o, admin: true } : profile(o),
     ),
   );
+  const pirate = {
+    nickname: { type: "string", minLength: 1, maxLength: 14 },
+    avatar: { type: "integer", minimum: 0, maximum: 3 },
+  };
+  app.get(root + "/crew", player(crewState));
+  const crewActions = {
+    create: {
+      ...pirate,
+      name: { type: "string", minLength: 1, maxLength: 20 },
+    },
+    join: {
+      ...pirate,
+      code: { type: "string", pattern: "^[A-HJ-NP-Z2-9]{12}$" },
+    },
+    profile: pirate,
+    invite: {},
+    leave: {},
+  };
+  for (const action of Object.keys(
+    crewActions,
+  ) as (keyof typeof crewActions)[]) {
+    app.post(
+      root + "/crew/" + action,
+      { schema: body(crewActions[action]) },
+      player((tx, owner, req) => changeCrew(tx, owner, action, req.body)),
+    );
+  }
   app.patch(
     root + "/me",
     { schema: body({ displayName: text }) },

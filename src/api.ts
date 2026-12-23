@@ -1,5 +1,6 @@
 import { deliverBatch } from "./activity.ts";
 import type { Frame } from "./replay.ts";
+import type { CrewState, Pirate } from "./standings.ts";
 
 export type Profile = {
   admin?: boolean;
@@ -94,6 +95,15 @@ export function api(send: typeof fetch = fetch) {
         buy: (itemId: string, operationId: string) =>
           post("shop/purchases", { itemId, operationId }),
         state: () => request("game/state", undefined, owner),
+        crew: (): Promise<CrewState> => request("crew", undefined, owner),
+        createCrew: (name: string, pirate: Pirate): Promise<CrewState> =>
+          post("crew/create", { name, ...pirate }),
+        joinCrew: (code: string, pirate: Pirate): Promise<CrewState> =>
+          post("crew/join", { code, ...pirate }),
+        editPirate: (pirate: Pirate): Promise<CrewState> =>
+          post("crew/profile", pirate),
+        invite: (): Promise<{ code: string }> => post("crew/invite", {}),
+        leaveCrew: (): Promise<CrewState> => post("crew/leave", {}),
       };
     },
   };

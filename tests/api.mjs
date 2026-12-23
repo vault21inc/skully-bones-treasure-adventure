@@ -85,6 +85,8 @@ try {
   assert.match(created.headers["set-cookie"], /Secure; HttpOnly; SameSite=Lax/);
   player = created.json().playerId;
   assert.equal((await request("GET", "/me")).json().id, guest);
+  await request("GET", "/crew", undefined, 403);
+  await request("POST", "/crew/invite", {}, 403);
   await request("POST", "/guests", { guestId: guest });
   await request("POST", "/guests", { guestId: guest }, 409, { cookie: "" });
   assert.equal(
@@ -150,7 +152,11 @@ try {
     play(board, cell, true);
     return frame("found", cell);
   });
+  await send([{ ...events.at(-1), solveMs: -1 }], 400);
+  await send([{ ...events[0], solveMs: 1 }], 400);
+  events.at(-1).solveMs = 94250;
   await send(events);
+  assert.equal((await request("GET", "/game/state")).json().progress.length, 0);
   const last = { lastEventId: previous.id };
   await request("POST", complete, { ...last, stars: 3 }, 400);
   for (let i = 0; i < 2; i++)
@@ -224,6 +230,10 @@ try {
   await request("POST", "/auth/link-guest", { ...link, confirm: false }, 400);
   await request("POST", "/auth/link-guest", link, 403, { cookie: otherCookie });
   await request("POST", "/auth/link-guest", link);
+  const [linkedProgress] = (await request("GET", "/game/state")).json()
+    .progress;
+  assert.equal(Number(linkedProgress.best_ms), 900);
+  assert.equal(linkedProgress.best_solve_ms, 94250);
   const purchase = { operationId: uid(), itemId: "anchor" };
   await request("POST", "/shop/purchases", { ...purchase, price: 0 }, 400);
   for (let i = 0; i < 2; i++)
@@ -280,6 +290,127 @@ try {
     const { checkDashboard } = await import("./admin-browser.mjs");
     await checkDashboard(db, account, player, start.attempt);
   }
+  // Neither a slower replay nor an older client can erase a faster win.
+  const accountSession = uid();
+  for (const solveMs of [58321, 74000, undefined]) {
+    const attempt = uid();
+    const replay = [start, ...events].map((event) => ({
+      ...event,
+      guest: player,
+      session: accountSession,
+      id: uid(),
+      attempt,
+    }));
+    replay.at(-1).solveMs = solveMs;
+    await send(replay);
+    await request("POST", "/game/attempts/" + attempt + "/complete", {
+      lastEventId: replay.at(-1).id,
+    });
+    const state = (await request("GET", "/game/state")).json();
+    assert.equal(state.progress[0].best_solve_ms, 58321);
+  }
+  // Only the verified members see each other. Account names, IDs, receipts
+  // and personal times never appear in the private standings.
+  const originalPlayer = player;
+  const readCrew = async () => (await request("GET", "/crew")).json().crew;
+  const invite = async () =>
+    (await request("POST", "/crew/invite", {})).json().code;
+  const pirate = { nickname: "Skelly", avatar: 2 };
+  assert.equal(await readCrew(), null);
+  await assert.rejects(
+    db.reports.query("SELECT * FROM game_crew.members"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    db.mail.query("SELECT * FROM game_crew.invites"),
+    /permission denied/,
+  );
+  await request(
+    "POST",
+    "/crew/create",
+    { name: "Family Crew", ...pirate, earned: 9000 },
+    400,
+  );
+  await request(
+    "POST",
+    "/crew/create",
+    { name: "Family Crew", ...pirate, nickname: "<Skelly>" },
+    400,
+  );
+  await request("POST", "/crew/create", { name: "Family Crew", ...pirate });
+  await request("POST", "/crew/create", { name: "Duplicate", ...pirate }, 409);
+  const captain = {
+    ...pirate,
+    you: true,
+    earned: 100,
+    cleared: 1,
+    stars: 3,
+    perfect: 1,
+    unassisted: 1,
+  };
+  assert.deepEqual(await readCrew(), {
+    name: "Family Crew",
+    members: [captain],
+  });
+  const old = await invite(),
+    expired = await invite();
+  await db.query(
+    "UPDATE game_crew.invites SET expires_at=now()-interval '1 minute' WHERE issuer=$1",
+    [player],
+  );
+  const apple = {
+    provider: "apple",
+    accountId: uid(),
+    displayName: "Private name",
+  };
+  await db.addAccount(apple.accountId);
+  await db.transaction((tx) => signedIn(tx, apple));
+  verified = apple;
+  player = (await request("GET", "/me")).json().playerId;
+  assert.equal(await readCrew(), null);
+  await request("GET", "/crew", undefined, 409, {
+    "x-skully-player": originalPlayer,
+  });
+  await request("POST", "/crew/invite", {}, 404);
+  const biscuit = { nickname: "Biscuit", avatar: 1 };
+  await request("POST", "/crew/join", { ...biscuit, code: old }, 404);
+  await request("POST", "/crew/join", { ...biscuit, code: expired }, 404);
+  const applePlayer = player;
+  verified = account;
+  player = originalPlayer;
+  const code = await invite();
+  verified = apple;
+  player = applePlayer;
+  await request(
+    "POST",
+    "/crew/join",
+    { ...biscuit, code, nickname: "skelly" },
+    409,
+  );
+  await request("POST", "/crew/join", { ...biscuit, code });
+  assert.deepEqual((await readCrew()).members, [
+    { ...captain, you: false },
+    {
+      ...biscuit,
+      you: true,
+      earned: 0,
+      stars: 0,
+      cleared: 0,
+      perfect: 0,
+      unassisted: 0,
+    },
+  ]);
+  await request("POST", "/crew/profile", { nickname: "Redbeard", avatar: 0 });
+  const revoked = await invite();
+  await request("POST", "/crew/leave", {});
+  assert.equal(await readCrew(), null);
+  await request("POST", "/crew/join", { ...biscuit, code }, 404);
+  await request("POST", "/crew/join", { ...biscuit, code: revoked }, 404);
+  verified = account;
+  player = originalPlayer;
+  assert.deepEqual((await readCrew()).members, [captain]);
+  await request("POST", "/crew/leave", {});
+  assert.equal(await readCrew(), null);
   verified = null;
   await request("GET", "/me", undefined, 401);
   const calls = [];
