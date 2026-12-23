@@ -67,5 +67,7 @@ if query("SELECT to_regnamespace('private') IS NULL")=='t':
     roles=(root/'tests/runtime-roles.sql').read_text()
     query(sql.replace('\nCOMMIT;', '\n'+roles+'\nGRANT skully_game TO skully_local;\nCOMMIT;'))
 query((root/'server/check.sql').read_text())
+if query("SELECT to_regnamespace('game_crew') IS NULL")=='t':
+    query((root/'server/migrations/004_crews.sql').read_text())
 query((root/"deploy/local/sessions.sql").read_text())
 print('Local Auth and Skully schema ready.')
