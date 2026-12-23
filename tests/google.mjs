@@ -154,6 +154,30 @@ try {
     assert.match(bundle.body, /skullybonesgame.com/);
     assert.match(bundle.headers["cache-control"], /immutable/);
     assert.equal((await call("/skully.webp")).statusCode, 200);
+    // Link previews read the public HTML without running the game or signing in.
+    assert.equal((await call("/?join")).body, page.body);
+    assert.match(
+      page.body,
+      /property="og:title"\s+content="Skully Bones Treasure Adventure"/,
+    );
+    const image = page.body.match(
+      /property="og:image"\s+content="([^"]+)"/,
+    )?.[1];
+    assert.equal(image, origin + "/skully-bones-share.jpg");
+    for (const [url, type] of [
+      ["/favicon.svg", "image/svg+xml"],
+      ["/favicon.ico", "image/vnd.microsoft.icon"],
+      ["/apple-touch-icon.png", "image/png"],
+      [image, "image/jpeg"],
+    ]) {
+      assert.ok(page.body.includes(`"${url}"`));
+      const path = new URL(url, origin).pathname;
+      for (const method of ["GET", "HEAD"]) {
+        const asset = await call(path, "", method);
+        assert.equal(asset.statusCode, 200);
+        assert.equal(asset.headers["content-type"].split(";")[0], type);
+      }
+    }
     assert.equal((await call("/api/v1/health")).statusCode, 200);
     assert.equal((await call("/admin")).statusCode, 403);
     assert.equal((await call("/admin.html")).headers.location, "/admin");

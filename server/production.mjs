@@ -14,6 +14,8 @@ const types = {
   ".css": "text/css",
   ".js": "text/javascript",
   ".woff2": "font/woff2",
+  ".ico": "image/vnd.microsoft.icon",
+  ".jpg": "image/jpeg",
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
@@ -136,6 +138,9 @@ export function productionApp({
     if (
       type &&
       (path === "/apple-sign-in.png" ||
+        path === "/apple-touch-icon.png" ||
+        path === "/favicon.ico" ||
+        path === "/skully-bones-share.jpg" ||
         path.startsWith("/assets/") ||
         /\.(webp|svg)$/.test(path))
     )

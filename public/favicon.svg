@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Skully Bones</title>
+  <defs>
+    <linearGradient id="ivory" x2=".18" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".7" stop-color="#ffedc4"/>
+      <stop offset="1" stop-color="#ecab61"/>
+    </linearGradient>
+    <path id="skull" d="M5 32C5 16 16 5 32 5S59 16 59 32Q59 45 46 45V55Q46 59 42 59H26Q22 59 22 55V45Q5 46 5 32Z"/>
+  </defs>
+  <g transform="rotate(-6 32 32)" stroke-linejoin="round" fill="#091832">
+    <use href="#skull" stroke="#091832" stroke-width="9"/>
+    <use href="#skull" stroke="#ffbf14" stroke-width="5"/>
+    <use href="#skull" stroke="#351b13" stroke-width="1.5" fill="url(#ivory)"/>
+    <path d="M9 31Q11 10 32 8Q15 12 9 31M24 47H44V54Q44 56 42 56H26Q24 56 24 54Z" fill="#fff"/>
+    <path d="M17 10L24 13L21 16L24 21L20 16L22 14L16 12Z" fill="#ae652d"/>
+    <ellipse cx="21" cy="29" rx="9.5" ry="9" transform="rotate(-20 21 29)"/>
+    <circle cx="45" cy="27" r="7.5"/>
+    <path d="M32 34Q34 30 36 34L40 41Q41 45 37 43L34 41L31 43Q27 45 28 41Z"/>
+    <path d="M32 59V48Q34 44 36 48V59Z"/>
+  </g>
+</svg>

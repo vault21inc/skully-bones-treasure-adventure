@@ -9,7 +9,10 @@
 !src/**/*.css
 !public/**/*.webp
 !public/**/*.svg
+!public/favicon.ico
 !public/apple-sign-in.png
+!public/apple-touch-icon.png
+!public/skully-bones-share.jpg
 !server/*.ts
 !server/*.mjs
 server/*-local.mjs
