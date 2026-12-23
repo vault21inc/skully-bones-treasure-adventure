@@ -1,18 +1,26 @@
-/* Leave the title's single Play action and the dock's main grid intact. */
+/* Connected players can reach their crew before starting the tutorial. */
 .intro #myRecord {
   display: none;
 }
-#myRecord {
+.dockLinks,
+.intro #myCrew {
   position: absolute;
   top: 1.4%;
   right: 1.5%;
+  max-width: 28%;
+}
+.dockLinks {
+  display: grid;
+  gap: max(9px, 1.4cqh);
+}
+#myRecord,
+#myCrew {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.22em;
   padding: 0.3em 0.65em 0.3em 0.4em;
   min-height: 44px;
-  max-width: 28%;
   border: 2px solid #ffe076;
   border-radius: 40px;
   background: linear-gradient(#00a9b9, #004153);
@@ -22,21 +30,46 @@
   line-height: 1;
   text-shadow: 0 2px #002753;
 }
-#myRecord svg {
+#myRecord svg,
+#myCrew svg {
   flex: none;
   width: 1.32em;
 }
-#myRecord:hover {
+#myRecord:hover,
+#myCrew:hover {
   filter: brightness(1.13);
 }
-@media (orientation: portrait) {
-  #myRecord {
+@media (aspect-ratio > 1/1) {
+  .intro:has(#myCrew:not([hidden])) #titleSound {
+    top: max(62px, 11cqh);
+    right: 1.5%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #landing:not(.intro) .dockLinks {
     max-width: 25%;
+  }
+  #myRecord,
+  #myCrew {
     padding-inline: 0.25em;
     gap: 0.12em;
   }
-  #myRecord svg {
+  #myRecord svg,
+  #myCrew svg {
     width: 1.18em;
+  }
+  .intro #myCrew {
+    top: 2%;
+    max-width: 36%;
+    padding-inline: 0.65em;
+    font-size: clamp(16px, 4.5cqw, 24px);
+  }
+  .intro #googleAccount {
+    max-width: 58%;
+  }
+  .intro:has(#myCrew:not([hidden])) #logo {
+    top: max(60px, 8cqh);
+    width: min(94cqw, 43cqh);
   }
 }
 

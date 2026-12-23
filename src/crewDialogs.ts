@@ -1,5 +1,5 @@
 import type { api } from "./api.ts";
-import type { Crew, CrewState, Membership } from "./standings.ts";
+import type { CrewState, Membership } from "./standings.ts";
 import { inviteLink, normalizeCode, validCode } from "./invitation.ts";
 
 type Client = ReturnType<ReturnType<typeof api>["forPlayer"]>;
@@ -40,7 +40,7 @@ function sheet(title: string, contents: string, crewName?: string) {
         alert.textContent =
           status === 404
             ? joining
-              ? "That invitation expired or was already used. Ask for a new one."
+              ? "That invitation is no longer active. Ask for a new one."
               : "You’re no longer in this crew. Reopen My Crew to refresh."
             : status === 409
               ? "Try another pirate nickname or reopen My Crew to check your membership."
@@ -111,7 +111,7 @@ export function pirateForm(
       dialog.close();
       const confirm = sheet(
         "Leave crew?",
-        `<p>Your other crews and scores stay with you. Your invitation for this crew stops working and you’ll need a new one to rejoin.</p><button type="submit" class="crewLeave">Leave crew</button>`,
+        `<p>Your other crews and scores stay with you. Your invite link for this crew stops working. You can rejoin with another member’s active link.</p><button type="submit" class="crewLeave">Leave crew</button>`,
         pirate.name,
       );
       confirm.cancel.autofocus = true;
@@ -198,8 +198,7 @@ export function chooseCrew(
   list.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus();
 }
 
-// Looking up the invitation is safe to repeat. Only a submit on the pirate
-// form can redeem it, so previews, provider redirects and Cancel never do.
+// Only submitting the pirate form adds a membership.
 export function openInvitation(
   client: Client,
   update: Update,
@@ -223,7 +222,7 @@ export function openInvitation(
   }
   function unavailable() {
     offer(
-      "This link is incomplete, expired or already used. Ask for a new invite or enter a code.",
+      "This link is incomplete or no longer active. Ask for a new invite or enter a code.",
       "Enter a code",
       () => {
         dialog.close();
@@ -266,17 +265,31 @@ export function openInvitation(
   void preview();
 }
 
-export function invitePirate(client: Client, crew: Crew) {
+export function inviteFriends(
+  client: Client,
+  crew: Membership,
+  update: Update,
+) {
   const { dialog, form, cancel, submit, alert } = sheet(
-    "Invite a pirate",
+    "Invite friends",
     `
     <section class="crewExplain">
-      <p>Send a private link to one friend. Anyone with it can join and see this crew’s scores.</p>
-      <p>It works once for 7 days and replaces your last invitation for this crew.</p>
-      <button type="submit">Make invite link</button>
+      <p>${
+        crew.inviteActive
+          ? "Your link is active. Forward the original message to invite more friends."
+          : "Share one link with your group. It lasts 7 days."
+      }</p>
+      <p>Anyone with the link or code can sign in, join and see this crew’s scores. Share only with people you trust.</p>
+      ${
+        crew.inviteActive
+          ? `<p>Replacing or revoking your link disables the old link and code. Current members stay in the crew.</p>
+           <button type="submit">Replace my link</button>
+           <button type="submit" class="crewRevoke">Revoke my link</button>`
+          : `<button type="submit">Make invite link</button>`
+      }
     </section>
     <section class="crewReady" hidden>
-      <p>Send this link to one friend. It works once for 7 days.</p>
+      <p>Everyone in your group can use this same link or code for 7 days.</p>
       <button type="button" class="crewShare">Share invitation</button>
       <button type="button" class="crewCopyLink">Copy link</button>
       <input aria-label="Invitation link" class="crewLink" readonly hidden>
@@ -285,8 +298,15 @@ export function invitePirate(client: Client, crew: Crew) {
     </section>`,
     crew.name,
   );
-  submit(async () => {
+  if (crew.inviteActive) cancel.autofocus = true;
+  submit(async (button) => {
+    if (button?.classList.contains("crewRevoke")) {
+      update(await client.revokeInvite(crew.id));
+      dialog.close();
+      return;
+    }
     const { code } = await client.invite(crew.id);
+    crew.inviteActive = true;
     const input = form.querySelector<HTMLInputElement>(".crewCode")!;
     const link = form.querySelector<HTMLInputElement>(".crewLink")!;
     input.value = code.match(/.{4}/g)!.join("-");

@@ -67,14 +67,15 @@ async function phone(provider, cleared = 0, perfect = 0, solo = 0) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(
     ({ id, pending }) => {
-      localStorage.setItem(
-        "skully-biscuit-v1-" + id,
-        JSON.stringify({
-          started: true,
-          mute: true,
-          ...(pending ? { best: [3] } : {}),
-        }),
-      );
+      if (id)
+        localStorage.setItem(
+          "skully-biscuit-v1-" + id,
+          JSON.stringify({
+            started: true,
+            mute: true,
+            ...(pending ? { best: [3] } : {}),
+          }),
+        );
       Object.defineProperty(navigator, "clipboard", {
         value: { writeText: async (text) => (window.copied = text) },
       });
@@ -83,7 +84,7 @@ async function phone(provider, cleared = 0, perfect = 0, solo = 0) {
         value: async (data) => (window.shared = data),
       });
     },
-    { id: key, pending: !!account && !cleared },
+    { id: account ? key : null, pending: !cleared },
   );
   await page.route(
     () => true,
@@ -123,8 +124,12 @@ async function phone(provider, cleared = 0, perfect = 0, solo = 0) {
     },
   );
   await page.goto(origin);
-  await page.locator("#myRecord").tap();
-  await button(page, "My Crew").tap();
+  if (provider) {
+    await button(page, "Create or join a crew").tap();
+  } else {
+    await page.locator("#landing.intro").waitFor();
+    await button(page, "My Crew").tap();
+  }
   await page
     .locator(".crewNotice")
     .filter({ hasNotText: "checking" })
@@ -142,13 +147,14 @@ async function pirate(page, name, portrait, code) {
   await button(sheet, title).tap();
   await page.locator(".crewRow.mine").waitFor();
 }
-async function invite(page, crewName = "Family Crew") {
+async function invite(page, crewName = "Family Crew", replace = false) {
   await page.evaluate(() => {
     window.shared = window.copied = undefined;
   });
-  await button(page, "Invite a pirate").tap();
+  await button(page, "Invite friends").tap();
   const sheet = page.locator(".crewSheet");
-  await button(sheet, "Make invite link").tap();
+  await button(sheet, replace ? "Replace my link" : "Make invite link").tap();
+  await sheet.getByText(/same link or code for 7 days/).waitFor();
   await button(sheet, "Copy link").tap();
   const link = await page.evaluate(() => window.copied);
   assert.equal(await sheet.locator(".crewLink").isVisible(), false);
@@ -168,11 +174,51 @@ async function invite(page, crewName = "Family Crew") {
   await button(sheet, "Done").tap();
   return { code: code.toLowerCase(), link };
 }
+
+async function checkDock(page) {
+  await button(page, "Back").tap();
+  const shortcut = button(page, "Create or join a crew");
+  await shortcut.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [402, 696],
+    [844, 390],
+    [1280, 720],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const crew = await shortcut.boundingBox();
+    const play = await page.locator("#play").boundingBox();
+    const logo = await page.locator("#logo").boundingBox();
+    assert.ok(Math.abs(crew.x + crew.width / 2 - width / 2) < 1);
+    assert.ok(crew.height >= 44 && crew.y >= logo.y + logo.height);
+    assert.ok(crew.y + crew.height < play.y && crew.width < play.width);
+  }
+  await shortcut.tap();
+}
 try {
+  // A new player can sign in and invite a friend without starting Bootcamp.
+  const first = await phone(null);
+  await button(first.locator(".ledger"), "Sign in").tap();
+  await button(first, "Sign in with Apple").tap();
+  await first.locator("#landing.intro").waitFor();
+  await pirate(first, "Marina", "Skelly");
+  await invite(first);
+  await button(first, "Back").tap();
+  await first.reload();
+  await first.locator("#landing.intro #myCrew").tap();
+  await button(first, "Invite friends").waitFor();
+  await first.close();
+
   const red = await phone("google", 42, 35, 20);
   await capture(red.locator(".ledger"), "empty");
+  await checkDock(red);
   await pirate(red, "Redbeard", "Redbeard");
   assert.equal(await red.locator(".crewRow").count(), 1);
+  await button(red, "Back").tap();
+  await button(red, "My Crews").tap();
   const dog = await phone("apple", 39, 35, 20);
   await pirate(dog, "Biscuit", "Biscuit", (await invite(red)).code);
   const skelly = await phone("google", 35, 28, 29);
@@ -270,6 +316,8 @@ try {
   await button(fourth, "Leave crew").click();
   await button(fourth.locator(".crewSheet[open]"), "Leave crew").click();
   await button(fourth, "Create a crew").waitFor();
+  await button(fourth, "Back").tap();
+  await button(fourth, "Create or join a crew").tap();
   await button(fourth, "Create a crew").click();
   await fourth.getByLabel("Crew name").fill("WWWWWWWWWW");
   await fourth.getByLabel("Pirate nickname").fill("WWWWWWWWWWWWWW");
@@ -297,7 +345,7 @@ try {
   await fourth.route("**/api/v1/crew/*", (route) => route.abort(), {
     times: 1,
   });
-  await button(fourth, "My Crew").click();
+  await button(fourth.locator(".ledger"), "My Crew").click();
   await button(fourth, "Try again").waitFor();
   assert.equal(await fourth.locator(".crewRow").count(), 0);
   await fourth.evaluate(() => window.dispatchEvent(new Event("online")));
@@ -322,7 +370,8 @@ try {
   await capture(red.locator(".crewSheet"), "switch");
   await red.locator(".crewItem", { hasText: "Family Crew" }).tap();
   await red.locator(".mine").getByText("Redbeard").waitFor();
-  await invite(red); // Must not invalidate the Work invitation.
+  // Replacing Family's invitation must not invalidate Work's link.
+  const freshInvite = await invite(red, "Family Crew", true);
   // Already in Family, open the new link, decline and reopen before joining.
   await dog.goto(work.link);
   await button(dog, "Join crew").waitFor();
@@ -339,9 +388,21 @@ try {
     "3,920",
     "3,740",
   ]);
+  // Two different recipients in the same group chat open exactly the same URL.
+  await skelly.goto(work.link);
+  await skelly.getByLabel("Pirate nickname").fill("Navigator");
+  await button(skelly, "Join crew").tap();
+  await skelly.locator(".mine").getByText("Navigator").waitFor();
+  assert.deepEqual(await skelly.locator(".crewWho span").allTextContents(), [
+    "Captain",
+    "First Mate",
+    "Navigator",
+  ]);
+  await dog.goto(work.link);
+  await button(dog, "View crew").tap();
+  await dog.locator(".mine").getByText("First Mate").waitFor();
   await dog.reload();
-  await dog.locator("#myRecord").tap();
-  await button(dog, "My Crew").tap();
+  await button(dog, "My Crews").tap();
   await dog.locator(".mine").getByText("First Mate").waitFor();
   const savedCrew = await dog.evaluate(() =>
     Object.entries(localStorage).find(([key]) =>
@@ -359,13 +420,28 @@ try {
   );
   await dog.reload();
   await dog.locator("#myRecord").tap();
-  await button(dog, "My Crew").tap();
+  await button(dog.locator(".ledger"), "My Crew").tap();
   await dog.locator(".mine").getByText("Biscuit").waitFor();
   await dog.goto(work.link);
-  await dog.getByText(/expired or already used/).waitFor();
+  await dog.getByLabel("Pirate nickname").fill("First Mate");
+
+  // The sender can revoke a link after a reload, even during a pending join.
+  await red.reload();
+  await button(red, "My Crews").tap();
+  await button(red, "Switch crews").tap();
+  await red.locator(".crewItem", { hasText: "Work Fleet" }).tap();
+  await red.locator(".crewName", { hasText: "Work Fleet" }).waitFor();
+  await button(red, "Invite friends").tap();
+  await red.getByText(/Forward the original message/).waitFor();
+  await button(red, "Revoke my link").tap();
+  await red.locator(".crewSheet").waitFor({ state: "hidden" });
+  assert.equal(await red.locator(".crewRow").count(), 2);
+  await button(dog, "Join crew").tap();
+  await dog.getByText(/invitation is no longer active/).waitFor();
+  await dog.goto(work.link);
+  await dog.getByText(/link is incomplete or no longer active/).waitFor();
 
   // Sign-in can round-trip without exposing the invite to the provider.
-  const freshInvite = await invite(red);
   await red.goto(freshInvite.link);
   await button(red, "View crew").tap();
   await guest.goto(freshInvite.link);
@@ -384,7 +460,7 @@ try {
   await button(guest, "Join crew").tap();
   await guest.locator(".mine").getByText("Pearl").waitFor();
   await guest.goto(origin + "/?join#broken");
-  await guest.getByText(/incomplete, expired/).waitFor();
+  await guest.getByText(/incomplete or no longer active/).waitFor();
   await button(guest, "Enter a code").tap();
   await guest.getByLabel("Invitation code").waitFor();
   await button(guest, "Cancel").tap();
@@ -395,7 +471,7 @@ try {
       throw new Error("Denied");
     };
   });
-  await button(guest, "Invite a pirate").tap();
+  await button(guest, "Invite friends").tap();
   await button(guest, "Make invite link").tap();
   await button(guest, "Copy link").tap();
   assert.equal(await button(guest, "Share invitation").isVisible(), false);

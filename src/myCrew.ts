@@ -2,7 +2,7 @@ import { beginSignIn, current } from "./account.ts";
 import { api } from "./api.ts";
 import type { CrewEntry } from "./invitation.ts";
 import {
-  invitePirate,
+  inviteFriends,
   pirateForm,
   chooseCrew,
   openInvitation,
@@ -16,6 +16,15 @@ import {
   type Metric,
 } from "./standings.ts";
 import "./myCrew.css";
+
+export function updateCrewShortcut() {
+  const dockLabel = current?.hasCrew ? "My Crews" : "Create or join a crew";
+  document.getElementById("crewLabel")!.textContent = document.querySelector(
+    "#landing.intro",
+  )
+    ? "My Crew"
+    : dockLabel;
+}
 
 // A nickname can contain wide capitals or wrap in a different alphabet.
 // Fit the actual text while preserving space for the lock and the You tag.
@@ -155,7 +164,7 @@ export function showCrew(
           ? "This link is incomplete. Ask for a new link or sign in to enter a code."
           : inviteCode
             ? `You’re invited! Sign in with ${providers} to see the crew and decide whether to join.`
-            : `Sign in with ${providers} to join your friends. Choose a pirate nickname to share your scores.`,
+            : `Sign in with ${providers} to create a crew, invite friends or join with a code.`,
       "Sign in",
       async () => {
         action.disabled = true;
@@ -184,10 +193,12 @@ export function showCrew(
   }
   // Ignore late reads after a tab change or a more recent membership change.
   let revision = 0;
-  function update({ crew, crews }: CrewState) {
+  const update = ({ crew, crews }: CrewState) => {
     if (controller.signal.aborted) return;
     revision++;
     active = crew?.id;
+    owner.hasCrew = !!crew;
+    updateCrewShortcut();
     try {
       if (active) localStorage.setItem(key, active);
       else localStorage.removeItem(key);
@@ -197,7 +208,7 @@ export function showCrew(
     if (!crew) {
       notice(
         "Private crew",
-        "Start a private scoreboard with your friends, or join with an invitation code.",
+        "Create a crew to invite friends, or join a crew with a code.",
         "Join a crew",
         () => pirateForm(client, update, { action: "join" }),
       );
@@ -210,6 +221,7 @@ export function showCrew(
     }
     const { members } = crew;
     const me = members.find((m) => m.you)!;
+    const pirate = crews.find((membership) => membership.id === crew.id)!;
     const local = personalRecord(campaign);
     const pending = (Object.keys(metrics) as Metric[]).some(
       (key) => local[key] > me[key],
@@ -220,13 +232,10 @@ export function showCrew(
     switcher.onclick = () =>
       chooseCrew(client, update, crews, crew.id, refresh);
     settings.onclick = () =>
-      pirateForm(client, update, {
-        action: "edit",
-        pirate: { ...me, id: crew.id, name: crew.name },
-      });
-    action.textContent = "Invite a pirate";
+      pirateForm(client, update, { action: "edit", pirate });
+    action.textContent = "Invite friends";
     action.disabled = false;
-    action.onclick = () => invitePirate(client, crew);
+    action.onclick = () => inviteFriends(client, pirate, update);
     function rank() {
       const metric = select.value as Metric;
       heading.textContent = metrics[metric];
@@ -247,7 +256,7 @@ export function showCrew(
         fitLabel(box, box.querySelector("span")!);
       if (members.length === 1) {
         const hint = document.createElement("p");
-        hint.textContent = "Invite a friend to join you here!";
+        hint.textContent = "Invite friends with one link!";
         body.append(hint);
       }
       const mine = list.querySelector<HTMLElement>(".mine")!;
@@ -259,7 +268,7 @@ export function showCrew(
     }
     select.onchange = rank;
     rank();
-  }
+  };
 
   async function refresh(id = active) {
     const request = ++revision;

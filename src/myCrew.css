@@ -347,6 +347,7 @@
   font-size: 1.15em;
   font-weight: 700;
 }
+.crewSheet .crewRevoke,
 .crewSheet .crewLeave,
 .crewSheet .crewCancel {
   background: none;
@@ -356,6 +357,7 @@
   color: inherit;
   border: none;
 }
+.crewSheet .crewRevoke,
 .crewSheet .crewLeave {
   color: #9d2916;
 }

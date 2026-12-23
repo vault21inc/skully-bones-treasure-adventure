@@ -106,9 +106,37 @@
 #landing:not(.intro) #logo {
   width: min(33cqw, 44cqh);
 }
-#landing:not(.intro) .choices {
+#landing:not(.intro) .dockActions {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
   width: min(45cqw, 85cqh);
   bottom: 4%;
+}
+#landing:not(.intro) #myCrew {
+  margin: 0 auto 2.35cqh;
+  min-width: 46%;
+  height: clamp(44px, 9cqh, 76px);
+  padding: 0 0.66em;
+  gap: 0.36em;
+  border: 3px solid #003759;
+  background: linear-gradient(#22d5e6, #0083a4 49%, #006181);
+  box-shadow:
+    inset 0 0 0 2px #a7ffffb0,
+    inset 0 -5px #00214c45,
+    0 3px #012844,
+    0 5px 5px #6b210351;
+  font-size: clamp(14px, min(2.4cqw, 4cqh), 26px);
+  white-space: nowrap;
+  text-shadow: 0 2px #002244;
+}
+#landing:not(.intro) #myCrew svg {
+  width: 1.38em;
+}
+#landing:not(.intro) .choices {
+  position: static;
+  translate: none;
+  width: 100%;
   grid-template-columns: 1fr 1fr;
   gap: 2.3cqh 1cqw;
 }
@@ -126,7 +154,8 @@
   font-size: min(4cqw, 7cqh);
 }
 .choices #membership {
-  position: static;
+  position: relative;
+  inset: auto;
   translate: none;
   padding: 0.12em 0.25em;
   white-space: normal;
@@ -147,9 +176,15 @@
   background: linear-gradient(#008999, #005367);
 }
 @media (max-aspect-ratio: 1/1) {
-  #landing:not(.intro) .choices {
+  #landing:not(.intro) .dockActions {
     width: min(94cqw, 64cqh);
     bottom: 3%;
+  }
+  #landing:not(.intro) #myCrew {
+    height: clamp(44px, 6.9cqh, 76px);
+    font-size: clamp(14px, min(4.13cqw, 2.4cqh), 24px);
+  }
+  #landing:not(.intro) .choices {
     gap: 1.45cqh 2cqw;
   }
   #landing:not(.intro) .choices button {
@@ -166,32 +201,33 @@
     left: 48%;
   }
   #mooring {
-    bottom: 51%;
+    bottom: 53.5%;
     width: min(64cqw, 39cqh);
     left: auto;
     right: 3%;
   }
   #landing:not(.intro) :is(.accountant, .captain) {
-    width: min(47cqw, 24cqh);
-    bottom: 39%;
+    bottom: 40.6%;
   }
   #landing:not(.intro) .captain {
-    left: 0;
+    left: -5.3%;
+    width: min(37cqw, 21cqh);
   }
   #landing:not(.intro) .accountant {
-    right: 1%;
-    width: min(39cqw, 19cqh);
-    bottom: 39%;
+    right: -2.6%;
+    width: min(32cqw, 17.5cqh);
   }
 }
 @media (max-height: 420px) and (orientation: landscape) {
   #landing:not(.intro) .stage {
     height: max(320px, 100dvh);
   }
-  #landing:not(.intro) .choices {
-    gap: 2cqh 1cqw;
+  #landing:not(.intro) .dockActions {
     bottom: 3%;
     width: 49cqw;
+  }
+  #landing:not(.intro) .choices {
+    gap: 2cqh 1cqw;
   }
   #landing:not(.intro) .choices button {
     min-height: 34px;
@@ -585,10 +621,6 @@ dialog:has(.port) h2 {
   }
 }
 #lastChest {
-  position: absolute;
-  right: 1.5%;
-  top: max(62px, 10cqh);
-  max-width: 25%;
   min-height: 44px;
   border-radius: 24px;
   background: linear-gradient(#089da7, #004b62);

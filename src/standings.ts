@@ -8,7 +8,11 @@ export const metrics = {
 export type Metric = keyof typeof metrics;
 export type Pirate = { nickname: string; avatar: number };
 export type Member = Pirate & Record<Metric, number> & { you: boolean };
-export type Membership = Pirate & { id: string; name: string };
+export type Membership = Pirate & {
+  id: string;
+  name: string;
+  inviteActive: boolean;
+};
 export type Crew = { id: string; name: string; members: Member[] };
 export type CrewState = { crew: Crew | null; crews: Membership[] };
 export type Invitation = { name: string; joinedId: string | null };

@@ -18,6 +18,7 @@ import { dressDock } from "./uniform.ts";
 import { vessel } from "./ship.ts";
 import { port } from "./port.ts";
 import { showRecord } from "./myRecord.ts";
+import { updateCrewShortcut } from "./myCrew.ts";
 import { keepBest, solveClock } from "./solveTime.ts";
 import { training } from "./camp.ts";
 import {
@@ -1178,6 +1179,7 @@ function showMenu(title = false) {
   dressDock(landing, index, title);
   landing.hidden = false;
   landing.classList.toggle("intro", title);
+  updateCrewShortcut();
   refreshSoundButton();
   const logo = el("logo") as HTMLButtonElement;
   logo.disabled = title;
@@ -1213,6 +1215,11 @@ el("play").onclick = () => {
 };
 el("tradingPost").onclick = () => harbor.shop(close);
 el("myRecord").onclick = () => showRecord(data);
+if (current) {
+  const crew = el("myCrew");
+  crew.hidden = false;
+  crew.onclick = () => showRecord(data, {});
+}
 el("myShip").onclick = () => harbor.ship(close);
 el("museum").onclick = () => harbor.museum(close);
 el("select").onclick = choose;

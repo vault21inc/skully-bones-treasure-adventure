@@ -5,6 +5,7 @@ import type { CrewState, Invitation, Pirate } from "./standings.ts";
 export type Profile = {
   admin?: boolean;
   appleSignIn?: boolean;
+  hasCrew?: boolean;
   kind: "guest" | "account";
   id: string;
   playerId: string;
@@ -111,6 +112,8 @@ export function api(send: typeof fetch = fetch) {
           post("crew/profile", { crewId, ...pirate }),
         invite: (crewId: string): Promise<{ code: string }> =>
           post("crew/invite", { crewId }),
+        revokeInvite: (crewId: string): Promise<CrewState> =>
+          post("crew/revoke", { crewId }),
         leaveCrew: (crewId: string): Promise<CrewState> =>
           post("crew/leave", { crewId }),
       };
