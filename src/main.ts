@@ -1,4 +1,4 @@
-import { current } from "./account.ts";
+import { current, returnToCrew } from "./account.ts";
 import { queueKey } from "./api.ts";
 import { previewGuest, guestRecorder } from "./guestSync.ts";
 import { recorder } from "./activity.ts";
@@ -13,10 +13,12 @@ import { islandMusic, digSound, mapCue, surf } from "./music.ts";
 import { islandMap } from "./islands.ts";
 import { approveBenefits, clearBenefits } from "./benefits.ts";
 import { bindSquare } from "./gestures.ts";
-import { collection, finds, hulls, sets } from "./collection.ts";
+import { collection, finds } from "./collection.ts";
 import { dressDock } from "./uniform.ts";
 import { vessel } from "./ship.ts";
 import { port } from "./port.ts";
+import { showRecord } from "./myRecord.ts";
+import { keepBest, solveClock } from "./solveTime.ts";
 import { training } from "./camp.ts";
 import {
   guild,
@@ -27,6 +29,7 @@ import {
   tools,
   type Tool,
 } from "./guild.ts";
+import { showRewards, type Win } from "./rewards.ts";
 import { updateChest, reveal } from "./treasure.ts";
 import { coin } from "./coin.ts";
 import {
@@ -37,13 +40,14 @@ import {
   rating,
   finished,
   fresh,
+  mapIds,
   maps,
   play,
   record,
   state,
   undo,
 } from "./game.ts";
-import { load, save, playtestLevel } from "./save.ts";
+import { load, save, savePausedTime, playtestLevel } from "./save.ts";
 const el = (id: string) => document.getElementById(id)!;
 const dialog = document.querySelector("dialog")!;
 const board = el("board");
@@ -57,6 +61,18 @@ const harbor = port(data, panel, (shop = data.shop) => {
   return true;
 });
 let run = data.run;
+let clock = solveClock(playtesting ? null : data.solveMs);
+
+function resumeSolve() {
+  if (!game.hidden && !document.hidden && !dialog.open && !finished(run))
+    clock.resume();
+}
+
+function pauseSolve() {
+  if (!clock.pause()) return;
+  data.solveMs = clock.read();
+  savePausedTime(data, profile);
+}
 const session = profile ? crypto.randomUUID() : undefined;
 const capture = recorder(
   String(playtestLevel ?? "campaign"),
@@ -416,6 +432,7 @@ function render(message = "", foundAt = -1) {
   }
   if (el("note").textContent !== (message || tip))
     el("note").textContent = message || tip;
+  data.solveMs = clock.read();
   save(data, profile);
 }
 // Only one performer reacts to a miss. A later dig cancels the hold,
@@ -447,9 +464,19 @@ function act(i: number, dig: boolean) {
   const before = run.lives;
   const result = play(run, i, dig);
   if (result === "locked") return;
+  let solveMs: number | undefined;
+  let newBest = false;
+  if (finished(run)) {
+    clock.pause();
+    const duration = clock.read();
+    if (result === "found" && duration && !playtesting) {
+      solveMs = duration;
+      newBest = keepBest(data.solveBests, mapIds[run.level], duration);
+    }
+  }
   if (result === "marked")
     capture(run, run.marks.includes(i) ? "mark" : "erase", i);
-  else if (result !== "clear") capture(run, result, i);
+  else if (result !== "clear") capture(run, result, i, solveMs);
 
   let note = "";
   const previous = guild(data.best);
@@ -488,7 +515,12 @@ function act(i: number, dig: boolean) {
       const ctx = soundContext();
       if (ctx) mapCue(ctx, activeScore(), promoted ? "promotion" : "clear");
     }
-    results(true, promoted, previous.seals < current.seals);
+    results({
+      celebrate: true,
+      promoted,
+      firstClear: previous.seals < current.seals,
+      newBest,
+    });
   }
 }
 function start(level: number) {
@@ -505,6 +537,7 @@ function start(level: number) {
   dialog.close();
   if (!finished(run)) capture(run, run.level === level ? "restart" : "leave");
   data.run = run = fresh(level);
+  clock = solveClock(playtesting ? null : 0);
   enterBoard(true);
   cells.forEach((c, i) => (c.tabIndex = i === 0 ? 0 : -1));
   if (level === 1 && data.best[0] && !data.best[1] && !data.spyglassSeen) {
@@ -523,6 +556,7 @@ function panel(
   body: string,
   actions: Record<string, () => void>,
 ) {
+  pauseSolve();
   chat.clear();
   el("title").textContent = title;
   el("panel").innerHTML = body;
@@ -535,7 +569,10 @@ function panel(
   }
   if (!dialog.open) dialog.showModal();
 }
-const close = () => dialog.close();
+const close = () => {
+  dialog.close();
+  resumeSolve();
+};
 function mapName(i: number) {
   return "Map " + String(i + 1).padStart(2, "0");
 }
@@ -551,7 +588,8 @@ function starTotal() {
 function totals() {
   return `<p>${starTotal()} · ${collection(data.best).earned} coins earned</p>`;
 }
-function results(celebrate = false, promoted = false, firstClear = false) {
+function results(win: Win = {}) {
+  const { celebrate = false } = win;
   if (!run.lives) {
     panel(
       "Out of lives!",
@@ -566,26 +604,18 @@ function results(celebrate = false, promoted = false, firstClear = false) {
     );
     return;
   }
-  const stars = rating(run);
-  const benefit =
-    celebrate && health[puzzleFor(run).band].refill
-      ? '<span class="benefitStamp">HEALTH BENEFITS APPROVED</span>'
-      : '<span class="verified">VERIFIED</span>';
-  const prize = run.level;
-  const find = finds[prize];
-  const last = run.level === maps.length - 1;
-  const { index, rank } = guild(data.best);
-  const seal =
-    run.assisted === false ? '<span class="soloSeal">★ Unassisted</span>' : "";
-  const summary = data.focusMode
-    ? run.assisted
-      ? ""
-      : "<p>★ Unassisted</p>"
-    : reveal(prize, celebrate, stars === 3, seal);
   if (playtesting) {
+    const stars = rating(run);
+    const seal = run.assisted
+      ? ""
+      : '<span class="soloSeal">★ Unassisted</span>';
+    const summary = data.focusMode
+      ? seal && "<p>★ Unassisted</p>"
+      : reveal(run.level, celebrate, stars === 3, seal);
+    const score = `<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p>`;
     panel(
       mapName(run.level) + " complete!",
-      `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p><p>Playtest only · Campaign unchanged</p>`,
+      `${summary}${score}<p>Playtest only · Campaign unchanged</p>`,
       {
         [testLabel(nextTest())]: () => switchTestMap(nextTest()),
         Replay: () => start(run.level),
@@ -594,52 +624,13 @@ function results(celebrate = false, promoted = false, firstClear = false) {
     );
     return;
   }
-  const fleet = collection(data.best);
-  const available = balance(fleet.earned, data.shop);
-  const animate = celebrate && data.gain > 0 && !data.focusMode;
-  const payout = `<div class="payout${animate ? " paid" : ""}">
-    <div>Guild pay <strong>+${data.gain} coins</strong></div>
-    <div>Available <strong>${available} coins</strong></div>
-    ${data.focusMode ? "" : coin(200)}
-  </div>`;
-  const upgraded = firstClear && fleet.seals === hulls[fleet.stage].seals;
-  const reward =
-    firstClear && fleet.completed[find.set] ? sets[find.set][1] : "";
-  const news = [
-    upgraded ? "Ship upgraded · " + fleet.hull : "",
-    reward && "Unlocked · " + reward,
-  ]
-    .filter(Boolean)
-    .join("<br>");
-  const uniform = promoted
-    ? `<span class="uniformChange">${portrait(index - 1)}${portrait(index)}</span>`
-    : portrait(index);
-  const appraisal =
-    prize === 0 ? "Clack’s rating for the sock" : "Clack’s ledger";
-  const award = promoted ? "Promoted! " + rank.name : "Verified · " + rank.name;
-
-  panel(
-    prize === 24
-      ? "Voyage complete!"
-      : last
-        ? "Mail run complete!"
-        : "Chest opened!",
-    data.focusMode
-      ? `${summary}<p>${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</p>${payout}<p>${award}</p><p>${find.name} · ${find.use}</p>${news ? "<p>" + news + "</p>" : ""}${promoted ? "<p>" + rank.prize + " unlocked</p>" : ""}`
-      : `${summary}<b aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</b> <span>${run.mistakes} ${run.mistakes === 1 ? "mistake" : "mistakes"}</span><p class="appraisal">${find.name} · ${appraisal} · <strong class="verdict">${find.stamp}</strong></p><p class="payoff">${find.use}</p>${news ? `<div class="shipNews">${news}</div>` : ""}${starTotal()} · ${benefit}${payout}<div class="award${promoted ? " promoted" : ""}">${uniform}<div>${award}<small>${promoted ? rank.prize + " unlocked" : milestone(data.best)}</small></div></div>`,
-    {
-      ...(!last ? { "Next map": () => start(run.level + 1) } : {}),
-      ...(!data.focusMode
-        ? {
-            "View ship": () =>
-              harbor.ship(() => results(false, promoted, firstClear), prize),
-          }
-        : {}),
-      ...(last ? { Maps: choose } : {}),
-      Replay: () => start(run.level),
-      "Main menu": () => showMenu(),
-    },
-  );
+  showRewards(data, win, {
+    panel,
+    next: run.level === maps.length - 1 ? choose : () => start(run.level + 1),
+    replay: () => start(run.level),
+    menu: () => showMenu(),
+    ship: (back) => harbor.ship(back, run.level),
+  });
 }
 // Preserve the original comparison pair. Encore links cycle through the new boards.
 function nextTest() {
@@ -865,7 +856,8 @@ function bootcamp(advanced = false, onward?: () => void) {
   clearBenefits();
   const wasMenu = !landing.hidden,
     returning = data.started;
-  close();
+  pauseSolve();
+  dialog.close();
   if (!game.hidden) capture(run, "pause");
   landing.hidden = game.hidden = true;
   if (audio) syncAmbience();
@@ -900,6 +892,7 @@ function fieldBook() {
     `<p>Skelly · ${milestone(data.best)}</p><div class="ranks">${cards}</div><p>★ Unassisted · ${soloMaps || "Finish a map without buying a hint."}<br>One rank seal per new chest.<br><small>${maps.length} maps · 25 seals to become Captain</small></p>`,
     {
       Done: close,
+      "My Record": () => showRecord(data),
       "Treasure Museum": () => harbor.museum(fieldBook),
       "My Ship": () => harbor.ship(fieldBook),
       [data.graduated ? "✓ Replay Bootcamp Beach" : "Bootcamp Beach"]: () =>
@@ -1002,7 +995,10 @@ dialog.oncancel = (e) => {
   }
   if (landing.hidden && finished(run)) {
     e.preventDefault();
-    results();
+    const rewards = dialog.querySelector(".rewardFlow");
+    if (rewards)
+      rewards.querySelector<HTMLButtonElement>(".rewardBack")?.click();
+    else results();
   }
 };
 // Board focus also moves automatically when maps open. Show the cursor
@@ -1040,6 +1036,8 @@ function testCompletion() {
     close();
     endTool();
     data.run = run = attempt;
+    // The developer shortcut can exercise payouts, never set a speed record.
+    clock = solveClock(null);
     capture(run, "resume");
     act(puzzle.solution.at(-1)!, true);
   };
@@ -1094,9 +1092,10 @@ const chat = crewChat(
     !finished(run),
 );
 dialog.addEventListener("close", chat.reset);
+dialog.addEventListener("close", resumeSolve);
 function enterBoard(newAttempt = false) {
   capture(run, newAttempt ? "start" : "resume");
-  close();
+  dialog.close();
   endTool();
   data.started = true;
   landing.hidden = true;
@@ -1133,7 +1132,11 @@ function enterBoard(newAttempt = false) {
   react();
   render();
   if (finished(run)) results();
-  else cells.find((c) => c.tabIndex === 0)?.focus({ preventScroll: true });
+  else {
+    cells.find((c) => c.tabIndex === 0)?.focus({ preventScroll: true });
+    // Let start() open any chapter or tool introduction before timing begins.
+    queueMicrotask(resumeSolve);
+  }
 }
 function paintShip(title = false) {
   const fleet = collection(data.best);
@@ -1147,9 +1150,14 @@ function paintShip(title = false) {
     : data.shipName || fleet.hull;
 }
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseSolve();
+  else resumeSolve();
   if (!game.hidden) capture(run, document.hidden ? "pause" : "resume");
 });
+window.addEventListener("pagehide", pauseSolve);
+window.addEventListener("pageshow", resumeSolve);
 function showMenu(title = false) {
+  pauseSolve();
   if (!game.hidden) capture(run, "pause");
   if (playtesting) {
     const url = new URL(location.href);
@@ -1159,8 +1167,8 @@ function showMenu(title = false) {
   }
   chat.clear();
   clearBenefits();
-  close();
   game.hidden = true;
+  close();
   if (audio) syncAmbience();
   const { index, rank } = guild(data.best);
 
@@ -1204,6 +1212,7 @@ el("play").onclick = () => {
   else bootcamp();
 };
 el("tradingPost").onclick = () => harbor.shop(close);
+el("myRecord").onclick = () => showRecord(data);
 el("myShip").onclick = () => harbor.ship(close);
 el("museum").onclick = () => harbor.museum(close);
 el("select").onclick = choose;
@@ -1253,4 +1262,7 @@ landing.addEventListener(
 if (playtesting) {
   el("book").setAttribute("aria-label", "Playtest maps");
   enterBoard();
-} else showMenu(!data.started);
+} else {
+  showMenu(!data.started);
+  if (returnToCrew) showRecord(data, true);
+}

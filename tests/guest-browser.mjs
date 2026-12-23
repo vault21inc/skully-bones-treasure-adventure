@@ -21,6 +21,7 @@ try {
   await page.locator("#play").click();
   await page.locator("#skip").click();
   await page.locator("#board button").first().waitFor();
+  await page.locator("#home").click();
   const legacy = await page.evaluate(() =>
     localStorage.getItem("skully-biscuit-v1"),
   );
@@ -107,6 +108,13 @@ try {
   assert.equal(result.saves.length, 0);
   assert.equal(result.progress.length, 1);
   assert.equal(result.progress[0].best_stars, 3);
+  const localTime = await page.evaluate(() => {
+    const guest = localStorage.getItem("skully-local-preview-guest");
+    return JSON.parse(localStorage.getItem("skully-biscuit-v1-" + guest))
+      .solveBests.level_0001;
+  });
+  assert.ok(localTime > 0);
+  assert.equal(result.progress[0].best_solve_ms, localTime);
   assert.equal(
     await page.evaluate(() => localStorage.getItem("skully-biscuit-v1")),
     legacy,

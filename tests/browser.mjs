@@ -1,9 +1,20 @@
 import { testTradingPost } from "./trading-post.mjs";
+import { testMyRecord } from "./my-record.mjs";
+import { testSolveTime } from "./solve-time.mjs";
+import { testRewards } from "./rewards.mjs";
 import { scores } from "../src/scores.ts";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+async function reward(page, step) {
+  await page.locator(`[data-step-id="${step}"]`).click();
+  assert.equal(
+    await page.locator(".rewardFlow").getAttribute("data-reward"),
+    step,
+  );
+}
+
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
@@ -73,6 +84,9 @@ try {
   });
   await artPage.close();
   await testTradingPost(browser, base);
+  await testMyRecord(browser, base);
+  await testSolveTime(browser, base);
+  await testRewards(browser, base);
   const campaign = () =>
     tester.evaluate(() => localStorage.getItem("skully-biscuit-v1"));
   const testCells = tester.locator("#board button");
@@ -137,6 +151,7 @@ try {
   await tester.locator("#play").tap();
   await tester.locator("#skip").tap();
   await tester.locator("#board").waitFor();
+  await tester.locator("#home").tap();
   const prior = await campaign();
   assert.ok(prior);
   await tester.goto(base + "?playtest=10");
@@ -186,6 +201,7 @@ try {
     if (placed) await testCells.nth(placed[0] * 12 + placed[1]).press("Enter");
   assert.equal(await tester.locator("#chest i:visible").count(), 12);
   await tester.getByText("Map 10 complete!", { exact: true }).waitFor();
+  assert.equal(await tester.locator(".finishTime").count(), 0);
   await tester.getByText("Map 09 · Hard 10×10", { exact: true }).tap();
   await testMap("09", 3);
   assert.equal(await testCells.first().getAttribute("data-state"), "mark");
@@ -511,8 +527,9 @@ try {
       .locator("#board button")
       .nth(8 * r + c)
       .press("Enter");
+  await reward(coach, "stars");
   assert.equal(await coach.locator(".soloSeal").count(), 0);
-  assert.equal(await coach.locator("#panel b").innerText(), "★★★");
+  assert.equal(await coach.locator(".earnedStar").count(), 3);
   await coach.close();
   const cells = page.locator("#board button");
   // Check the actual background layer and its alignment with every cell.
@@ -656,10 +673,14 @@ try {
     readFileSync("docs/phase-0a/traces/level_0001.json"),
   ).map(({ placed: [r, c] }) => r * 8 + c);
   for (const i of route.slice(1)) await dig(i);
-  assert.equal(await guest.locator("#panel b").innerText(), "★☆☆");
-  assert.equal(await guest.locator(".windfall").count(), 0);
+  await reward(guest, "stars");
+  assert.equal(await guest.locator(".earnedStar").count(), 1);
+  assert.equal(await guest.locator(".emptyStar").count(), 2);
   assert.match(await guest.locator("#panel").innerText(), /3 mistakes/);
+  await reward(guest, "coins");
+  assert.equal(await guest.locator(".windfall").count(), 0);
   assert.match(await guest.locator("#panel").innerText(), /\+30 coins/);
+  await reward(guest, "rank");
   await guest.getByText("Replay", { exact: true }).click();
   await dig(0);
   await guest.keyboard.press("Alt+Shift+k");
@@ -673,7 +694,9 @@ try {
   await guest.keyboard.press("Alt+Shift+k");
   await mistakes.fill("2");
   await guest.getByText("Complete map", { exact: true }).click();
+  await reward(guest, "stars");
   assert.match(await guest.locator("#panel").innerText(), /2 mistakes/);
+  await reward(guest, "rank");
   const simulated = await guest.evaluate(() =>
     JSON.parse(localStorage.getItem("skully-biscuit-v1")),
   );
@@ -685,8 +708,17 @@ try {
   for (const i of route) await dig(i);
   await guest.getByText("Chest opened!", { exact: true }).waitFor();
   assert.match(await guest.locator("#panel").innerText(), /Dripping sock/);
+  await reward(guest, "time");
+  assert.equal(await guest.locator(".finishTime").count(), 1);
+  assert.equal(
+    await guest
+      .locator(".finishTime")
+      .evaluate((el) => getComputedStyle(el).animationName),
+    "none",
+  );
   assert.equal(await guest.locator(".reveal").count(), 0);
   assert.equal(await guest.getByText("View ship", { exact: true }).count(), 0);
+  await reward(guest, "rank");
   await guest.getByText("Main menu", { exact: true }).click();
   await guest.locator("#myShip").click();
   assert.equal(await guest.locator("[data-repair]").count(), 1);
@@ -1452,21 +1484,11 @@ try {
         4,
       );
     }
+    // The winning double tap must not advance the new dialog as well.
     assert.equal(
-      await page
-        .locator(".windfall .tax")
-        .evaluate((el) => getComputedStyle(el).animationName),
-      "recoil",
+      await page.locator(".rewardFlow").getAttribute("data-reward"),
+      "find",
     );
-    if (n === 1 && process.env.SHOTS) {
-      await page.locator(".windfall").evaluate((el) =>
-        el.getAnimations({ subtree: true }).forEach((a) => {
-          a.pause();
-          a.currentTime = 3300;
-        }),
-      );
-      await page.screenshot({ path: process.env.SHOTS + "/tax.png" });
-    }
     const scene = page.locator(".reveal img");
     await scene.evaluate((img) => img.decode());
     assert.equal(await scene.getAttribute("src"), "/find" + n + ".webp");
@@ -1493,12 +1515,7 @@ try {
           .evaluate((el) => getComputedStyle(el).opacity),
         "0",
       );
-      assert.equal(
-        await page
-          .locator(".windfall")
-          .evaluate((el) => getComputedStyle(el).opacity),
-        "0",
-      );
+      assert.equal(await page.locator(".windfall").count(), 0);
       for (const [width, height] of [
         [360, 640],
         [844, 390],
@@ -1519,38 +1536,80 @@ try {
       }
       await page.emulateMedia({ reducedMotion: "no-preference" });
     }
-    assert.equal(
-      await page.locator(".payout.paid strong").last().innerText(),
-      n * 100 + " coins",
-    );
-    assert.equal(await page.locator(".soloSeal").count(), 1);
-    assert.equal(
-      await page.locator(".uniformChange .portrait").count(),
-      n === 2 ? 0 : 2,
-    );
-    assert.match(
-      await page.locator(".award").innerText(),
-      [
-        /Promoted! Beachcomber/,
-        /Verified · Beachcomber/,
-        /Promoted! Treasure Scout/,
-      ][n - 1],
-    );
     if (n === 1) {
       assert.equal(await page.locator("#title").innerText(), "Chest opened!");
       assert.match(
         await page.locator(".appraisal").innerText(),
-        /rating for the sock/,
+        /Clack’s verdict/,
       );
-      assert.match(
-        await page.locator("#panel").innerText(),
-        /Guild pay\s+\+100 coins/,
+    }
+    assert.equal(
+      await page.locator(".finishTime, .payout, .award, .starLine").count(),
+      0,
+    );
+    const advance = () =>
+      page.getByRole("button", { name: "Continue" }).click();
+    await advance();
+    await page.locator(".repairScene .inspection").waitFor();
+    await advance();
+    assert.equal(await page.locator(".earnedStar").count(), 3);
+    assert.equal(await page.locator(".soloSeal").count(), 1);
+    await advance();
+    assert.equal(
+      await page
+        .locator(".finishTime.newBest")
+        .evaluate((el) => getComputedStyle(el).animationName),
+      "certify",
+    );
+    await advance();
+    assert.equal(
+      await page
+        .locator(".windfall .tax")
+        .evaluate((el) => getComputedStyle(el).animationName),
+      "recoil",
+    );
+    if (n === 1 && process.env.SHOTS) {
+      await page.locator(".windfall").evaluate((el) =>
+        el.getAnimations({ subtree: true }).forEach((a) => {
+          a.pause();
+          a.currentTime = 3300;
+        }),
       );
+      await page.screenshot({ path: process.env.SHOTS + "/tax.png" });
+    }
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(
+      await page
+        .locator(".windfall")
+        .evaluate((el) => getComputedStyle(el).opacity),
+      "0",
+    );
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert.equal(
+      await page.locator(".payout.paid strong").last().innerText(),
+      n * 100 + " coins",
+    );
+    assert.equal(await page.locator("#title").innerText(), "Guild pay");
+    assert.match(await page.locator(".payout").innerText(), /\+100 coins/);
+    await advance();
+    assert.equal(
+      await page.locator(".uniformChange .portrait").count(),
+      n === 2 ? 0 : 2,
+    );
+    assert.equal(
+      await page.locator("#title").innerText(),
+      n === 2 ? "Guild rank" : "Promoted!",
+    );
+    assert.equal(
+      await page.locator(".award h3").innerText(),
+      n === 3 ? "Treasure Scout" : "Beachcomber",
+    );
+    if (n === 1)
       assert.match(
         await page.locator(".award").innerText(),
         /Brass spyglass unlocked/,
       );
-    }
+    await reward(page, "ship");
     await page.getByRole("button", { name: "View ship", exact: true }).click();
     assert.equal(await page.locator("[data-repair]").count(), n);
     assert.equal(
@@ -1592,7 +1651,7 @@ try {
       await tap("tools");
     }
   }
-  await page.getByText("Chest opened!").waitFor();
+  await reward(page, "coins");
   assert.match(await page.locator("dialog").innerText(), /300 coins/);
   await page.reload();
   await page.locator("#purse").waitFor();
@@ -1651,8 +1710,10 @@ try {
     "PERSONAL EXPENSE",
   );
   assert.equal(await page.locator(".opening").count(), 0);
+  await reward(page, "coins");
   assert.match(await page.locator("dialog").innerText(), /300 coins/);
   assert.equal(await page.locator(".windfall").count(), 0);
+  await reward(page, "rank");
   await page.getByText("Replay").click();
   await locks(0);
   if (process.env.SHOTS) {
@@ -1697,7 +1758,9 @@ try {
   await page.locator("#benefits").waitFor();
   assert.equal(await page.locator("#lives .full").count(), 3);
   for (const i of solved.slice(1)) await cells.nth(i).press("Enter");
-  assert.equal(await page.locator("#panel b").innerText(), "★★☆");
+  await reward(page, "stars");
+  assert.equal(await page.locator(".earnedStar").count(), 2);
+  await reward(page, "coins");
   assert.equal(await page.locator(".payout.paid").count(), 0);
   assert.match(await page.locator("dialog").innerText(), /\+0 coins/);
 
@@ -1893,10 +1956,7 @@ try {
     await page
       .getByText(n === 25 ? "Voyage complete!" : "Chest opened!")
       .waitFor();
-    assert.match(
-      await page.locator("dialog").innerText(),
-      new RegExp(n * 100 + " coins"),
-    );
+
     assert.ok(
       await page
         .locator(".reveal img")
@@ -1906,19 +1966,33 @@ try {
           return img.naturalWidth > 0;
         }),
     );
+    await reward(page, "coins");
+    assert.match(
+      await page.locator("dialog").innerText(),
+      new RegExp(n * 100 + " coins"),
+    );
     if ([5, 10, 15, 20, 25].includes(n)) {
-      assert.match(
-        await page.locator(".shipNews").innerText(),
-        /Ship upgraded/,
-      );
-      if ([5, 15, 20].includes(n))
+      await reward(page, "ship");
+      assert.equal(await page.locator("#title").innerText(), "Ship upgraded!");
+      if ([5, 15, 20].includes(n)) {
+        await reward(page, "rank");
         assert.equal(await page.locator(".award.promoted").count(), 0);
+      }
     }
-    if ([17, 22, 23, 24, 25].includes(n))
-      assert.match(await page.locator(".shipNews").innerText(), /Unlocked/);
+    if ([17, 22, 23, 24, 25].includes(n)) {
+      await reward(page, "collection");
+      assert.match(
+        await page.locator(".rewardCaption").innerText(),
+        /Unlocked/,
+      );
+      await page.locator(".setPrize").evaluate((img) => img.decode());
+    }
   }
-  assert.match(await page.locator("dialog").innerText(), /Promoted! Captain/);
+  await reward(page, "rank");
+  assert.equal(await page.locator("#title").innerText(), "Promoted!");
+  assert.equal(await page.locator(".award h3").innerText(), "Captain");
   await page.setViewportSize({ width: 390, height: 844 });
+  await reward(page, "ship");
   await page.getByRole("button", { name: "View ship", exact: true }).click();
   assert.equal(await page.locator("#hullName").innerText(), "Captain’s sloop");
   assert.equal(await page.locator("[data-repair]").count(), 25);
@@ -1950,6 +2024,7 @@ try {
   await page.locator(".christen button").click();
   assert.equal(await page.locator("#hullName").textContent(), shipName);
   await page.keyboard.press("Escape");
+  await reward(page, "rank");
   await page.getByText("Main menu", { exact: true }).click();
   const beforeTrim = JSON.parse(await campaignSave());
   await tap("museum");
@@ -2030,17 +2105,20 @@ try {
       .locator(".reveal img")
       .first()
       .evaluate((img) => img.decode());
+    await reward(page, "coins");
     assert.match(
       await page.locator("dialog").innerText(),
       new RegExp(n * 100 + " coins"),
     );
   }
+  await reward(page, "ship");
   await page.getByRole("button", { name: "View ship", exact: true }).click();
   assert.equal(await page.locator("#hullName").textContent(), shipName);
   await page
     .locator('.shipyard img[src="/finds/30.svg"]')
     .evaluate((img) => img.decode());
   await page.locator(".portBack").click();
+  await reward(page, "rank");
   await page.getByText("Main menu", { exact: true }).click();
   await tap("museum");
   await page.locator('[data-step="-1"]').click();

@@ -78,11 +78,6 @@
   }
 }
 
-.award.promoted {
-  background: linear-gradient(115deg, #ffda52 25%, #fff9c3 50%, #ffda52 75%);
-  background-size: 300% 100%;
-  animation: gild 1.6s 0.35s ease-in-out both;
-}
 @keyframes gild {
   from {
     background-position: 100%;
@@ -129,12 +124,6 @@
   75% {
     scale: 0.92;
   }
-}
-#panel:has(.opening) .appraisal {
-  animation: certify 0.5s 1.3s backwards;
-}
-#panel:has(.windfall) .appraisal {
-  animation-delay: 5.2s;
 }
 #panel .verdict {
   display: inline-block;

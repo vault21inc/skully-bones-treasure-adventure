@@ -1,0 +1,445 @@
+/* One illustrated reward at a time. Keep the advance button under the same
+   fingertip, even when an item name or a repair description wraps. */
+dialog:has(.rewardFlow) {
+  animation: none;
+  width: min(94vw, 64dvh, 500px);
+  container-type: inline-size;
+  padding: 0;
+  border: 4px solid #04374b;
+  box-shadow:
+    0 6px #002439,
+    0 14px 30px #00182e75;
+  background: linear-gradient(#fffdf0 55%, #ffedc2);
+}
+dialog:has(.rewardFlow)::backdrop {
+  background: #00263fa8;
+  backdrop-filter: blur(3px);
+}
+dialog:has(.rewardFlow) #title {
+  background: linear-gradient(#01969d, #005369);
+  border: 3px solid #ffca43;
+  border-radius: 25px 25px 19px 19px;
+  padding: 0 11%;
+  height: clamp(50px, 15cqw, 68px);
+  display: grid;
+  place-items: center;
+  font-size: clamp(20px, 7cqw, 34px);
+  line-height: 1;
+  color: #fffdf1;
+  text-shadow: 0 3px 0 #00283c;
+}
+.rewardFlow {
+  font-size: clamp(15px, 4.7cqw, 21px);
+  line-height: 1.15;
+  padding: 3.5cqw 3.5cqw 0;
+}
+.rewardFlow button {
+  margin: 0;
+  padding: 0;
+  touch-action: manipulation;
+  font-weight: 700;
+}
+.rewardFlow button:not(.rewardNext) {
+  color: #005568;
+  border: 0;
+  font-size: 1em;
+  background: none;
+  box-shadow: none;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  min-height: 44px;
+}
+#panel .rewardBack {
+  position: absolute;
+  top: 0;
+  left: 1%;
+  width: 44px;
+  height: clamp(50px, 15cqw, 68px);
+  color: white;
+}
+.rewardBack::before {
+  content: "";
+  display: block;
+  margin: auto;
+  width: 13px;
+  height: 13px;
+  border: solid white;
+  border-width: 0 0 4px 4px;
+  rotate: 45deg;
+}
+.rewardBody {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.rewardArt,
+.repairScene {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.rewardArt {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 50% 54%,
+      #fffbd3 0%,
+      #ffde57ad 22%,
+      transparent 55%
+    ),
+    repeating-conic-gradient(
+      from 10deg,
+      #fff4bc45 0deg 9deg,
+      transparent 9deg 20deg
+    ),
+    radial-gradient(ellipse, #57efd5, #00a2bc 66%, #005d80);
+}
+.rewardArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px #01374c80;
+  pointer-events: none;
+}
+.rewardArt .reveal,
+.repairScene {
+  width: 100%;
+  height: 100%;
+}
+.repairScene {
+  background: url("/dock.webp") center 24% / 100% 318%;
+}
+.repairScene .model {
+  width: 83%;
+}
+.rewardFlow .repairScene .viewRepair {
+  position: absolute;
+  bottom: 3%;
+  right: 2%;
+  font-size: max(13px, 0.8em);
+  padding: 0 0.8em;
+  width: auto;
+  color: white;
+  border: 2px solid #ffe976;
+  border-radius: 20px;
+  background: #00465a;
+  min-height: 40px;
+}
+.setPrize,
+.rewardWatch {
+  height: 84%;
+  filter: drop-shadow(0 5px 2px #0030486e);
+}
+.rewardArt > .portrait,
+.rewardArt .uniformChange {
+  height: 90%;
+  filter: drop-shadow(0 4px 3px #0021354d);
+}
+.starLine,
+.rewardCoins {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.starLine svg {
+  width: 27%;
+  filter: drop-shadow(0 4px 0 #65330dc9);
+}
+.starLine svg:first-child {
+  rotate: -13deg;
+}
+.starLine svg:last-child {
+  rotate: 13deg;
+}
+.starLine svg:nth-child(2) {
+  width: 34%;
+  translate: 0 -12%;
+}
+.rewardCoins svg {
+  width: 29%;
+  filter: drop-shadow(0 5px 2px #4c26066b);
+}
+.rewardCoins svg:nth-child(2) {
+  width: 42%;
+  margin-inline: -9%;
+  z-index: 1;
+}
+.rewardArt .windfall {
+  --tax-duration: 1.5s;
+  z-index: 2;
+}
+.rewardArt .bow {
+  animation-duration: 1.4s;
+}
+.rewardCaption {
+  min-height: clamp(102px, 29cqw, 140px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3em 0;
+  text-wrap: balance;
+}
+.rewardCaption h3 {
+  font-size: 1.55em;
+  line-height: 1.05;
+  margin: 0;
+}
+.rewardCaption p {
+  margin: 0.32em 0 0;
+}
+.rewardCaption .soloSeal {
+  position: static;
+  display: inline-block;
+  margin-left: 0.35em;
+  rotate: -3deg;
+  font-size: 0.88em;
+}
+.finishTime h3 {
+  font:
+    700 2em/1 ui-monospace,
+    monospace;
+}
+.newBest .bestLabel,
+.promoted p {
+  border: 2px solid #ba6700;
+  border-radius: 2em;
+  padding: 0.2em 1em;
+  background: linear-gradient(115deg, #ffca36 25%, #fff9b3 50%, #ffca36 75%);
+  background-size: 300% 100%;
+  color: #582805;
+  font-weight: 700;
+}
+.newBest .bestLabel::before,
+.newBest .bestLabel::after {
+  content: "✦";
+  margin: 0 0.35em;
+}
+.payout h3 {
+  font-size: 2em;
+}
+.rewardSteps,
+.rewardLinks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rewardSteps button {
+  display: grid;
+  place-items: center;
+  width: min(11cqw, 44px);
+}
+.rewardSteps button::before {
+  content: "";
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+  background: #91c0bc;
+  border: 1px solid #417b80;
+}
+.rewardSteps button[aria-current]::before {
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(#fff995, #ffae00);
+  border: 2px solid #9e5700;
+  box-shadow: inset 0 0 0 2px #ffed74;
+}
+.rewardFlow .rewardNext {
+  width: 86%;
+  height: clamp(47px, 14cqw, 66px);
+  font-size: 1.36em;
+  border: 2px solid #053c4a;
+  border-radius: 2em;
+  background: linear-gradient(#a6ef29, #46bf00 54%, #107e18);
+}
+.rewardNext::after {
+  content: "";
+  display: inline-block;
+  margin-left: 0.5em;
+  width: 0.35em;
+  height: 0.35em;
+  border: 0.14em solid;
+  border-width: 0.14em 0.14em 0 0;
+  rotate: 45deg;
+  vertical-align: 0.05em;
+}
+.rewardLinks {
+  margin: 0.6em auto 0.25em;
+  width: 86%;
+}
+.rewardLinks button {
+  width: 50%;
+}
+.rewardLinks button:hover {
+  text-decoration: underline;
+}
+.rewardLinks .rewardSkip::after {
+  content: " »";
+}
+.focus .rewardFlow .rewardCaption {
+  min-height: 35cqw;
+}
+@media (max-height: 550px) and (orientation: portrait) {
+  .rewardFlow {
+    padding-top: 2cqw;
+    font-size: 14px;
+  }
+  .rewardCaption {
+    min-height: 87px;
+  }
+  .rewardLinks {
+    margin: 0.35em auto 0;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  dialog:has(.rewardFlow) {
+    width: min(94vw, 185dvh, 820px);
+  }
+  dialog:has(.rewardFlow) #title,
+  #panel .rewardBack {
+    height: clamp(44px, 13dvh, 56px);
+  }
+  dialog:has(.rewardFlow) #title {
+    font-size: clamp(22px, 7dvh, 30px);
+  }
+  .rewardFlow {
+    font-size: clamp(14px, 4.4dvh, 20px);
+    padding: 0.8cqw 2cqw 0;
+  }
+  body:not(.focus) .rewardFlow {
+    display: grid;
+    grid-template-columns: 48% 50%;
+    column-gap: 2%;
+    align-items: center;
+  }
+  body:not(.focus) .rewardBody {
+    display: contents;
+  }
+  .rewardFlow .rewardArt {
+    grid-row: 1/5;
+    margin-bottom: 1.5cqw;
+  }
+  .rewardFlow .rewardCaption,
+  .focus .rewardFlow .rewardCaption {
+    min-height: 26.5dvh;
+  }
+  .rewardFlow .rewardNext {
+    justify-self: center;
+    height: clamp(41px, 12dvh, 56px);
+  }
+  .rewardLinks {
+    margin: 0.35em auto 0;
+  }
+  .rewardSteps button {
+    width: min(6.5cqw, 44px);
+  }
+  .focus .rewardFlow {
+    max-width: 460px;
+    margin: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.quiet) .celebrating {
+    & .rewardCaption {
+      animation: rewardRise 350ms ease-out;
+    }
+    & .model {
+      animation: launchHull 0.7s ease-out;
+    }
+    & .inspection {
+      animation: markRepair 0.7s 0.15s backwards;
+    }
+    & .setPrize,
+    & .rewardWatch,
+    & .rewardArt > .portrait {
+      animation: salute 0.65s ease-out;
+    }
+    & .earnedStar {
+      animation: starStamp 0.45s backwards;
+    }
+    & .earnedStar:nth-child(2) {
+      animation-delay: 0.13s;
+    }
+    & .earnedStar:nth-child(3) {
+      animation-delay: 0.26s;
+    }
+    & .watchHand {
+      transform-origin: 60px 73px;
+      animation: windWatch 0.85s ease-out;
+    }
+    & .newBest,
+    & .verdict {
+      animation: certify 0.45s 0.12s backwards;
+    }
+    & .bestLabel,
+    & .promoted p {
+      animation: gild 1.2s 0.3s both;
+    }
+    & .rewardCoins svg {
+      animation: rewardSpin 0.68s ease-out both;
+    }
+    & .rewardCoins svg:nth-child(2) {
+      animation-delay: 0.1s;
+    }
+    & .rewardCoins svg:nth-child(3) {
+      animation-delay: 0.2s;
+    }
+    & .rewardCoins:has(+ .windfall) svg {
+      animation-delay: 1.25s;
+    }
+  }
+}
+@keyframes rewardRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes launchHull {
+  from {
+    transform: translateY(35%) rotate(-9deg);
+  }
+  65% {
+    transform: translateY(-4%) rotate(3deg);
+  }
+}
+@keyframes markRepair {
+  from {
+    scale: 2.3;
+    opacity: 0;
+  }
+  70% {
+    scale: 0.85;
+  }
+}
+@keyframes starStamp {
+  from {
+    transform: translateY(-60%) scale(0.3) rotate(-35deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12) rotate(4deg);
+  }
+}
+@keyframes windWatch {
+  from {
+    transform: rotate(-315deg);
+  }
+}
+@keyframes rewardSpin {
+  from {
+    transform: translateY(-70%) rotateY(0) scale(0.55);
+  }
+  80% {
+    transform: translateY(4%) rotateY(360deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}

@@ -38,16 +38,17 @@ export function updateChest(count: number, found: boolean, total: number) {
   });
 }
 
+export function windfall() {
+  return '<div class="windfall" role="img" aria-label="Skelly polishes her gold tooth and bows while Clack hugs the gold until the tax bill arrives."><div class="bow"></div><div class="tax"></div></div>';
+}
+
 export function reveal(
   level: number,
   celebrate: boolean,
   perfect: boolean,
   seal = "",
 ) {
-  const audit =
-    celebrate && perfect
-      ? '<div class="windfall" role="img" aria-label="Skelly polishes her gold tooth and bows while Clack hugs the gold until the tax bill arrives."><div class="bow"></div><div class="tax"></div></div>'
-      : "";
+  const audit = celebrate && perfect ? windfall() : "";
   const opening = celebrate
     ? `<div class="opening" aria-hidden="true">${chest.innerHTML}</div>`
     : "";

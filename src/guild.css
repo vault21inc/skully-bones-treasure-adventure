@@ -353,7 +353,6 @@
   background-repeat: no-repeat;
   border-radius: 12px;
 }
-.award,
 .rankCard,
 #membership,
 .statusline {
@@ -362,20 +361,9 @@
   justify-content: center;
   gap: 0.5em;
 }
-.award {
-  background: #ffe487;
-  border-radius: 12px;
-  border: 2px solid #c88825;
-  height: clamp(50px, 9dvh, 95px);
-  font-weight: 700;
-}
-.award small,
 .rankCard small {
   display: block;
   font-weight: 500;
-}
-.award .portrait {
-  border-radius: 5px;
 }
 dialog:has(.ranks) {
   width: min(96vw, 930px);
@@ -469,15 +457,10 @@ dialog:has(.ranks) {
   .statusline {
     width: 150%;
   }
-  .award {
-    width: 46%;
-    display: inline-flex;
+  dialog:has(> #panel > .reveal) {
     font-size: 14px;
   }
-  dialog:has(.reveal) {
-    font-size: 14px;
-  }
-  #panel:has(.reveal) p {
+  #panel:has(> .reveal) p {
     margin: 0.08em;
   }
 }
@@ -536,16 +519,6 @@ dialog:has(.ranks) {
   from {
     transform: scaleX(0);
   }
-}
-.verified {
-  display: inline-block;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-  color: #00714d;
-  rotate: -4deg;
-  padding: 0 0.25em;
-  font-size: 0.9em;
-  animation: pop 0.45s 0.2s backwards;
 }
 @media (max-height: 760px) {
   dialog:has(.ranks) {

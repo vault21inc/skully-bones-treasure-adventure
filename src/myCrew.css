@@ -1,0 +1,342 @@
+.crewPage .recordHeader,
+.crewPage .recordStats,
+.crewPage .recordFooter {
+  background-image: url("/my-crew.webp");
+}
+.crewPage .recordStats {
+  display: block;
+}
+.ledger .crewPage .crewTab {
+  color: #070d35;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.ledger .crewPage .recordTab,
+.crewName,
+.crewPrivate,
+.crewMetric,
+.mine .crewWho > span {
+  color: #fffdf2;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.105em #100917;
+  text-shadow:
+    0 0.075em #0e0b19,
+    0 0.13em 0.09em #221000a6;
+}
+.crewName {
+  top: 54.9%;
+  height: 23.5%;
+  left: 59.5%;
+  width: 32%;
+  font-size: 8cqw;
+  line-height: 0.88;
+  rotate: -2deg;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.crewPrivate {
+  left: 70%;
+  width: 17%;
+  top: 79%;
+  height: 9%;
+  rotate: -2deg;
+  font-size: 4.7cqw;
+}
+.ledger .crewPage .crewSettings {
+  top: 54%;
+  left: 54%;
+  width: 43%;
+  height: 36%;
+}
+.crewSettings svg {
+  position: absolute;
+  top: 8%;
+  right: 2%;
+  width: 11%;
+  color: #ffdc56;
+  filter: drop-shadow(0 0.25cqw 0.17cqw #2c1000);
+}
+.crewPage [hidden],
+.crewSheet [hidden] {
+  display: none;
+}
+.crewMetric {
+  position: absolute;
+  left: 17%;
+  top: 4%;
+  width: 66%;
+  height: 16%;
+  justify-content: center;
+  padding: 0 8% 1% 0;
+  font-size: 6.75cqw;
+  line-height: 1;
+}
+.crewMetric select {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.crewMetric:focus-within {
+  outline: 0.65cqw solid #11345e;
+  border-radius: 9cqw;
+}
+.crewBody {
+  position: absolute;
+  inset: 21.5% 4% 10.8%;
+}
+.crewRows {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 1.1cqw 0.9cqw;
+  list-style: none;
+  position: relative;
+  overscroll-behavior: contain;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ad621e #fff1c9;
+}
+.crewRow {
+  display: grid;
+  grid-template-columns: 15.5% 19.6% 27.5% 37.4%;
+  align-items: center;
+  grid-template-rows: 100%;
+  height: 33.333%;
+  padding-inline: 1.6%;
+  border-radius: 3cqw;
+  box-shadow:
+    inset 0 0 0 0.28cqw #b56622bc,
+    inset 0 0.8cqw 1.3cqw #b8682326;
+}
+.crewSprite {
+  display: block;
+  aspect-ratio: 1;
+  background: url("/crew-badges.webp") calc(var(--sprite) * 100% / 3) 0 / 400%
+    200% no-repeat;
+}
+.crewSprite.medal,
+.crewSprite.coin {
+  background-position-y: 100%;
+}
+.crewSprite.medal {
+  width: 110%;
+  justify-self: center;
+  translate: 0.9cqw;
+}
+.crewNumber {
+  font-size: 7cqw;
+  color: inherit;
+}
+.crewSprite.portrait {
+  width: 108%;
+  justify-self: center;
+}
+.crewWho {
+  border-right: 0.5cqw solid #b2671b;
+  height: 67%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.8cqw;
+  padding-inline: 0.55cqw;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+.crewPoints {
+  justify-self: end;
+  width: 95%;
+  height: 54%;
+  display: flex;
+  gap: 1cqw;
+  justify-content: center;
+  align-items: center;
+  padding-right: 0.65cqw;
+  border-radius: 10cqw;
+  font-size: 7.25cqw;
+  letter-spacing: -0.025em;
+  color: #070d35;
+  background: linear-gradient(#ffff76, #ffda03 20%, #ffdf06 78%, #ffac03);
+  border: 0.45cqw solid #ffd22e;
+  box-shadow:
+    0 0.22cqw 0.14cqw 0.2cqw #692000,
+    inset 0 0 0 0.25cqw #fffcc1,
+    inset 0 -0.6cqw 0.63cqw #e57900;
+}
+.crewSprite.coin {
+  --sprite: 3;
+  width: 29%;
+}
+.crewRow.mine {
+  position: relative;
+  color: white;
+  border-radius: 4cqw;
+  background: linear-gradient(#039b99, #007476 24%, #004b5b 78%, #007c84);
+  box-shadow:
+    0 0 0 0.24cqw #ffffc8,
+    0 0.2cqw 0 0.58cqw #ffd309,
+    0 0.22cqw 0 0.85cqw #a34603,
+    inset 0 0 0 0.32cqw #00263e,
+    inset 0 0 1.7cqw #6fffff;
+}
+.mine::before,
+.mine::after {
+  content: "✦";
+  position: absolute;
+  top: -1.9cqw;
+  left: 1.7cqw;
+  line-height: 1;
+  font: 5cqw/1 serif;
+  color: white;
+  text-shadow:
+    0 0 0.4cqw #ffff00,
+    0 0 1cqw #ffd000;
+}
+.mine::after {
+  left: auto;
+  right: 1.7cqw;
+}
+.mine .crewWho {
+  border-color: #ffde39;
+}
+.mine .portrait {
+  width: 116%;
+}
+.crewWho small {
+  background: #fff3d8;
+  border: 0.3cqw solid #ed9711;
+  border-radius: 5cqw;
+  padding: 0.1cqw 2.6cqw 0.3cqw;
+  color: #070d35;
+  font-size: 3.9cqw;
+  box-shadow: 0 0.35cqw 0.3cqw #00293d;
+}
+.crewPage .recordFooter span {
+  font-size: 3.94cqw;
+}
+.crewNotice,
+.crewBody > p {
+  position: absolute;
+  inset: 0 6%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  font-size: 5.3cqw;
+  line-height: 1.18;
+}
+.crewBody > p {
+  top: 33%;
+}
+.crewNotice p,
+.crewBody > p {
+  font-weight: 600;
+}
+.ledger .crewPage .crewCreate {
+  position: relative;
+  padding: 2.7cqw;
+  width: 90%;
+  border: 0.7cqw solid #ffcf29;
+  color: #fffdf2;
+  background: linear-gradient(#00acac, #005160);
+  box-shadow: 0 0.5cqw 0.2cqw 0.4cqw #833e09;
+  font-size: 6.1cqw;
+  text-shadow: 0 0.4cqw #003040;
+}
+.crewSheet {
+  background: linear-gradient(#fffdf2, #ffebad);
+  max-height: 95dvh;
+  overscroll-behavior: contain;
+  font-size: clamp(16px, 4.5vw, 18px);
+  padding: 18px;
+}
+.crewSheet form > label,
+.crewSheet section label {
+  margin-top: 0.65em;
+  display: block;
+  padding: 0;
+  font-weight: 700;
+}
+.crewSheet input:not([type="radio"]) {
+  margin-top: 0.25em;
+  display: block;
+  width: 100%;
+  height: 2.45em;
+  padding: 0.4em 0.55em;
+  border: 2px solid #007279;
+  border-radius: 12px;
+  font: inherit;
+  color: #032b40;
+  background: #fffefa;
+}
+.crewSheet fieldset {
+  padding: 0;
+  margin: 0.7em 0;
+  display: flex;
+  border: 0;
+  min-width: 0;
+}
+.crewSheet legend {
+  text-align: left;
+  font-weight: 700;
+}
+.crewSheet fieldset label {
+  width: 25%;
+  position: relative;
+  padding: 0.2em;
+}
+.crewSheet input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.crewSheet .crewSprite {
+  width: 100%;
+  border-radius: 50%;
+}
+.crewSheet :checked + .crewSprite {
+  background-color: #ffe534;
+  box-shadow: 0 0 0 3px #008080;
+}
+.crewSheet :focus-visible + .crewSprite {
+  outline: 3px solid #071234;
+  outline-offset: 4px;
+}
+.crewSheet p {
+  font-size: 1em;
+}
+.crewSheet [role="alert"] {
+  color: #922318;
+}
+.crewSheet [role="alert"]:empty {
+  display: none;
+}
+.crewSheet button {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+.crewSheet .crewLeave,
+.crewSheet .crewCancel {
+  background: none;
+  text-shadow: none;
+  box-shadow: none;
+  -webkit-text-stroke: 0;
+  color: inherit;
+  border: none;
+}
+.crewSheet .crewLeave {
+  color: #9d2916;
+}
+.crewSheet .crewCode {
+  text-align: center;
+  letter-spacing: 0.09em;
+}

@@ -193,8 +193,7 @@
 }
 
 /* The receipt sits over the chest area, outside all playable squares. */
-#benefits,
-.benefitStamp {
+#benefits {
   color: #066344;
   background: #ffffef;
   border: 0.18em double currentColor;
@@ -204,8 +203,6 @@
   border-radius: 0.38em;
   padding: 0.26em 0.48em;
   rotate: -6deg;
-}
-#benefits {
   position: absolute;
   z-index: 3;
   pointer-events: none;
@@ -225,12 +222,6 @@
 #benefits span:last-child {
   font-size: 1.31em;
   letter-spacing: 0.03em;
-}
-.benefitStamp {
-  display: inline-block;
-  font-size: 0.76em;
-  rotate: -2deg;
-  padding: 0.15em 0.25em;
 }
 @media (max-aspect-ratio: 11/10) {
   #benefits {

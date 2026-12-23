@@ -113,30 +113,27 @@
     rotate: 0.65deg;
   }
 }
-dialog:has(.reveal) {
+dialog:has(> #panel > .reveal) {
   width: min(94vw, 70dvh, 640px);
   padding: clamp(8px, 1.6dvh, 18px);
   font-size: clamp(15px, 2.1dvh, 20px);
 }
-dialog:has(.reveal) h2 {
+dialog:has(> #panel > .reveal) h2 {
   font-size: clamp(23px, 4dvh, 40px);
   margin-bottom: 0.25em;
 }
-#panel:has(.reveal) b {
-  font-size: clamp(30px, 5dvh, 52px);
-}
-#panel:has(.reveal) p {
+#panel:has(> .reveal) p {
   margin: 0.25em 0;
 }
-#panel:has(.reveal) button {
+#panel:has(> .reveal) button {
   font-size: clamp(17px, 2.6dvh, 24px);
   margin-top: 1.4dvh;
   padding: 0.35em;
 }
-#panel:has(.reveal) button:first-of-type {
+#panel:has(> .reveal) button:first-of-type {
   background: linear-gradient(#a0ef19, #148900);
 }
-#panel:has(.reveal) button:not(:first-of-type) {
+#panel:has(> .reveal) button:not(:first-of-type) {
   width: 48%;
   margin-inline: 1%;
   font-size: clamp(16px, 2.2dvh, 21px);
@@ -207,19 +204,19 @@ dialog:has(.reveal) h2 {
   }
 }
 @media (max-height: 510px) and (orientation: landscape) {
-  dialog:has(.reveal) {
+  dialog:has(> #panel > .reveal) {
     width: min(96vw, 160dvh);
   }
-  .reveal {
+  #panel > .reveal {
     float: left;
     width: 50%;
     margin-right: 2%;
   }
-  #panel:has(.reveal) button {
+  #panel:has(> .reveal) button {
     width: 46%;
     margin-inline: 1%;
   }
-  #panel:has(.reveal) button:not(:first-of-type) {
+  #panel:has(> .reveal) button:not(:first-of-type) {
     width: 22%;
     padding-inline: 0;
   }

@@ -161,8 +161,9 @@
     font-size: min(9cqw, 5cqh);
   }
   #landing:not(.intro) #logo {
-    width: min(68cqw, 35cqh);
-    top: 1%;
+    width: min(49cqw, 34cqh);
+    top: 2.5%;
+    left: 48%;
   }
   #mooring {
     bottom: 51%;
@@ -506,115 +507,7 @@ dialog:has(.port) h2 {
   padding: 3%;
   filter: drop-shadow(0 4px 2px #5a2c2b80) drop-shadow(0 0 11px #ffffcb);
 }
-.shipNews {
-  font-weight: 700;
-  color: #004e64;
-}
-#panel .payoff {
-  color: #045c51;
-  font-weight: 600;
-}
-#panel:has(.reveal):has(.payout) > button {
-  width: 48%;
-  margin-inline: 1%;
-  padding-inline: 0;
-}
-#panel:has(.reveal):has(.payout) > button:nth-of-type(-n + 2) {
-  font-size: clamp(18px, 2.7dvh, 24px);
-}
-#panel:has(.reveal):has(.payout) > button:nth-of-type(2) {
-  background: linear-gradient(#fff57b, #ffb018);
-  color: #382006;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-}
-.payout {
-  position: relative;
-  display: flex;
-  margin: 0.3em 0;
-  border: 2px solid #b67411;
-  border-radius: 14px;
-  background: linear-gradient(#fff5ae, #ffcf4b);
-  color: #502800;
-  line-height: 1.1;
-}
-.payout > div {
-  flex: 1;
-  padding: 0.25em 0;
-  font-size: 0.9em;
-}
-.payout strong {
-  display: block;
-  font-size: 1.45em;
-  color: #06374b;
-}
-.payout svg {
-  position: absolute;
-  width: 2em;
-  left: calc(50% - 1em);
-  top: calc(50% - 1em);
-}
-@media (prefers-reduced-motion: no-preference) {
-  body:not(.quiet) .paid svg {
-    animation: paySpin 950ms ease-out both;
-  }
-  body:not(.quiet) .paid strong {
-    animation: payPop 480ms ease-out both;
-  }
-  body:not(.quiet) .paid div:nth-child(2) strong {
-    animation-delay: 650ms;
-  }
-}
-@keyframes paySpin {
-  from {
-    transform: translateY(-3em) rotateY(0deg) scale(0.4);
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-  75% {
-    transform: translateY(0.2em) rotateY(720deg) scale(1.35);
-  }
-  to {
-    transform: rotateY(720deg);
-  }
-}
-@keyframes payPop {
-  45% {
-    transform: scale(1.16);
-    color: #09623b;
-  }
-}
-@media (max-height: 750px) {
-  dialog:has(.reveal) {
-    font-size: 14px;
-    padding: 8px;
-  }
-  #panel:has(.reveal) p {
-    margin: 0.1em 0;
-  }
-  #panel:has(.reveal) button {
-    margin-top: 8px;
-  }
-  #panel:has(.reveal) .award {
-    height: 44px;
-  }
-}
 @media (max-height: 510px) and (orientation: landscape) {
-  #panel:has(.reveal):has(.payout) > button:nth-of-type(n) {
-    width: 22%;
-    font-size: 15px;
-  }
-  #panel:has(.reveal) .payout {
-    font-size: 12px;
-  }
-  #panel:has(.reveal) button {
-    margin-top: 5px;
-  }
-  #panel:has(.reveal) .payoff {
-    font-size: 13px;
-  }
   dialog:has(.port) {
     width: min(94vw, 750px);
   }
@@ -693,8 +586,9 @@ dialog:has(.port) h2 {
 }
 #lastChest {
   position: absolute;
-  right: 2%;
-  top: 2%;
+  right: 1.5%;
+  top: max(62px, 10cqh);
+  max-width: 25%;
   min-height: 44px;
   border-radius: 24px;
   background: linear-gradient(#089da7, #004b62);
@@ -702,18 +596,6 @@ dialog:has(.port) h2 {
   box-shadow: 0 3px #063443;
   padding: 0 0.55em;
   font-size: clamp(12px, 3cqw, 18px);
-}
-@media (orientation: landscape) {
-  #lastChest {
-    top: 18%;
-    right: 3%;
-  }
-}
-@media (orientation: portrait) {
-  #landing:has(#lastChest:not([hidden])) #logo {
-    width: min(58cqw, 34cqh);
-    top: 5%;
-  }
 }
 
 @media (max-height: 600px) and (orientation: portrait) {

@@ -1,0 +1,411 @@
+/* Leave the title's single Play action and the dock's main grid intact. */
+.intro #myRecord {
+  display: none;
+}
+#myRecord {
+  position: absolute;
+  top: 1.4%;
+  right: 1.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22em;
+  padding: 0.3em 0.65em 0.3em 0.4em;
+  min-height: 44px;
+  max-width: 28%;
+  border: 2px solid #ffe076;
+  border-radius: 40px;
+  background: linear-gradient(#00a9b9, #004153);
+  box-shadow: 0 3px #043447;
+  font-size: clamp(14px, min(3.8cqw, 3cqh), 26px);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 2px #002753;
+}
+#myRecord svg {
+  flex: none;
+  width: 1.32em;
+}
+#myRecord:hover {
+  filter: brightness(1.13);
+}
+@media (orientation: portrait) {
+  #myRecord {
+    max-width: 25%;
+    padding-inline: 0.25em;
+    gap: 0.12em;
+  }
+  #myRecord svg {
+    width: 1.18em;
+  }
+}
+
+/* Each section uses its own slice of the text-free 941 × 1672 illustration.
+   On a short landscape display the book sits beside Skelly. */
+dialog.ledger {
+  width: min(100vw, max(268px, 56dvh), 560px);
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 0;
+  border: none;
+  border-radius: min(3vw, 22px);
+  box-shadow: 0 6px 30px #00182688;
+  color: #080e32;
+  font-weight: 700;
+  line-height: 1;
+  overscroll-behavior: contain;
+}
+.ledger::backdrop {
+  background: #002033ad;
+  backdrop-filter: blur(5px);
+}
+.recordPage {
+  display: grid;
+  grid-template-columns: 100%;
+  background: #ffeec7;
+}
+.recordHeader,
+.recordStats,
+.recordFooter {
+  position: relative;
+  container-type: inline-size;
+  background: url("/my-record.webp") center top / 100% auto no-repeat;
+}
+.recordHeader {
+  aspect-ratio: 941 / 640;
+}
+.ledger .recordPage button {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  color: inherit;
+  border-radius: 12cqw;
+}
+.ledger .recordPage button:focus-visible {
+  outline: 3px solid white;
+  box-shadow: 0 0 0 6px #071234;
+}
+.recordHeader > *,
+.recordFooter > * {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ledger .recordPage .recordBack {
+  top: 2%;
+  left: 3%;
+  width: 15%;
+  height: 17%;
+  min-height: 44px;
+}
+.recordHeader h2,
+.ledger .recordPage .crewTab,
+.recordName,
+.recordLevel,
+.recordFooter span {
+  color: #fffdf4;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.105em #09091e;
+  text-shadow:
+    0 0.075em 0 #08091c,
+    0 0.1em 0.1em #140600a8;
+}
+.recordHeader h2 {
+  top: 2%;
+  left: 18%;
+  width: 67%;
+  height: 16%;
+  font-size: 9.4cqw;
+}
+.recordTab,
+.ledger .recordPage .crewTab {
+  top: 20.5%;
+  width: 46%;
+  height: 13%;
+  font-size: 6.1cqw;
+}
+.recordTab {
+  left: 4%;
+}
+.ledger .recordPage .crewTab {
+  right: 3%;
+}
+.recordPirate {
+  top: 34.5%;
+  left: 9%;
+  width: 48%;
+  height: 64%;
+  align-items: flex-start;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 94%,
+    86% 97%,
+    80% 95%,
+    69% 94%,
+    55% 95%,
+    31% 99%,
+    0 100%
+  );
+}
+.recordPirate img {
+  width: 100%;
+}
+.ledgerCaptain {
+  top: 33.5%;
+  left: 8.5%;
+  width: 50%;
+}
+.recordName {
+  top: 56%;
+  left: 55%;
+  width: 41%;
+  height: 15%;
+  font-size: 9.6cqw;
+  color: #fff6d3;
+  rotate: -2deg;
+}
+.recordRank {
+  top: 71.4%;
+  left: 59%;
+  width: 33%;
+  height: 8%;
+  font-size: 4.35cqw;
+  rotate: -1deg;
+}
+.recordLevel {
+  top: 79.6%;
+  left: 66%;
+  width: 20.5%;
+  height: 8.5%;
+  font-size: 4.3cqw;
+}
+.recordStats {
+  aspect-ratio: 941 / 780;
+  background-position-y: 71.7489%; /* 640 / (1672 - 780) */
+  margin: 0;
+  line-height: 1.24;
+  display: grid;
+  grid-template-rows: 26.5% 15.8% 14.6% 14.6% 16.7%;
+}
+.recordStats > div {
+  display: grid;
+  grid-template-columns: 28.5% 38.8% 27%;
+  align-items: center;
+}
+.recordStats dt {
+  grid-column: 2;
+  text-align: left;
+  font-size: 5.45cqw;
+}
+.recordStats dd {
+  margin: 0;
+  font-size: 8cqw;
+  color: #060b36;
+}
+.recordStats div:nth-child(2) dd {
+  font-size: 6.5cqw;
+}
+.recordStats .recordEarnings {
+  grid-template-columns: 39% 36% 25%;
+  grid-template-rows: 76% 20%;
+}
+.recordEarnings dt {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  text-align: center;
+  font-size: 5cqw;
+}
+.recordEarnings dd {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 12.4cqw;
+}
+.recordFooter {
+  aspect-ratio: 941 / 252;
+  background-position: bottom;
+}
+.recordFooter span {
+  left: 9%;
+  width: 82%;
+  top: 0;
+  height: 24%;
+  font-size: 4.1cqw;
+  -webkit-text-stroke-color: #492311;
+  text-shadow: 0 0.05em 0.1em #471604;
+}
+.ledger .recordPage .recordShare {
+  top: 25%;
+  height: 60%;
+  left: 11%;
+  width: 78%;
+  padding-left: 14%;
+  font-size: 7.25cqw;
+}
+@media (orientation: landscape) and (max-height: 570px) and (min-width: 540px) {
+  dialog.ledger {
+    width: min(100vw, max(630px, 206dvh));
+  }
+  .recordPage {
+    grid-template-columns: 47% 53%;
+    align-items: center;
+    background: #60311a;
+  }
+  .recordStats {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+.recordPreview {
+  background: linear-gradient(#fffdf3, #ffedb9);
+  max-height: 96dvh;
+  overscroll-behavior: contain;
+}
+.recordPreview p {
+  white-space: pre-line;
+  line-height: 1.4;
+  font-weight: 600;
+  padding: 0.75em;
+  border-radius: 14px;
+  border: 2px solid #d3973b;
+  background: #fff8e2;
+  user-select: text;
+}
+.recordPreview p::first-line {
+  color: #00666c;
+  font-weight: 700;
+}
+.recordPreview .cancelRecord {
+  background: #005769;
+}
+
+/* The whole map row is a touch target. Keep its label and total on the
+   illustrated page, with the list of times one level deeper. */
+.recordMaps {
+  position: relative;
+}
+.recordMaps dt {
+  font-size: 4.9cqw;
+  line-height: 1.04;
+}
+.ledger .recordPage .recordTimes {
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+  position: static;
+  margin-top: 0.4cqw;
+  padding: 0.16em 0.65em;
+  width: fit-content;
+  font-size: max(12px, 3.6cqw);
+  background: linear-gradient(#00777b, #004658);
+  box-shadow: 0 1px #52300b;
+  color: #fff;
+}
+.recordTimes svg {
+  width: 0.92em;
+  color: #ffe66a;
+}
+.recordTimes::after {
+  content: "";
+  position: absolute;
+  inset: 0 6%;
+}
+/* A filter would shrink the row's click target to the button on hover. */
+.ledger .recordPage .recordTimes:hover {
+  filter: none;
+  background: linear-gradient(#00898d, #005567);
+}
+.ledger .recordPage .recordTimes:active {
+  transform: none;
+}
+dialog.solveBook {
+  padding: 0;
+  width: min(96vw, 480px);
+  max-height: 94dvh;
+  background: #ffefc7;
+  border: 3px solid #56330d;
+  border-radius: 24px;
+  box-shadow:
+    0 4px #462411,
+    inset 0 0 0 3px #ffce5d;
+}
+.solveBook[open] {
+  display: flex;
+  flex-direction: column;
+}
+.solveBanner {
+  position: relative;
+  color: #fffdf4;
+  background: linear-gradient(#00858b, #004051);
+  border: 3px solid #ffce5d;
+  border-radius: 21px;
+  text-shadow: 0 2px 1px #022334;
+  padding: 11px 44px;
+}
+.solveBanner h2 {
+  font-size: clamp(23px, 7vw, 32px);
+}
+.solveBanner button {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  left: 2px;
+  margin: 0;
+  padding: 0 0 0.12em;
+  width: 44px;
+  height: 44px;
+  background: none;
+  box-shadow: none;
+  border: none;
+  font-size: 42px;
+  line-height: 1;
+}
+.solvePages {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 4% 16px;
+  outline-offset: -4px;
+  font-size: clamp(15px, 4.25vw, 19px);
+}
+.solvePages p {
+  line-height: 1.25;
+  text-align: left;
+}
+.solvePages table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+}
+.solvePages th,
+.solvePages td {
+  padding: 0.65em 0.32em;
+  border-bottom: 1px solid #bd8435;
+}
+.solvePages thead th {
+  position: sticky;
+  top: 0;
+  color: white;
+  background: #005663;
+}
+.solvePages tr > :last-child {
+  text-align: right;
+}
+.solvePages tbody tr:nth-child(odd) {
+  background: #fff8e4;
+}
+.solvePages td:last-child {
+  font-weight: 500;
+  color: #785436;
+}
+.solvePages td.timed {
+  font:
+    700 0.96em ui-monospace,
+    monospace;
+  color: #004b53;
+}

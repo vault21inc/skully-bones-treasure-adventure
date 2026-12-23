@@ -3,9 +3,12 @@ import { openActivity } from "./activity.ts";
 import { synchronize } from "./guestSync.ts";
 import { load, save, playtestLevel } from "./save.ts";
 import { mapIds } from "./game.ts";
+import { keepBest } from "./solveTime.ts";
 
 export let current: Profile | undefined;
 const pending = "skully-import";
+const crewReturn = "skully-crew-return";
+export let returnToCrew = false;
 const client = api();
 
 /** Resolve the cookie owner before opening a campaign or its offline queue. */
@@ -20,7 +23,11 @@ async function resolve() {
 
 /** Finish guest delivery before offering to transfer ownership. No local
  * attempt is copied across profiles, even if a link request fails. */
-async function signIn(owner: Profile, provider: "google" | "apple") {
+async function signIn(
+  owner: Profile,
+  provider: "google" | "apple",
+  fromCrew: boolean,
+) {
   sessionStorage.removeItem(pending);
   const db = await openActivity(owner.id);
   try {
@@ -39,6 +46,8 @@ async function signIn(owner: Profile, provider: "google" | "apple") {
     db.close();
   }
   const { url } = await client.signIn(provider);
+  if (fromCrew) sessionStorage.setItem(crewReturn, "1");
+  else sessionStorage.removeItem(crewReturn);
   location.assign(url);
   return true;
 }
@@ -69,6 +78,7 @@ async function restore(owner: Profile) {
     const index = mapIds.indexOf(row.map_id);
     if (index < 0) continue;
     data.best[index] = Math.max(row.best_stars, data.best[index]);
+    keepBest(data.solveBests, row.map_id, row.best_solve_ms);
     if (row.unassisted && !data.solo.includes(index)) data.solo.push(index);
   }
   if (progress.length) save(data, queueKey(owner));
@@ -99,6 +109,11 @@ function chooseProvider() {
   });
 }
 
+export async function beginSignIn(owner: Profile, fromCrew = false) {
+  const provider = owner.appleSignIn ? await chooseProvider() : "google";
+  return provider && signIn(owner, provider, fromCrew);
+}
+
 /** The production site and local preview share this bootstrap. Recheck stale tabs
  * before allowing them to continue with a different player's cookies. */
 export async function prepare() {
@@ -109,6 +124,11 @@ export async function prepare() {
     const owner = await navigator.locks.request("skully-profile", resolve);
     current = owner;
     const account = owner.kind === "account";
+    returnToCrew =
+      account &&
+      result === "success" &&
+      sessionStorage.getItem(crewReturn) === "1";
+    sessionStorage.removeItem(crewReturn);
     if (result !== "success") sessionStorage.removeItem(pending);
     if (account && playtestLevel === undefined) await restore(owner);
     if (result === "failed" || result === "cancelled")
@@ -118,7 +138,8 @@ export async function prepare() {
           : "Sign-in failed. Please try again.";
     if (result === "use-google" || result === "use-apple") {
       const method = result === "use-google" ? "Google" : "Apple";
-      warning.textContent = "Use " + method + " to return to your existing voyage.";
+      warning.textContent =
+        "Use " + method + " to return to your existing voyage.";
     }
     const button = document.createElement("button");
     button.id = "googleAccount";
@@ -134,10 +155,7 @@ export async function prepare() {
           await client.logout();
           location.replace("/");
         } else {
-          const provider = owner.appleSignIn
-            ? await chooseProvider()
-            : "google";
-          if (!provider || !(await signIn(owner, provider))) {
+          if (!(await beginSignIn(owner))) {
             button.disabled = false;
             button.focus();
           }

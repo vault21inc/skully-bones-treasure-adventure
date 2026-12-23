@@ -19,6 +19,7 @@
     "generator": "node tools/generator/cli.mjs",
     "preview": "vite preview",
     "test:browser": "node tests/browser.mjs",
+    "test:crew": "npm run build && node tests/crew-browser.mjs",
     "test:api": "node tests/schema.mjs && node tests/api.mjs",
     "test:guest": "npm run build && node tests/profile-browser.mjs && node tests/guest-browser.mjs",
     "preview:guest": "npm run build && node tests/guest-preview.mjs"
