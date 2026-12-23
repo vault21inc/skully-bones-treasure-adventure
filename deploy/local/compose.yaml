@@ -1,0 +1,49 @@
+name: skully-google-local
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASS:?}
+    volumes:
+      - data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:54322:5432"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  auth:
+    image: supabase/gotrue:v2.200.0@sha256:d802683e59043f37d2e08be01cdbdc496f0003d971b0baff6963060180cc601e
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://127.0.0.1:54324/auth/v1
+      GOTRUE_SITE_URL: http://127.0.0.1:54324
+      GOTRUE_URI_ALLOW_LIST: http://127.0.0.1:54324/api/v1/auth/callback
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${AUTH_PASS:?}@db:5432/postgres?sslmode=disable
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ISSUER: http://127.0.0.1:54324/auth/v1
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "false"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_ID:?}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:?}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: http://127.0.0.1:54324/auth/v1/callback
+      GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: 720h
+      GOTRUE_LOG_LEVEL: warn
+    ports: ["127.0.0.1:54323:9999"]
+    healthcheck:
+      test: ["CMD","wget","-q","--spider","http://127.0.0.1:9999/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+volumes:
+  data:

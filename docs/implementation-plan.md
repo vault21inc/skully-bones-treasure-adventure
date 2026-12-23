@@ -105,16 +105,56 @@ Decide whether to stop at 100, refine the first ocean or commission more voyages
 
 ## Phase 4 • Accounts and launch dependencies
 
-**Friends-and-family hosting.** Reuse the existing DigitalOcean `galaxy-explorer-prod` droplet (2 vCPUs, 4 GB RAM, 80 GB disk). Keep the game and reduced self-hosted Supabase stack in a separate Compose project with its own database, backups and secrets behind the existing Caddy proxy. Verify capacity under load and during backups. Ask the owner before installing or configuring software locally or on the server.
+### Approved production deployment
 
-**Activity and replay.** The local Voyage log at `?activity=local` shows campaign and playtest attempts, map outcomes and read-only playback. IndexedDB records ordered moves under a random browser ID and session ID. The pending queue retries stable event IDs and acknowledges only confirmed records. Network delivery is disabled. The earlier tab-only replay buffer is superseded.
+The owner runs the droplet commands and shares results between phases. Production runs [app-003](../deploy/production/upgrade.md) with Apple and Google sign-in as of December 23, 2026. The [initial deployment notes](../deploy/production/README.md) describe earlier provisioning.
 
-**Server integration still pending.** The [database source](../server/tables.sql) has not been applied. The [batch receiver](../server/activity.mjs), [administrator queries](../server/reports.mjs) and [first sign-in notifications](../server/notifications.mjs) use injected database and mail interfaces. Before enabling uploads, verify trusted sessions and guest ownership on the server, separate queues across sign-in and logout, enforce request limits and test against isolated Postgres. Wire the private account view and configured owner mailbox. Use a mail transport supporting idempotency keys to prevent duplicate delivery after a lost reply. Test concurrent callbacks, lease expiry and replay isolation on staging. Revisit consent and retention when the owner sees an unfamiliar sign-in.
+1. Reuse DigitalOcean’s `galaxy-explorer-prod` droplet (2 vCPUs, 4 GB RAM, 80 GB disk) subject to measured headroom during play and backups.
+2. Route `skullybonesgame.com` through a dedicated Cloudflare Tunnel to `http://web:3100`. Redirect www to the apex. Keep Galaxy Explorer’s Caddy, ports, networks, releases and volumes unchanged. Preserve Resend DNS. Bypass caching for API, Auth and admin traffic.
+3. Deploy web, worker and tunnel in `skully-bones-app`, separate from `galaxy-explorer-prod` and `skully-bones-prod`. Use scoped private networks, bounded CPU, memory and logs, with no new public host ports. Keep the probe gateway on loopback. Allow only required service egress.
+4. Serve built game assets, dashboard and API through Fastify. Enable production Google sign-in with the exact callback `https://skullybonesgame.com/auth/v1/callback`. Keep database, Auth service and REST private. Add rate limits and redact secrets and callback codes.
+5. Restrict access during validation. Open by URL only after acceptance. New account alerts do not identify guests. Revisit consent and retention on the first unfamiliar sign-in.
+6. Leave admin disabled until the owner signs in with Google and the verified production UUID is pinned independently. Require separate least-privilege gameplay, reporting and mail logins.
+7. **Deferred by the owner.** Continue manual off-host copies. The proposed encrypted backup schedule is 04:30 UTC after confirming no overlap with Galaxy backups. Keep seven daily and four weekly copies. Test restores, role recreation and session invalidation.
+8. Build pinned Linux AMD64 images off-host. Initially deploy manual, versioned releases with a prior release available for rollback.
 
-1. Verify Apple eligibility and both Google and Apple sign-in on staging. Keep guest play available. Review the [account and launch design](design-history.md#phase-4--accounts-and-launch-dependencies) against current provider requirements.
-2. Implement the backend, explicit guest import, account isolation, cloud saves, offline retry and conflict resolution. Reconcile receipts and best scores without double credit. Keep conflicting live attempts separate.
-3. Consider private invite-only crew standings after reliable sync. Keep spending private. Confirm demo length, pricing, checkout and purchase restoration if paid. Preserve the ad-free intent.
-4. Verify phone-to-desktop recovery, offline reconnect, canceled login, logout, deletion, stale tabs and competing purchases. Complete privacy, support and production readiness checks before release.
+#### Deployment sequence
+
+- **0 — Read-only audit complete.** Healthy services, private probes, schema 001 and roughly 2.9 GiB available RAM. Both public Galaxy HTTPS checks returned 200. The owner confirmed seven nightly uploads, ten completed remote sets and a 03:30 UTC backup schedule with 30-day retention.
+- **1 — Local release prepared.** `app-001` includes the AMD64 web and worker image, migration 002, private project definitions, Auth overlay, checks and rollback commands. The web server enables accounts only on the approved apex and the local Google preview. The worker, admin access and tunnel require separate operator steps. No production changes in this phase.
+- **2 — Initial recovery checks complete.** The owner verified the off-host database copy, backed up credentials and confirmed the droplet snapshot.
+- **3–6 — Application deployed.** The private database, Auth service, application, dedicated tunnel and mail worker are running. Keep the existing volumes and private network boundaries.
+- **7–10 — Playtest live.** The owner removed the temporary Cloudflare Access gate and verified Google login, owner dashboard access and first-sign-in delivery on app-002. Apple verification followed on app-003.
+- **11–12 — Recovery follow-up.** Verify automated off-host recovery before expanding testing.
+
+Recheck Galaxy HTTPS, API, database and resource use after infrastructure changes. Investigate sustained available memory below 1 GiB. Stop the new Skully application services for Galaxy degradation, sustained swapping, repeated restarts or available memory below 750 MiB. Roll back the affected Skully release independently. Whole-droplet restore would affect both applications.
+
+**Activity and replay.** The local Voyage log at `?activity=local` shows campaign and playtest attempts, map outcomes and read-only playback. IndexedDB records ordered moves under a random browser ID and session ID. The pending queue retries stable event IDs and acknowledges only confirmed records. Use the isolated guest preview for sync tests without production traffic.
+
+**Approved playtest design.** Use [game schema 001](../server/README.md) for local-first guest and account backup, ordered replay and private reports. Give guests generated nicknames and a separate proof of ownership. Offer editable Google or Apple names. Link only by explicit choice with both credentials verified. Merge best stars per stable map, retain unassisted wins and distinct saves, deduplicate purchases at actual prices and stop for review on overspending. Keep sound and accessibility settings local.
+
+Save locally immediately, sync about every 10 seconds during play and flush on completion or purchase. Account purchases require a live server transaction. Guests can shop locally. Send a live heartbeat every minute while visible and active. Show playing through two minutes, recent through fifteen and offline thereafter. Never infer presence from delayed uploads.
+
+**Production database.** The owner applied [migration 001](../server/tables.sql) on December 22, 2026. The supplied deployment output confirmed the commit, 12 tables, 3 views, 135 layout definitions, health checks and verified pre- and post-migration backups. The API has not been deployed.
+
+**Approved backend architecture.** Build one Node.js LTS and TypeScript service with Fastify and direct PostgreSQL access through pg. Serve it on the game's origin under `/api/v1/` through the dedicated Cloudflare Tunnel. Keep Supabase Auth and the database private, with only reviewed provider callback routes. Keep the probe gateway private. Keep the application in its own Compose project and update the four-service checks for the reviewed Auth network changes. Restrict administrator access to the owner's verified Google session and stable Supabase Auth account UUID. Host the separate administrator interface at `/admin` in the same application.
+
+**Local implementation.** The [API source and route guide](../server/API.md) cover guest credentials, session presence, event batches, replay-based saves and completion, account purchases, explicit linking, profile and preference updates, reporting and the first administrator pages. Fastify and pg are installed in the browser repository. The opt-in local preview runs the guest flow against a disposable database using pg over a private Unix socket. It tests profile isolation, presence, batched activity, revisioned saves, interrupted completion retries and verified rewards. The ordinary game stays offline. Account and administrator tests use an injected verifier. The [local Google preview](../deploy/local/README.md) uses Supabase Auth, server-side PKCE, 30-day idle sessions, logout and optional guest linking. The production domain skullybonesgame.com is registered through Cloudflare. A real local Google sign-in queued the first alert. The [local Resend worker](../deploy/local/mail.md) uses a separate database login, branded development messages, five-minute retries and manual review. Inbox delivery and repeat-login deduplication were verified locally. The owner verified production Google sign-in, dashboard access and one first-login email on app-002.
+
+### Sign in with Apple
+
+**Live on December 23, 2026.** [Apple sign-in](../deploy/local/apple.md) is disabled in the base configuration and enabled in production with the app-003 Auth and web overlays. Migration 003 retained Google sessions. The owner approved activation before iOS publication, accepting the unresolved question of Apple web eligibility. The first successful provider stays fixed for each account even when Auth links identities. Only the pinned Google owner can access the dashboard.
+
+The owner verified Hide My Email, sign-out and repeat sign-in. Production had one Apple account and one Google account, each with one identity, one player and one accepted alert on a single attempt. Both alerts arrived. The queue and review list were empty. The existing app-002 worker remained in place. Galaxy HTTPS checks passed.
+
+Keep the .p8 on the Mac. Two one-time Codex reminders on the owner's Mac are scheduled for May 22 and June 14, 2027 at 11:58 a.m. Eastern. Renew before June 21, 2027 and schedule fresh reminders after rotation. Keep real-device Safari and Brave testing on the checklist.
+
+**Remaining rollout**
+1. Recheck the separate gameplay, reporting and mail permissions and traffic limits on upgrades. Verify competing transactions on independent PostgreSQL connections.
+2. Check legacy saves, reconnect, shared-device isolation, long and partial histories, stale tabs, purchase reconciliation and restore.
+3. Retain Google-only owner authorization and independent mail credentials. Revisit consent and retention on the first unfamiliar sign-in.
+4. Verify dashboard authorization, cross-device recovery, cancelled login, deletion and operational readiness. Review the [account and launch design](design-history.md#phase-4--accounts-and-launch-dependencies) before wider release.
+5. Consider private invite-only crew standings after reliable sync. Keep spending private. Confirm demo length, pricing, checkout and purchase restoration if paid. Preserve the ad-free intent.
 
 ## Open issues and release checks
 
@@ -122,3 +162,16 @@ Decide whether to stop at 100, refine the first ocean or commission more voyages
 - **Onboarding.** The original five-player phone check targets four unaided first solves and three voluntary next starts. Record observed results separately from automated passes.
 - **Devices.** Check both modes on iPhone Safari, Android Chrome and desktop Safari, Chrome, Firefox and Edge. Measure idle work and frame times during mark sweeps against the 60 fps target. Test page zoom, touch accuracy, keyboard access, screen reader labels and reduced motion.
 - **Save integrity.** Verify reloads, purchases, replay improvements and guest upgrades. Bootcamp and direct playtest links must leave campaign ownership and balances unchanged.
+
+## Administrator dashboard
+
+The owner verified the [read-only dashboard](../deploy/local/dashboard.md) at `/admin` in production. It uses the same Fastify application as the game. Keep the following checks for future releases.
+
+1. Restrict every page and report to the active owner’s verified Google session and pinned local Supabase UUID. Use a separate read-only reporting login. Configure production ownership independently.
+2. Show overview totals, daily trends, recent actions, local date ranges and freshness. Exclude owner activity from aggregate metrics by default with an opt-in toggle.
+3. Keep guests and accounts distinguishable. Search profiles, inspect campaign progress and drill from sessions into attempts.
+4. Replay ordered snapshots with move stepping, seeking, playback speeds, recorded timing and gap warnings. Never write game state.
+5. Poll visible reports every 30 seconds and follow the latest active board every 10 seconds. Presence comes from heartbeats, never a delayed upload.
+6. Compare map difficulty, confirmed wins, first attempts, completion times, hints, misses, stars and restarts. Separate layouts and game modes. Show denominators.
+7. Report engagement, return visits, campaign reach and device mix. Distinguish Resend acceptance from delivery and surface pending, retry and review states.
+8. Inspect misses, marks, first finds and hint context on board heatmaps. Validate empty states, mobile layouts, authorization, privacy and stale data with disposable test fixtures.

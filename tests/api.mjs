@@ -1,0 +1,302 @@
+import assert from "node:assert/strict";
+import { notifyOwner } from "../server/notifications.mjs";
+import fastify from "fastify";
+import { localDatabase } from "./local-db.mjs";
+import { createApp, store } from "../server/app.mjs";
+import { signedIn } from "../server/identity.ts";
+import { fresh, play, maps } from "../src/game.ts";
+import { nextFrame } from "../src/replay.ts";
+
+const db = await localDatabase();
+const origin = "https://game.example.invalid";
+const uid = () => crypto.randomUUID();
+const account = { provider: "google", accountId: uid(), displayName: "Ada" };
+let verified = null;
+const app = createApp(fastify, {
+  origin,
+  db,
+  reports: db.reports,
+  adminAccountId: account.accountId,
+  verify: async () => verified,
+});
+let cookie = "",
+  player = "";
+async function request(method, path, payload, expected = 200, headers = {}) {
+  const res = await app.inject({
+    method,
+    url:
+      (path === "/admin" || path.startsWith("/admin/accounts/")
+        ? ""
+        : "/api/v1") + path,
+    payload,
+    headers: {
+      origin,
+      cookie,
+      ...(path === "/me" && method === "GET"
+        ? {}
+        : { "x-skully-player": player }),
+      ...headers,
+    },
+  });
+  assert.equal(
+    res.statusCode,
+    expected,
+    method + " " + path + " " + res.statusCode + " " + res.body.slice(0, 180),
+  );
+  return res;
+}
+try {
+  await assert.rejects(
+    db.query("select * from auth.users"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    db.query("select verified_email from private.account_visits"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    db.reports.query("update private.players set display_name='changed'"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    db.reports.query("select credential_digest from private.player_identities"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    db.mail.query("select * from private.activity"),
+    /permission denied/,
+  );
+  await request("GET", "/health");
+  await request("GET", "/me", undefined, 401);
+  await request("GET", "/admin", undefined, 403);
+  await request("GET", "/admin/overview", undefined, 403, {
+    "x-admin": "true",
+  });
+  await request("GET", "/admin/snapshot", undefined, 403);
+  await request("GET", "/admin/heat/" + uid(), undefined, 403);
+  const guest = uid(),
+    session = uid();
+  await request("POST", "/guests", { guestId: guest }, 403, {
+    origin: "https://other.invalid",
+  });
+  await request("POST", "/guests", { guestId: guest }, 403, { origin: "null" });
+  const created = await request("POST", "/guests", { guestId: guest }, 201);
+  cookie = created.headers["set-cookie"].split(";")[0];
+  assert.match(created.headers["set-cookie"], /Secure; HttpOnly; SameSite=Lax/);
+  player = created.json().playerId;
+  assert.equal((await request("GET", "/me")).json().id, guest);
+  await request("POST", "/guests", { guestId: guest });
+  await request("POST", "/guests", { guestId: guest }, 409, { cookie: "" });
+  assert.equal(
+    (await db.query("select * from private.players")).rows.length,
+    1,
+  );
+  await request("GET", "/me", undefined, 401, {
+    cookie: cookie.slice(0, -4) + "!!!!",
+  });
+  await request("GET", "/me", undefined, 401, {
+    cookie: cookie.slice(0, -4) + (cookie.endsWith("aaaa") ? "bbbb" : "aaaa"),
+  });
+  await request("POST", "/sessions/heartbeat", { sessionId: session }, 409, {
+    "x-skully-player": uid(),
+  });
+  await request("POST", "/sessions/heartbeat", { sessionId: session });
+  await request("PATCH", "/me", { displayName: "Captain Ada" });
+  await request("PATCH", "/me/preferences", { chatter: false });
+  await request(
+    "POST",
+    "/shop/purchases",
+    { operationId: uid(), itemId: "anchor" },
+    403,
+  );
+  const board = fresh();
+  let previous;
+  function frame(action, cell) {
+    const f = nextFrame(
+      guest,
+      previous,
+      {
+        id: uid(),
+        session,
+        scope: "campaign",
+        action,
+        cell,
+        at: new Date().toISOString(),
+        activeMs: 100,
+        board: structuredClone(board),
+      },
+      previous?.id,
+    );
+    previous = f;
+    return f;
+  }
+  const start = frame("start");
+  const send = (events, status) =>
+    request("POST", "/activity/batch", { events }, status);
+  await send([{ ...start, guest: uid() }], 400);
+  await send([{ ...start, at: "garbage" }], 400);
+  await send(Array(51).fill(start), 400);
+  await send([start]);
+  assert.deepEqual((await send([start])).json().accepted, [start.id]);
+  const save = "/game/saves/" + start.attempt,
+    complete = "/game/attempts/" + start.attempt + "/complete";
+  const initial = { revision: 0, lastEventId: start.id };
+  await request("PUT", save, initial);
+  assert.equal((await request("PUT", save, initial)).json().revision, 1);
+  await request("PUT", save, { ...initial, revision: 4 }, 409);
+  await request("POST", save + "/close", { ...initial, revision: 1 }, 409);
+  await request("POST", complete, { lastEventId: start.id }, 409);
+  const events = maps[0].solution.map((cell) => {
+    play(board, cell, true);
+    return frame("found", cell);
+  });
+  await send(events);
+  const last = { lastEventId: previous.id };
+  await request("POST", complete, { ...last, stars: 3 }, 400);
+  for (let i = 0; i < 2; i++)
+    assert.deepEqual((await request("POST", complete, last)).json(), {
+      stars: 3,
+      awarded: 100,
+      coins: 100,
+    });
+  const reset = { ...start, attempt: uid(), id: uid() };
+  await send([reset]);
+  const resetUrl = "/game/saves/" + reset.attempt;
+  await request("PUT", resetUrl, { lastEventId: reset.id, revision: 0 });
+  const abandoned = {
+    ...reset,
+    sequence: 1,
+    id: uid(),
+    action: "restart",
+    outcome: "restart",
+  };
+  await send([abandoned]);
+  await request(
+    "POST",
+    resetUrl + "/close",
+    { lastEventId: abandoned.id, revision: 0 },
+    409,
+  );
+  for (let n = 0; n < 2; n++)
+    await request("POST", resetUrl + "/close", {
+      lastEventId: abandoned.id,
+      revision: 1,
+    });
+  assert.equal((await request("GET", "/game/state")).json().saves.length, 0);
+  await request("POST", "/sessions/end", { sessionId: session });
+  await request("POST", "/sessions/heartbeat", { sessionId: session }, 409);
+  const other = await request("POST", "/guests", { guestId: uid() }, 201, {
+    cookie: "",
+  });
+  const otherCookie = other.headers["set-cookie"].split(";")[0];
+  await request("GET", "/game/state", undefined, 409, { cookie: otherCookie });
+  assert.equal(
+    (
+      await request("GET", "/game/state", undefined, 200, {
+        cookie: otherCookie,
+        "x-skully-player": other.json().playerId,
+      })
+    ).json().coins,
+    0,
+  );
+  await request("POST", "/sessions/heartbeat", { sessionId: session }, 409, {
+    cookie: otherCookie,
+    "x-skully-player": other.json().playerId,
+  });
+  await db.addAccount(account.accountId);
+  for (let i = 0; i < 2; i++)
+    await db.transaction((tx) => signedIn(tx, account));
+  const sent = [];
+  const fakeMail = async (message) => {
+    sent.push(message);
+  };
+  assert.equal(await notifyOwner(db.mail, fakeMail, origin), true);
+  assert.equal(await notifyOwner(db.mail, fakeMail, origin), false);
+  assert.deepEqual(
+    sent.map((m) => m.key),
+    ["first-sign-in/" + account.accountId],
+  );
+  verified = { ...account, provider: "apple" };
+  await request("GET", "/admin/players", undefined, 403);
+  verified = account;
+  player = (await request("GET", "/me")).json().playerId;
+  const link = { guestId: guest, confirm: true };
+  await request("POST", "/auth/link-guest", { ...link, confirm: false }, 400);
+  await request("POST", "/auth/link-guest", link, 403, { cookie: otherCookie });
+  await request("POST", "/auth/link-guest", link);
+  const purchase = { operationId: uid(), itemId: "anchor" };
+  await request("POST", "/shop/purchases", { ...purchase, price: 0 }, 400);
+  for (let i = 0; i < 2; i++)
+    assert.equal(
+      (await request("POST", "/shop/purchases", purchase)).json().coins,
+      40,
+    );
+  await request(
+    "POST",
+    "/shop/purchases",
+    { operationId: uid(), itemId: "skull" },
+    409,
+  );
+  assert.equal((await request("GET", "/admin/sign-ins")).json().length, 1);
+  assert.equal(
+    (await request("GET", "/admin/maps")).json()[0].confirmed_wins,
+    1,
+  );
+  await request("GET", "/admin/overview");
+  await request("GET", "/admin/players");
+  await request("GET", "/admin/players/" + player);
+  await request("PATCH", "/me", { displayName: "<script>example</script>" });
+  assert.match((await request("GET", "/admin")).body, /&lt;script&gt;/);
+  assert.match(
+    (await request("GET", "/admin/accounts/" + account.accountId)).body,
+    /campaign/,
+  );
+  await request("GET", "/admin/players/" + player + "/attempts");
+  const sessions = (
+    await request("GET", "/admin/players/" + player + "/sessions")
+  ).json();
+  assert.equal(sessions.length, 1);
+  assert.equal(sessions[0].attempts, 2);
+  assert.equal(sessions[0].events, 11);
+  assert.equal(Number(sessions[0].active_ms), 1100);
+  assert.ok(sessions[0].ended_at);
+  assert.equal(
+    (
+      await request("GET", "/admin/attempts/" + start.attempt + "/replay")
+    ).json().frames.length,
+    9,
+  );
+  const overview = (await request("GET", "/admin/snapshot")).json();
+  assert.ok(overview.players.some((p) => p.owner));
+  assert.equal(overview.notifications[0].status, "Accepted");
+  assert.equal(overview.attempts.length, 2);
+  assert.equal(
+    (await request("GET", "/admin/heat/" + start.attempt))
+      .json()
+      .filter((r) => r.action === "found").length,
+    1,
+  );
+  if (process.env.SKULLY_BROWSER_ADMIN === "yes") {
+    const { checkDashboard } = await import("./admin-browser.mjs");
+    await checkDashboard(db, account, player, start.attempt);
+  }
+  verified = null;
+  await request("GET", "/me", undefined, 401);
+  const calls = [];
+  const adapter = store({
+    connect: async () => ({
+      query: async (s) => calls.push(s),
+      release: (discard) => calls.push(discard),
+    }),
+  });
+  await assert.rejects(
+    adapter.transaction(async () => {
+      throw Error("interrupted");
+    }),
+  );
+  assert.deepEqual(calls, ["BEGIN", "ROLLBACK", false]);
+  console.log("Fastify and PostgreSQL API checks passed");
+} finally {
+  await app.close();
+  await db.close();
+}

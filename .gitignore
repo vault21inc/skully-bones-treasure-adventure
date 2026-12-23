@@ -5,3 +5,11 @@ dist/
 # Offline puzzle tools
 .dart_tool/
 tools/level_generator/.staging/
+
+# OAuth downloads
+client_secret_*.json
+*.p8
+*.env
+.env
+.env.*
+!.env.example

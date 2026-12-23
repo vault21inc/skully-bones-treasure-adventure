@@ -6,8 +6,9 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "strict": true,
+    "allowJs": true,
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tools/generator/*.ts"]
+  "include": ["src", "server/*.ts", "tools/generator/*.ts"]
 }

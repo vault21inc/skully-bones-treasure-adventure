@@ -1,0 +1,9 @@
+# Opt-in overlay only. Attach to an isolated HTTPS staging stack after eligibility.
+# Leave this file out of normal local and production Compose commands.
+services:
+  auth:
+    environment:
+      GOTRUE_EXTERNAL_APPLE_ENABLED: "true"
+      GOTRUE_EXTERNAL_APPLE_CLIENT_ID: ${APPLE_SERVICES_ID:?}
+      GOTRUE_EXTERNAL_APPLE_SECRET: ${APPLE_CLIENT_SECRET:?}
+      GOTRUE_EXTERNAL_APPLE_REDIRECT_URI: ${APPLE_GAME_ORIGIN:?}/auth/v1/callback

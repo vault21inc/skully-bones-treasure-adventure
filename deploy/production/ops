@@ -1,0 +1,489 @@
+#!/usr/bin/env python3
+"""Owner-run commands scoped to one staged Skully release. No implicit launch."""
+import argparse
+import base64
+from datetime import datetime, timezone
+import time
+import fcntl
+import getpass
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import subprocess
+import sys
+import uuid
+
+here = Path(__file__).resolve().parent
+root = Path("/srv/skully-bones")
+private = root / "releases/private-001"
+keys = root / "app-secrets"
+image = "skully-bones:app-003"
+app = ["compose", "-p", "skully-bones-app", "-f", here / "compose.yaml"]
+base = [
+    "compose",
+    "-p",
+    "skully-bones-prod",
+    "--env-file",
+    root / ".env",
+    "-f",
+    private / "compose.yaml",
+]
+overlay = [*base, "--env-file", keys / "auth.env", "-f", here / "auth.yaml"]
+apple_overlay = [*overlay, "--env-file", keys / "apple.env", "-f", here / "apple.yaml"]
+apple_web = [*app, "-f", here / "apple-web.yaml"]
+services_id = "com.skullybonesgame.web"
+origin = "https://skullybonesgame.com"
+env = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"]}
+
+
+def require(condition, reason):
+    if not condition:
+        sys.exit("STOP: " + reason)
+
+
+def docker(*args, data=None, capture=False):
+    process = subprocess.run(
+        ["docker", "--host", "unix:///var/run/docker.sock", *args],
+        env=env,
+        text=True,
+        input=data,
+        check=True,
+        capture_output=capture,
+    )
+    if capture:
+        return process.stdout.strip()
+
+
+def sql(statement):
+    return docker(
+        "exec",
+        "-i",
+        "skully-bones-prod-db-1",
+        "psql",
+        "-XqAt",
+        "-U",
+        "supabase_admin",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        "postgres",
+        "-f",
+        "-",
+        data=statement,
+        capture=True,
+    )
+
+
+def baseline():
+    subprocess.run([private / "ops", "check"], env=env, check=True)
+    require(
+        docker(
+            "network",
+            "inspect",
+            "skully-bones-prod_backend",
+            "-f",
+            "{{.Internal}}",
+            capture=True,
+        )
+        == "true",
+        "Backend must remain internal",
+    )
+    host = docker(
+        "exec",
+        "galaxy-explorer-prod-caddy-1",
+        "printenv",
+        "GE_SITE_ADDRESS",
+        capture=True,
+    )
+    require(re.fullmatch(r"[A-Za-z0-9.-]+", host), "Unexpected Galaxy hostname")
+    for path in ("/", "/api/health"):
+        response = subprocess.check_output(
+            [
+                "curl",
+                "-sS",
+                "--max-time",
+                "10",
+                "-o",
+                "/dev/null",
+                "-w",
+                "%{http_code}",
+                "https://" + host + path,
+            ],
+            env=env,
+            text=True,
+        )
+        require(response == "200", "Galaxy HTTPS check failed")
+    print("Galaxy HTTPS OK")
+
+
+def write(name, text):
+    with (keys / (name + ".env")).open("x") as output:
+        output.write(text + "\n")
+
+
+def read(name):
+    path = keys / (name + ".env")
+    require(
+        not path.is_symlink()
+        and path.stat().st_uid == os.getuid()
+        and path.stat().st_mode & 0o777 == 0o600,
+        "Check permissions for " + name,
+    )
+    return path.read_text().strip()
+
+
+def prompt(label, pattern):
+    require(sys.stdin.isatty(), "Interactive terminal required")
+    value = getpass.getpass(label + " (hidden): ")
+    require(re.fullmatch(pattern, value), "Invalid " + label)
+    return value
+
+
+def login_sql(script, creds):
+    require(script.endswith("COMMIT;\n"), "Unexpected transaction")
+    provisioning = [
+        "SET LOCAL log_statement='none';",
+        "SET LOCAL log_min_error_statement='panic';",
+        "SET LOCAL password_encryption='scram-sha-256';",
+    ]
+    for role in ("game", "reports", "mail"):
+        require(re.fullmatch("[0-9a-f]{64}", creds[role]), "Expected random hex")
+        provisioning.append(
+            "ALTER ROLE skully_" + role + " LOGIN PASSWORD '" + creds[role] + "';"
+        )
+    return script.removesuffix("COMMIT;\n") + "\n".join(provisioning) + "\nCOMMIT;"
+
+
+def migrate():
+    require(
+        sql(
+            "SELECT current_user='supabase_admin' AND current_database()='postgres' AND "
+            "to_regclass('auth.users') IS NOT NULL AND to_regnamespace('game_login') IS NULL"
+        )
+        == "t",
+        "Check target and migration status before retrying",
+    )
+    sql((here / "check.sql").read_text())
+    script = (here / "002_runtime.sql").read_text()
+    creds = {}
+    for role in ("game", "reports", "mail"):
+        value = read(role)
+        require(
+            re.fullmatch(role.upper() + "_PASS=[0-9a-f]{64}", value),
+            "Unexpected database secret",
+        )
+        creds[role] = value.split("=")[1]
+    sql(login_sql(script, creds))
+    print("Migration 002 committed")
+    sql((here / "check.sql").read_text())
+
+
+def verify_image():
+    actual = docker(
+        "image",
+        "inspect",
+        image,
+        "-f",
+        "{{.Os}}/{{.Architecture}} {{.Config.User}} {{.Id}}",
+        capture=True,
+    )
+    require(
+        actual == "linux/amd64 node " + (here / "image.id").read_text().strip(),
+        "Wrong application image",
+    )
+
+
+def apple_credentials():
+    """Reject a staging file, expired token or unexpected Compose variables.
+    Metadata is a deployment check. Apple verifies the signature during exchange.
+    """
+    lines = read("apple").splitlines()
+    values = dict(line.split("=", 1) for line in lines)
+    require(
+        len(lines) == 3
+        and values.get("APPLE_SERVICES_ID") == services_id
+        and values.get("APPLE_GAME_ORIGIN") == origin
+        and re.fullmatch(
+            r"[\w-]+\.[\w-]+\.[\w-]{86}",
+            values.get("APPLE_CLIENT_SECRET", ""),
+            re.ASCII,
+        ),
+        "Expected the production Apple client file",
+    )
+    token = values["APPLE_CLIENT_SECRET"]
+    header, body, _ = token.split(".")
+    meta = json.loads(base64.urlsafe_b64decode(header + "=="))
+    claims = json.loads(base64.urlsafe_b64decode(body + "=="))
+    require(
+        isinstance(meta, dict) and isinstance(claims, dict), "Invalid token metadata"
+    )
+    start, end = claims.get("iat"), claims.get("exp")
+    require(
+        meta.get("alg") == "ES256"
+        and re.fullmatch("[A-Z0-9]{10}", str(meta.get("kid")))
+        and claims.get("iss") == "8YF25K9B99"
+        and claims.get("sub") == services_id
+        and claims.get("aud") == "https://appleid.apple.com"
+        and type(start) is int
+        and type(end) is int
+        and start <= time.time() < end <= start + 180 * 86400,
+        "Check Apple client, clock and expiry",
+    )
+    print("Apple secret expires", datetime.fromtimestamp(end, timezone.utc).isoformat())
+    if end - time.time() <= 30 * 86400:
+        print("Renew the Apple client secret on the Mac now.")
+    return token
+
+
+def provider_schema():
+    return (
+        sql(
+            "SELECT EXISTS (SELECT FROM information_schema.columns "
+            "WHERE table_schema='game_login' AND table_name='sessions' "
+            "AND column_name='provider' AND is_nullable='NO') AND "
+            "has_column_privilege('skully_game','private.account_visits','provider','SELECT')"
+        )
+        == "t"
+    )
+
+
+def migrate_apple():
+    require(
+        sql(
+            "SELECT current_user='supabase_admin' AND current_database()='postgres' "
+            "AND to_regclass('game_login.sessions') IS NOT NULL"
+        )
+        == "t",
+        "Expected migration 002",
+    )
+    if not provider_schema():
+        sql((here / "003_session_provider.sql").read_text())
+    require(provider_schema(), "Check migration 003")
+    print("Provider-aware schema ready")
+
+
+def configure_auth(apple=False):
+    read("auth")
+    files = apple_overlay if apple else overlay
+    if apple:
+        require(provider_schema(), "Apply migration 003 first")
+        verify_image()
+        require(
+            docker(
+                "inspect",
+                "-f",
+                "{{.Image}} {{.State.Health.Status}}",
+                "skully-bones-app-web-1",
+                capture=True,
+            )
+            == (here / "image.id").read_text().strip() + " healthy",
+            "Stage healthy app-003 first",
+        )
+        token = apple_credentials()
+    cfg = json.loads(docker(*files, "config", "--format", "json", capture=True))
+    service = cfg["services"]["auth"]
+    settings = service["environment"]
+    require(
+        set(service["networks"]) == {"auth_egress", "backend"}
+        and not service.get("ports")
+        and settings.get("GOTRUE_EXTERNAL_GOOGLE_ENABLED") == "true"
+        and (settings.get("GOTRUE_EXTERNAL_APPLE_ENABLED") == "true") == apple,
+        "Unexpected Auth configuration",
+    )
+    if apple:
+        require(
+            settings.get("GOTRUE_EXTERNAL_APPLE_SECRET") == token,
+            "Unexpected Apple credential",
+        )
+    docker(*files, "up", "-d", "--no-deps", "--pull", "never", "--wait", "auth")
+
+
+def enable_web():
+    require(provider_schema(), "Apply migration 003 first")
+    token = apple_credentials()
+    # Never print the running provider environment or include secrets in argv.
+    container = json.loads(docker("inspect", "skully-bones-prod-auth-1", capture=True))[
+        0
+    ]
+    values = dict(item.split("=", 1) for item in container["Config"]["Env"])
+    require(
+        container["State"]["Health"]["Status"] == "healthy"
+        and values.get("GOTRUE_EXTERNAL_GOOGLE_ENABLED") == "true"
+        and values.get("GOTRUE_EXTERNAL_APPLE_ENABLED") == "true"
+        and values.get("GOTRUE_EXTERNAL_APPLE_CLIENT_ID") == services_id
+        and values.get("GOTRUE_EXTERNAL_APPLE_SECRET") == token
+        and values.get("GOTRUE_EXTERNAL_APPLE_REDIRECT_URI")
+        == origin + "/auth/v1/callback",
+        "Check running Auth before enabling Apple",
+    )
+    start_web(apple_web)
+
+
+def start_web(files):
+    verify_image()
+    read("game")
+    if (keys / "owner.env").exists():
+        read("owner")
+    docker(
+        *files,
+        "up",
+        "-d",
+        "--no-deps",
+        "--pull",
+        "never",
+        "--wait",
+        "--wait-timeout",
+        "90",
+        "web"
+    )
+
+
+def disable_apple():
+    # Drain the enabled app first. Older code treats every session as Google.
+    start_web(app)
+    if (
+        sql(
+            "SELECT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='game_login' AND table_name='sessions' AND column_name='provider')"
+        )
+        == "t"
+    ):
+        sql("DELETE FROM game_login.sessions WHERE provider='apple'")
+        require(
+            sql("SELECT count(*) FROM game_login.sessions WHERE provider='apple'")
+            == "0",
+            "Do not start older code with Apple sessions",
+        )
+    configure_auth()
+    print("Google-only web and Auth restored. Migration 003 retained.")
+
+
+def action(command):
+    if command == "stop":
+        docker(*app, "--profile", "*", "stop", "tunnel", "worker", "web")
+        return
+    if command in ("apple-off", "auth-rollback"):
+        disable_apple()
+        return
+    if command == "apple-migrate":
+        migrate_apple()
+        return
+    if command == "apple-auth":
+        configure_auth(apple=True)
+        return
+    if command == "apple-web":
+        enable_web()
+        return
+    if command == "init":
+        keys.mkdir(mode=0o700)
+        for role in ("game", "reports", "mail"):
+            write(role, role.upper() + "_PASS=" + secrets.token_hex(32))
+        print("Escrow the three private database files before migration.")
+    elif command == "migrate":
+        migrate()
+    elif command == "google":
+        client = prompt(
+            "Production Google client ID",
+            r"[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com",
+        )
+        secret = prompt("Production Google secret", r"[A-Za-z0-9_-]+")
+        write("auth", "GOOGLE_ID=" + client + "\nGOOGLE_SECRET=" + secret)
+    elif command == "auth":
+        configure_auth()
+    elif command == "load":
+        docker("image", "load", "-i", here / "image.tar")
+        verify_image()
+    elif command == "owner":
+        account = str(
+            uuid.UUID(input("Verified production Google account UUID: ").strip())
+        )
+        require(
+            sql(
+                "SELECT count(*) FROM auth.users u JOIN private.players p ON p.auth_user_id=u.id "
+                "JOIN private.account_visits v ON v.account_id=u.id WHERE u.id='"
+                + account
+                + "' "
+                "AND p.status='active' AND v.provider='google' AND u.email_confirmed_at IS NOT NULL "
+                "AND v.verified_email=u.email"
+            )
+            == "1",
+            "Expected active verified Google account",
+        )
+        write("owner", "ADMIN_ACCOUNT_ID=" + account + "\n" + read("reports"))
+    elif command == "delivery":
+        write(
+            "delivery",
+            "ENABLE_DELIVERY=yes\nRESEND_KEY="
+            + prompt("Resend sending key", r"re_[A-Za-z0-9_-]+"),
+        )
+    elif command == "connector":
+        write("tunnel", "TUNNEL_TOKEN=" + prompt("Tunnel token", r"[A-Za-z0-9_+/=-]+"))
+    elif command == "web":
+        start_web(app)
+    elif command in ("worker", "tunnel"):
+        if command == "worker":
+            verify_image()
+            read("mail")
+            read("delivery")
+        else:
+            read("tunnel")
+        docker(*app, "up", "-d", "--no-deps", "--wait", "--wait-timeout", "90", command)
+    elif command == "status":
+        docker(*app, "--profile", "*", "ps")
+        if (keys / "apple.env").exists():
+            apple_credentials()
+        print(
+            "Login schema and runtime login count:",
+            sql(
+                "SELECT to_regnamespace('game_login') IS NOT NULL,"
+                "count(*) FROM pg_roles WHERE rolname IN ('skully_game','skully_reports','skully_mail') AND rolcanlogin"
+            ),
+        )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "command",
+        choices="status init migrate google auth load web owner delivery worker connector tunnel stop auth-rollback apple-migrate apple-auth apple-web apple-off".split(),
+    )
+    command = parser.parse_args().command
+    require(
+        socket.gethostname().split(".")[0] == "galaxy-explorer-prod"
+        and here == root / "releases/app-003"
+        and os.getuid() != 0
+        and root.stat().st_uid == os.getuid()
+        and not root.stat().st_mode & 0o077,
+        "Expected the private Skully release on the audited host",
+    )
+    os.umask(0o077)
+    with (root / ".app-lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if command not in ("stop", "auth-rollback", "apple-off"):
+            baseline()
+        action(command)
+        if command in (
+            "migrate",
+            "auth",
+            "web",
+            "worker",
+            "tunnel",
+            "stop",
+            "auth-rollback",
+            "apple-migrate",
+            "apple-auth",
+            "apple-web",
+            "apple-off",
+        ):
+            baseline()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        sys.exit(
+            "STOP: operation failed. Check status before retrying. Keep raw errors and secrets private."
+        )

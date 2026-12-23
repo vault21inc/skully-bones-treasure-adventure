@@ -1,0 +1,5 @@
+# Explicit opt-in. No provider credentials enter the web container.
+services:
+  web:
+    environment:
+      SKULLY_APPLE_SIGN_IN: enabled

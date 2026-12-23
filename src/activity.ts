@@ -8,9 +8,12 @@ import {
 } from "./replay.ts";
 
 /** Open only the local activity database. Campaign storage remains independent. */
-export function openActivity(): Promise<IDBDatabase> {
+export function openActivity(profile?: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("skully-activity", 1);
+    const request = indexedDB.open(
+      profile ? "skully-activity-" + profile : "skully-activity",
+      1,
+    );
     request.onupgradeneeded = () => {
       const db = request.result;
       db.createObjectStore("meta");
@@ -34,6 +37,7 @@ export function append(
   db: IDBDatabase,
   move: Move,
   previous?: string,
+  profile?: string,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(["meta", "events"], "readwrite");
@@ -48,7 +52,11 @@ export function append(
         id = move.id;
         return;
       }
-      const guest = owner.result ?? crypto.randomUUID();
+      if (profile && owner.result && owner.result !== profile) {
+        tx.abort();
+        return;
+      }
+      const guest = owner.result ?? profile ?? crypto.randomUUID();
       if (!owner.result) meta.add(guest, "guest");
       const frame = nextFrame(guest, head.result, move, previous);
       id = frame.id;
@@ -91,6 +99,7 @@ export function readActivity(
 export async function deliverBatch(
   db: IDBDatabase,
   send: (frames: Frame[]) => Promise<string[]>,
+  checkpoint = false,
 ) {
   const pending = await new Promise<(Frame & { pending: number })[]>(
     (resolve, reject) => {
@@ -106,12 +115,21 @@ export async function deliverBatch(
   const confirmed = frames.filter((frame) => accepted.has(frame.id));
   if (!confirmed.length) return 0;
   await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("events", "readwrite"),
+    const tx = db.transaction(
+        checkpoint ? ["events", "meta"] : ["events"],
+        "readwrite",
+      ),
       store = tx.objectStore("events");
     for (const frame of confirmed) {
       const key = store.index("id").getKey(frame.id);
       key.onsuccess = () => {
-        if (key.result !== undefined) store.put(frame, key.result);
+        if (key.result === undefined) return;
+        store.put(frame, key.result);
+        // Commit the next save operation with its acknowledgement. Reloading
+        // between upload and confirmation must not lose a completed puzzle.
+        if (checkpoint && frame.scope === "campaign") {
+          tx.objectStore("meta").put(frame, "sync:" + frame.attempt);
+        }
       };
     }
     tx.oncomplete = () => resolve();
@@ -122,9 +140,14 @@ export async function deliverBatch(
 
 /** Record only after entering a board. Track time between actions up to 30s
  * of inactivity and exclude hidden tabs. Storage errors never block input. */
-export function recorder(scope: string) {
+export function recorder(
+  scope: string,
+  profile?: string,
+  onRecorded?: (move: Move) => void,
+  sessionId?: string,
+) {
   type Entry = { move: Move; previous?: string };
-  const key = "skully-pending-" + scope;
+  const key = "skully-pending-" + (profile ? profile + "-" : "") + scope;
   let session: string | undefined,
     previous: string | undefined,
     last: number | undefined;
@@ -154,12 +177,13 @@ export function recorder(scope: string) {
     if (writing || disabled) return;
     writing = true;
     try {
-      const database = await (db ??= openActivity());
+      const database = await (db ??= openActivity(profile));
       while (pending.length) {
         const entry = pending[0];
-        await append(database, entry.move, entry.previous);
+        await append(database, entry.move, entry.previous, profile);
         pending.shift();
         journal();
+        onRecorded?.(entry.move);
       }
     } catch (error) {
       fail(error);
@@ -175,7 +199,7 @@ export function recorder(scope: string) {
       return;
     if ((action === "resume" || action === "pause") && finished(run)) return;
     try {
-      session ??= crypto.randomUUID();
+      session ??= sessionId ?? crypto.randomUUID();
       const now = performance.now();
       const activeMs =
         last === undefined || action === "start" || action === "resume"

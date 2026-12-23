@@ -1,0 +1,8 @@
+# Layer over Google Auth only after separate release approval.
+services:
+  auth:
+    environment:
+      GOTRUE_EXTERNAL_APPLE_ENABLED: "true"
+      GOTRUE_EXTERNAL_APPLE_CLIENT_ID: ${APPLE_SERVICES_ID:?}
+      GOTRUE_EXTERNAL_APPLE_SECRET: ${APPLE_CLIENT_SECRET:?}
+      GOTRUE_EXTERNAL_APPLE_REDIRECT_URI: https://skullybonesgame.com/auth/v1/callback

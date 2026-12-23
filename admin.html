@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Skully Bones · Administration</title>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="/admin"
+        ><span aria-hidden="true">☸</span> Skully Bones</a
+      ><small>Administration</small>
+      <nav></nav>
+      <a class="exit" href="/">← Back to game</a>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <small id="stamp" role="status">Connecting…</small>
+          <h1></h1>
+        </div>
+        <button id="refresh">↻ Refresh</button>
+      </header>
+      <div id="filters" hidden>
+        <label
+          >Period
+          <select id="period">
+            <option>Today</option>
+            <option selected>Last 7 days</option>
+            <option>Last 30 days</option>
+            <option>All time</option>
+            <option>Custom</option>
+          </select></label
+        >
+        <span id="dates" hidden
+          ><input type="date" aria-label="From date" id="from" /> –
+          <input type="date" aria-label="To date" id="to"
+        /></span>
+        <select id="kind" aria-label="Player type">
+          <option>Everyone</option>
+          <option>Accounts</option>
+          <option>Guests</option>
+        </select>
+        <label><input type="checkbox" id="self" /> Include my activity</label>
+      </div>
+      <div id="directory" hidden>
+        <input
+          id="search"
+          type="search"
+          placeholder="Name or email"
+          aria-label="Name or email"
+        />
+        <select id="status" aria-label="Presence">
+          <option>Any status</option>
+          <option>playing</option>
+          <option>recent</option>
+          <option>offline</option>
+        </select>
+        <select id="device" aria-label="Device">
+          <option>All devices</option>
+        </select>
+        <select id="order" aria-label="Sort players">
+          <option>Last played</option>
+          <option>First sign-in</option>
+          <option>Maps won</option>
+          <option>Play time</option>
+        </select>
+      </div>
+      <div id="content" aria-live="off">Loading reports…</div>
+    </main>
+    <script type="module" src="/src/admin.ts"></script>
+  </body>
+</html>

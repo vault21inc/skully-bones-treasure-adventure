@@ -1,3 +1,6 @@
+import { current } from "./account.ts";
+import { queueKey } from "./api.ts";
+import { previewGuest, guestRecorder } from "./guestSync.ts";
 import { recorder } from "./activity.ts";
 import { balance } from "./trade.ts";
 import { scores } from "./scores.ts";
@@ -45,15 +48,29 @@ const el = (id: string) => document.getElementById(id)!;
 const dialog = document.querySelector("dialog")!;
 const board = el("board");
 const playtesting = playtestLevel !== undefined;
-const data = load();
+const profile = current ? queueKey(current) : previewGuest();
+const data = load(profile);
 const harbor = port(data, panel, (shop = data.shop) => {
-  if (playtesting || !save({ ...data, shop })) return false;
+  if (playtesting || !save({ ...data, shop }, profile)) return false;
   data.shop = shop;
   if (!landing.hidden) paintShip();
   return true;
 });
 let run = data.run;
-const capture = recorder(String(playtestLevel ?? "campaign"));
+const session = profile ? crypto.randomUUID() : undefined;
+const capture = recorder(
+  String(playtestLevel ?? "campaign"),
+  profile,
+  profile && session
+    ? guestRecorder(
+        profile,
+        session,
+        () => !game.hidden && !finished(run),
+        current,
+      )
+    : undefined,
+  session,
+);
 
 let tool: Tool | undefined;
 let selected = -1;
@@ -399,7 +416,7 @@ function render(message = "", foundAt = -1) {
   }
   if (el("note").textContent !== (message || tip))
     el("note").textContent = message || tip;
-  save(data);
+  save(data, profile);
 }
 // Only one performer reacts to a miss. A later dig cancels the hold,
 // and CSS reverses the fade from its current opacity.
@@ -491,7 +508,7 @@ function start(level: number) {
   cells.forEach((c, i) => (c.tabIndex = i === 0 ? 0 : -1));
   if (level === 1 && data.best[0] && !data.best[1] && !data.spyglassSeen) {
     data.spyglassSeen = true;
-    save(data);
+    save(data, profile);
     introduceSpyglass();
   } else if (arriving && !data.focusMode)
     panel(
@@ -854,7 +871,7 @@ function bootcamp(advanced = false, onward?: () => void) {
     (passed) => {
       if (advanced) data.advancedSeen ||= passed || !!onward;
       else if (passed) data.graduated = true;
-      save(data);
+      save(data, profile);
       if (onward) return onward();
       if (returning && wasMenu) showMenu();
       else enterBoard();
@@ -1209,7 +1226,7 @@ titleSound.onclick = () => {
   if (data.mute) syncAmbience();
   else chime([392, 494, 587]);
   refreshSoundButton();
-  save(data);
+  save(data, profile);
 };
 landing.addEventListener(
   "click",

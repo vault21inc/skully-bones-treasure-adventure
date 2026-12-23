@@ -187,6 +187,14 @@
     <script type="module">
       if (new URLSearchParams(location.search).get("activity") === "local")
         import("./src/viewer.ts");
+      else if (
+        location.origin === "http://127.0.0.1:54324" ||
+        location.origin === "https://skullybonesgame.com"
+      )
+        import("./src/account.ts").then(async ({ prepare }) => {
+          await prepare();
+          await import("./src/main.ts");
+        });
       else import("./src/main.ts");
     </script>
   </body>

@@ -46,17 +46,19 @@ function warn() {
     "Saving unavailable. Keep this tab open.";
 }
 /** Playtest links borrow preferences and unlocked tools, never campaign moves.
- * Separate per-map tab saves allow switching boards without losing an attempt. */
-export function load(): typeof initial {
-  const data = loadCampaign();
+ * Separate per-map tab saves allow switching boards without losing an attempt.
+ * A profile key is captured at page start so another tab cannot redirect a save. */
+export function load(profile?: string): typeof initial {
+  const data = loadCampaign(profile);
   if (playtestLevel === undefined) return data;
   data.started = true;
   data.run = fresh(playtestLevel);
   try {
-    const raw = sessionStorage.getItem(testKey);
+    const raw = sessionStorage.getItem(storageKey(testKey, profile));
     if (raw) {
       const saved = JSON.parse(raw);
-      if (saved.run.level === playtestLevel) return { ...initial, ...saved };
+      if (saved.run.level === playtestLevel)
+        return { ...structuredClone(initial), ...saved };
     }
   } catch {
     warn();
@@ -64,12 +66,16 @@ export function load(): typeof initial {
   return data;
 }
 
-function loadCampaign(): typeof initial {
+function loadCampaign(profile?: string): typeof initial {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(storageKey(key, profile));
     // Existing saves predate the title screen.
     if (raw) {
-      const data = { ...initial, started: true, ...JSON.parse(raw) };
+      const data = {
+        ...structuredClone(initial),
+        started: true,
+        ...JSON.parse(raw),
+      };
       // Earlier versions saved lives but not the coordinates of failed digs.
       data.shop = restoreShop(data.shop);
       data.run.misses ??= [];
@@ -116,13 +122,21 @@ function loadCampaign(): typeof initial {
   } catch {
     warn();
   }
-  return initial;
+  return structuredClone(initial);
 }
-export function save(data: typeof initial) {
+/** Keep the unscoped legacy guest save intact when a separate profile opens. */
+function storageKey(base: string, profile?: string) {
+  return profile ? base + "-" + profile : base;
+}
+export function save(data: typeof initial, profile?: string) {
   try {
     if (playtestLevel === undefined)
-      localStorage.setItem(key, JSON.stringify(data));
-    else sessionStorage.setItem(testKey, JSON.stringify(data));
+      localStorage.setItem(storageKey(key, profile), JSON.stringify(data));
+    else
+      sessionStorage.setItem(
+        storageKey(testKey, profile),
+        JSON.stringify(data),
+      );
     return true;
   } catch {
     warn();

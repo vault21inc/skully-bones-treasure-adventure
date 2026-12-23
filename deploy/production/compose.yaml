@@ -1,0 +1,65 @@
+name: skully-bones-app
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 96
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "3"}
+  stop_grace_period: 35s
+services:
+  web:
+    <<: *service
+    image: skully-bones:app-003
+    pull_policy: never
+    platform: linux/amd64
+    env_file:
+      - ../../app-secrets/game.env
+      - {path: ../../app-secrets/owner.env, required: false}
+    environment:
+      SKULLY_APPLE_SIGN_IN: disabled
+    networks: [backend, origin]
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 0.60
+    healthcheck:
+      test: ["CMD","node","-e","require('node:http').get({host:'127.0.0.1',port:3100,path:'/api/v1/health',headers:{host:'skullybonesgame.com'}},r=>process.exit(r.statusCode===200?0:1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 15s
+  worker:
+    <<: *service
+    profiles: [mail]
+    image: skully-bones:app-003
+    platform: linux/amd64
+    pull_policy: never
+    command: ["node","server/worker.mjs"]
+    env_file:
+      - ../../app-secrets/mail.env
+      - {path: ../../app-secrets/delivery.env, required: false}
+    networks: [backend, mail_egress]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.15
+  tunnel:
+    <<: *service
+    profiles: [edge]
+    image: cloudflare/cloudflared@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    platform: linux/amd64
+    command: ["tunnel","--no-autoupdate","run"]
+    env_file:
+      - {path: ../../app-secrets/tunnel.env, required: false}
+    networks: [origin, tunnel_egress]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.20
+networks:
+  backend:
+    external: true
+    name: skully-bones-prod_backend
+  origin: {internal: true}
+  mail_egress: {}
+  tunnel_egress: {}

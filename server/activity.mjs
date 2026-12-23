@@ -1,3 +1,9 @@
+import {
+  mapIds,
+  puzzleFor,
+  layoutVersion as currentVersion,
+} from "../src/game.ts";
+
 /** Validate a complete batch before storage. The authenticated owner must
  * come from a verified server session, never the body or a client-chosen ID.
  * Client histories are observations, never a source of progress or currency. */
@@ -10,12 +16,7 @@ export async function receiveActivity(db, owner, events) {
   if (new Set(rows.map((row) => row.id)).size !== rows.length)
     throw Error("Duplicate event in batch");
   const result = await db.query(
-    `INSERT INTO private.activity AS stored (owner_kind,owner_id,id,attempt,sequence,payload)
-    SELECT $1,$2,(item->>'id')::uuid,(item->>'attempt')::uuid,(item->>'sequence')::integer,item
-    FROM jsonb_array_elements($3::jsonb) item
-    ON CONFLICT (owner_kind,owner_id,id) DO UPDATE SET id=stored.id
-    WHERE stored.payload=EXCLUDED.payload
-    RETURNING id`,
+    `SELECT id FROM private.ingest_activity($1,$2,$3::jsonb)`,
     [owner.kind, owner.id, JSON.stringify(rows)],
   );
   return result.rows.map((row) => row.id);
@@ -81,7 +82,7 @@ function validate(event, owner) {
     !board ||
     !Number.isInteger(board.level) ||
     board.level < 0 ||
-    board.level >= 50 ||
+    board.level >= mapIds.length ||
     (scope !== "campaign" && scope !== String(board.level)) ||
     (cell !== undefined && (!Number.isInteger(cell) || cell < 0 || cell >= 144))
   )
@@ -98,10 +99,17 @@ function validate(event, owner) {
     marks,
     clue,
   } = board;
+  const size = puzzleFor(board)?.regions.length;
+  const cells = (value) =>
+    Array.isArray(value) &&
+    value.length <= size &&
+    value.every((n) => Number.isInteger(n) && n >= 0 && n < size);
   if (
+    !size ||
+    cell >= size ||
     !Number.isInteger(layoutVersion) ||
     layoutVersion < 1 ||
-    layoutVersion > 6 ||
+    layoutVersion > currentVersion ||
     !Number.isInteger(lives) ||
     lives < 0 ||
     lives > 3 ||
@@ -151,13 +159,4 @@ function validate(event, owner) {
         : undefined,
     },
   };
-}
-
-/** The largest current layout has 144 cells. */
-function cells(value) {
-  return (
-    Array.isArray(value) &&
-    value.length <= 144 &&
-    value.every((n) => Number.isInteger(n) && n >= 0 && n < 144)
-  );
 }

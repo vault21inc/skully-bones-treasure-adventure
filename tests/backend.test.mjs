@@ -108,7 +108,11 @@ test("owner alerts retry with a stable key after a lost reply and acknowledge th
         lease = args[0];
         return { rows: sent ? [] : [row] };
       }
-      assert.deepEqual(args, [row.account_id, lease]);
+      assert.deepEqual(args.slice(0, 2), [row.account_id, lease]);
+      if (sql.includes("mail_error=$3")) {
+        assert.equal(args[2], "Delivery unconfirmed");
+        return { rowCount: 1 };
+      }
       sent = true;
       return { rowCount: 1 };
     },
@@ -126,8 +130,9 @@ test("owner alerts retry with a stable key after a lost reply and acknowledge th
   assert.equal(await notify(), false);
   assert.equal(delivery.size, 1);
   const mail = delivery.get("first-sign-in/" + row.account_id);
-  assert.match(mail.text, /Player Name\nrelay@example.invalid/);
-  assert.ok(mail.text.endsWith("/admin/accounts/" + row.account_id));
+  assert.equal(mail.name, "Player Name");
+  assert.equal(mail.email, "relay@example.invalid");
+  assert.ok(mail.link.endsWith("/admin/accounts/" + row.account_id));
   assert.equal(mail.to, undefined);
 });
 

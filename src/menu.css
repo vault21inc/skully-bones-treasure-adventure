@@ -400,3 +400,66 @@
     bottom: max(9%, 60px);
   }
 }
+
+#googleAccount {
+  position: absolute;
+  z-index: 5;
+  top: max(60px, 11cqh);
+  left: 1.5%;
+  max-width: 29%;
+  padding: 0.55em 0.8em;
+  min-height: 44px;
+  border: 2px solid #ffe990;
+  border-radius: 22px;
+  background: #00495c;
+  box-shadow: 0 3px #003546;
+  color: white;
+  overflow-wrap: anywhere;
+  font-size: clamp(13px, 2cqh, 19px);
+}
+.intro #googleAccount {top: 2%}
+#googleAccount > button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  padding: 0;
+  border: none;
+}
+#googleAccount > a {
+  display: block;
+  color: #ffec9e;
+  padding-top: 4px;
+}
+
+#signInOptions button {
+  min-height: 46px;
+  border: 1px solid #053747;
+  border-radius: 12px;
+  box-shadow: none;
+  font: 600 17px/1.3 system-ui, sans-serif;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+#signInOptions [value="google"] {
+  color: #143748;
+  background: white;
+}
+#signInOptions [value="apple"] img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  height: auto;
+}
+#signInOptions [value="apple"] {
+  padding: 0;
+  overflow: hidden;
+  border-color: black;
+  background: black;
+  color: white;
+}
+#signInOptions [value="cancel"] {
+  background: transparent;
+  border-color: transparent;
+  color: #00495c;
+  text-decoration: underline;
+}

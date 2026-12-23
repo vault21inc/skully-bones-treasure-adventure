@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Mac operator command for Skully production only. Default to offline SQL preview."""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SERVER = HERE.parents[1] / "server"
+SSH = ["ssh", "-T", "-o", "StrictHostKeyChecking=yes", "deploy@159.203.101.110"]
+OPS = "cd /srv/skully-bones/releases/private-001 && ./ops "
+PSQL = "docker exec -i skully-bones-prod-db-1 psql -X -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -f -"
+
+
+def bundle():
+    """Expand local psql includes and move validation inside the installation transaction."""
+    entry = (SERVER / "tables.sql").read_text().splitlines()
+    includes = [r"\ir migrations/001_" + name + ".sql" for name in ("game", "maps", "operations")]
+    if [line for line in entry if not line.startswith("--")] != [
+        r"\set ON_ERROR_STOP on", "BEGIN;", *includes, "COMMIT;"
+    ]:
+        sys.exit("Unexpected migration entry point")
+    checks = (SERVER / "check.sql").read_text()
+    start = "BEGIN READ ONLY;\n"
+    if checks.count(start) != 1 or not checks.endswith("COMMIT;\n"):
+        sys.exit("Unexpected validation file")
+    parts = ["BEGIN;", "SET LOCAL lock_timeout='5s';", "SET LOCAL statement_timeout='60s';",
+             """DO $$ BEGIN
+              IF current_database()<>'postgres' OR current_user<>'supabase_admin'
+                OR to_regclass('auth.users') IS NULL OR to_regnamespace('private') IS NOT NULL
+              THEN RAISE EXCEPTION 'Unexpected target or existing private schema'; END IF;
+             END $$;"""]
+    parts.extend((SERVER / line.split()[1]).read_text() for line in includes)
+    parts.append(checks.split(start)[1][:-len("COMMIT;\n")])
+    return "\n".join(parts) + "\nCOMMIT;\n"
+
+
+def backup():
+    """Require a fresh verified off-host pair before proceeding."""
+    output = subprocess.check_output(SSH + [OPS + "backup"], text=True)
+    print(output, flush=True)
+    match = re.search(r"^Local backup: (\d{8}T\d{6}Z)\.dump ", output, re.M)
+    if not match:
+        sys.exit("Missing backup timestamp")
+    stamp = match.group(1)
+    dest = Path.home() / ".skully-bones" / "backups" / stamp
+    subprocess.run([HERE / "fetch-backup", stamp, dest], check=True)
+
+
+def main():
+    """Require an explicit production flag and never retry an ambiguous commit."""
+    sql = bundle()
+    if len(sys.argv) == 1:
+        print(sql, end="")
+        return
+    if sys.argv[1:] != ["--apply-production"]:
+        sys.exit("Use no arguments to preview or --apply-production to deploy")
+    subprocess.run(SSH + [OPS + "check"], check=True)
+    backup()
+    print("Applying game 001. If interrupted, verify the database before retrying.", flush=True)
+    subprocess.run(SSH + [PSQL], input=sql, text=True, check=True)
+    print("Migration committed. Checking production and backing up again.", flush=True)
+    subprocess.run(SSH + [PSQL], input=(SERVER / "check.sql").read_text(), text=True, check=True)
+    subprocess.run(SSH + [OPS + "check"], check=True)
+    backup()
+    print("Game 001 verified and backed up.")
+
+
+if __name__ == "__main__":
+    main()

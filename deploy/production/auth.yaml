@@ -1,0 +1,18 @@
+# Layer only over the original private-001 Compose project.
+services:
+  auth:
+    networks: [auth_egress]
+    environment:
+      API_EXTERNAL_URL: https://skullybonesgame.com/auth/v1
+      GOTRUE_SITE_URL: https://skullybonesgame.com
+      GOTRUE_URI_ALLOW_LIST: https://skullybonesgame.com/api/v1/auth/callback
+      GOTRUE_JWT_ISSUER: https://skullybonesgame.com/auth/v1
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_ID:?}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:?}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: https://skullybonesgame.com/auth/v1/callback
+      GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: 720h
+      GOTRUE_LOG_LEVEL: warn
+networks:
+  auth_egress: {}
