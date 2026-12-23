@@ -2,7 +2,7 @@
 
 [Implementation plan](../implementation-plan.md#guild-ledger) · [Original Phase 1M study](phase-1m.md#guild-ledger)
 
-**Approved phone concepts.** Both screens use the same harbor, open book and navigation. Skelly presents her own record. Clack stamps the crew standings. The gold tab identifies the current view. Both [My Record](#my-record-in-the-browser) and [My Crew](#my-crew-in-the-browser) are live in [app-005](../implementation-plan.md#app-005-verification). The captures below use fictional scores.
+**Approved phone concepts.** Both screens use the same harbor, open book and navigation. Skelly presents her own record. Clack stamps the crew standings. The gold tab identifies the current view. Both [My Record](#my-record-in-the-browser) and [My Crew](#my-crew-in-the-browser) are live in [app-006](../implementation-plan.md#app-006-verification). The captures below use fictional scores.
 
 | [My Record](phase-3a-my-record.webp) | [My Crew](phase-3a-my-crew.webp) |
 | --- | --- |
@@ -33,6 +33,12 @@ Skelly earned 29 Unassisted seals. The [trial XP formula](../design-history.md#t
 [![My Crew with Clack and the three example pirates in the 390-pixel browser layout](phase-3a-my-crew-browser.webp)](phase-3a-my-crew-browser.webp)
 
 The [browser test](../../tests/crew-browser.mjs) gives three separate accounts the example map results above. Each pirate creates or joins the crew through the game. The screen reads the resulting standings from the API. New crews begin with just their creator.
+
+| Tap the wooden sign | Switch crews | Accept an invitation |
+| --- | --- | --- |
+| ![Family Crew with a gold arrow beside Private](phase-3a-crew-sign-browser.webp) | ![Family Crew and Work Fleet with different pirate profiles](phase-3a-crew-switch-browser.webp) | ![Confirm Work Fleet, choose a nickname and select a portrait](phase-3a-crew-accept-browser.webp) |
+
+These captures show app-006 with simulated players. The check marks the current crew. The invited player sees the crew name before choosing to join or cancel.
 
 The built-in image generator adapted the approved My Crew reference into [Clack and the blank ledger](../../public/my-crew.webp) and [portrait, medal and coin sprites](../../public/crew-badges.webp). The [game](../../src/myCrew.ts) supplies names, scores, ranks, row highlighting and controls. Tap the small gear on the wooden sign to manage your pirate. A fourth member makes the list scroll.
 
