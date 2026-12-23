@@ -32,7 +32,7 @@ The preview binds only to 127.0.0.1 and accepts that exact local origin. Use a C
 | --- | --- | --- |
 | Check database | GET /health | Verifies presence of the heartbeat routine |
 | Register or resume | POST /guests | guestId from the local UUID, same cookie required for repeats |
-| Current profile | GET /me | Returns kind, id, playerId and displayName |
+| Current profile | GET /me | Returns kind, id, playerId and displayName, plus hasCrew for signed-in accounts |
 | Edit profile | PATCH /me or /me/preferences | displayName or chatter |
 | Track live play | POST /sessions/heartbeat | sessionId, optional coarse device, browser, os, version. The preview sends broad device, OS and browser family labels only |
 | End session | POST /sessions/end | sessionId, independent of authentication logout |
@@ -59,17 +59,18 @@ All routes below are relative to `/api/v1` and require a verified account. The b
 | GET /crew | — | The caller's memberships and the oldest crew's standings, or `{crew: null, crews: []}` |
 | GET /crew/:crewId | — | The caller's memberships and the selected crew's standings, or 404 for nonmembers |
 | POST /crew/create | name, nickname, avatar | Create a private crew with the caller as its first member |
-| POST /crew/preview | code | Check the invitation without consuming it. Return the crew name and `joinedId` (null unless already a member) |
-| POST /crew/join | code, nickname, avatar | Consume an unexpired invitation and return the new standings |
+| POST /crew/preview | code | Check the invitation and return the crew name and `joinedId` (null unless already a member) |
+| POST /crew/join | code, nickname, avatar | Add the caller to the crew and return the standings. The invitation remains valid for others |
 | POST /crew/profile | crewId, nickname, avatar | Update the caller's pirate for this crew and return standings |
-| POST /crew/invite | crewId | Issue a single-use code valid for seven days, replacing the caller's previous code in this crew |
+| POST /crew/invite | crewId | Issue a reusable code valid for seven days, replacing the caller's previous code in this crew |
+| POST /crew/revoke | crewId | Cancel the caller's current code for this crew and return the unchanged standings |
 | POST /crew/leave | crewId | Revoke the caller's code for this crew, remove this membership, delete an empty crew and return the oldest remaining crew |
 
-The response to reads, creation, joining, profile changes and leaving contains `crews: [{id, name, nickname, avatar}]` for the caller and `crew: {id, name, members}` for the selected crew, or null. Each device remembers the selected ID per account. A stale selection falls back to the oldest remaining membership.
+The response to reads, creation, joining, profile changes, revocation and leaving contains `crews: [{id, name, nickname, avatar, inviteActive}]` for the caller and `crew: {id, name, members}` for the selected crew, or null. The flag indicates whether the caller has an unexpired link for that crew. Each device remembers the selected ID per account. A stale selection falls back to the oldest remaining membership.
 
-The shared URL has the form `/?join#XXXX-XXXX-XXXX`. The browser removes it from the address bar and holds the code in tab storage only across a sign-in redirect. The initial HTTP request and the provider receive no code. Opening a link, checking a preview, cancelling or viewing an existing membership never redeems it. Manual entry and the link redeem the same invitation.
+The shared URL has the form `/?join#XXXX-XXXX-XXXX`. The browser removes it from the address bar and holds the code in tab storage only across a sign-in redirect. The initial HTTP request and the provider receive no code. Each person must sign in and confirm before joining. Manual entry and the link use the same invitation. Joining never extends the expiry. Replacing or revoking the link leaves existing memberships and other members' invitations intact.
 
-Crew names allow 20 characters. Pirate nicknames allow 14 and must be unique within the crew ignoring case. Portraits use indices 0–3. The client removes spaces and hyphens and uppercases the 12-character code. Only its digest is stored. A rejected join rolls back the invitation change.
+Crew names allow 20 characters. Pirate nicknames allow 14 and must be unique within the crew ignoring case. Portraits use indices 0–3. The client removes spaces and hyphens and uppercases the 12-character code. The server stores only its digest. A join takes a shared row lock on the active invitation so concurrent joins can proceed while replacement and revocation wait.
 
 [Standings](crews.ts) include the crew name, each nickname and portrait, a self marker and five totals derived from confirmed campaign wins. The ledger never accepts client totals. Lifetime coins sum the payout for each map's best stars. Tied scores share a place in join order. Account names, player IDs, other members' affiliations, purchases, available balances and individual solve times stay out of the response. Run `npm run test:api` and `npm run test:crew` for isolated integration checks.
 

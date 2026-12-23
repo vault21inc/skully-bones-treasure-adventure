@@ -18,7 +18,9 @@ function label(raw: unknown) {
 export async function crewState(db: Db, owner: Owner, crewId?: string) {
   if (owner.kind !== "account") throw new Problem(403, "Sign in to use crews");
   const { rows: crews } = await db.query(
-    `SELECT c.id, c.name, m.nickname, m.avatar
+    `SELECT c.id, c.name, m.nickname, m.avatar,
+            EXISTS (SELECT FROM game_crew.invites i
+                     WHERE i.issuer=m.player_id AND i.crew_id=m.crew_id AND i.expires_at>now()) AS "inviteActive"
        FROM game_crew.memberships m JOIN game_crew.crews c ON c.id=m.crew_id
       WHERE m.player_id=$1 ORDER BY m.joined_at,c.id`,
     [owner.playerId],
@@ -48,12 +50,19 @@ export async function crewState(db: Db, owner: Owner, crewId?: string) {
   return { crew: { id: selected.id, name: selected.name, members }, crews };
 }
 
-// The player transaction locks the caller. A duplicate membership or nickname
-// rolls back the invitation deletion along with the failed join.
+// The player transaction locks the caller. Joins can share a link, but its
+// replacement or revocation must wait for in-flight joins to finish.
 export async function changeCrew(
   db: Db,
   owner: Owner,
-  action: "create" | "preview" | "join" | "profile" | "invite" | "leave",
+  action:
+    | "create"
+    | "preview"
+    | "join"
+    | "profile"
+    | "invite"
+    | "revoke"
+    | "leave",
   body: Record<string, unknown>,
 ) {
   if (owner.kind !== "account") throw new Problem(403, "Sign in to use crews");
@@ -80,8 +89,8 @@ export async function changeCrew(
           )
         : await one(
             db,
-            `DELETE FROM game_crew.invites
-            WHERE digest=$1 AND expires_at>now() RETURNING crew_id AS id`,
+            `SELECT crew_id AS id FROM game_crew.invites
+             WHERE digest=$1 AND expires_at>now() FOR SHARE`,
             digest(String(body.code)),
           );
     await db.query(
@@ -108,6 +117,13 @@ export async function changeCrew(
       digest(code),
     );
     return { code };
+  }
+  if (action === "revoke") {
+    await db.query(
+      "DELETE FROM game_crew.invites WHERE issuer=$1 AND crew_id=$2",
+      [pid, crewId],
+    );
+    return crewState(db, owner, crewId);
   }
   if (action === "profile") {
     await one(

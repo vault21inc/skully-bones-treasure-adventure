@@ -189,9 +189,15 @@ export function routes(app: FastifyInstance, options: Options) {
   }
   app.get(
     root + "/me",
-    player(async (_, o, _req, _reply, isAdmin) =>
-      isAdmin ? { ...o, admin: true } : profile(o),
-    ),
+    player(async (tx, o, _req, _reply, isAdmin) => {
+      if (o.kind === "guest") return profile(o);
+      const { hasCrew } = await one(
+        tx,
+        `SELECT EXISTS (SELECT FROM game_crew.memberships WHERE player_id=$1) AS "hasCrew"`,
+        o.playerId,
+      );
+      return { ...o, hasCrew, ...(isAdmin && { admin: true }) };
+    }),
   );
   const pirate = {
     nickname: { type: "string", minLength: 1, maxLength: 14 },
@@ -215,6 +221,7 @@ export function routes(app: FastifyInstance, options: Options) {
     join: { ...pirate, code },
     profile: { ...pirate, crewId: id },
     invite: { crewId: id },
+    revoke: { crewId: id },
     leave: { crewId: id },
   };
   for (const action of Object.keys(
