@@ -46,20 +46,40 @@ class AppleOps(unittest.TestCase):
         with patch.dict(
             ops, verify_image=Mock(), crew_schema=lambda: False,
             docker=Mock(side_effect=AssertionError),
-        ), self.assertRaisesRegex(SystemExit, "migration 004"):
+        ), self.assertRaisesRegex(SystemExit, "migration 005"):
             ops["action"]("web")
 
     def test_existing_schema_is_checked_without_reapplying(self):
         statements = []
         def sql(statement):
             statements.append(statement)
-            return "f" if "to_regnamespace" in statement else "t"
+            return "f" if "to_reg" in statement else "t"
         with patch.dict(
             ops, verify_image=Mock(), provider_schema=lambda: True, sql=sql,
             crew_schema=lambda: False,
-        ), self.assertRaisesRegex(SystemExit, "migration 004"):
+        ), self.assertRaisesRegex(SystemExit, "migration 005"):
             ops["action"]("crew-migrate")
         self.assertTrue(all(query.startswith("SELECT") for query in statements))
+
+    def test_crew_migrations_for_new_and_existing_databases(self):
+        for fresh in (False, True):
+            applied = []
+            def sql(statement):
+                if "to_regnamespace" in statement:
+                    return "t" if fresh else "f"
+                if not statement.startswith("SELECT"):
+                    applied.append(statement)
+                return "t"
+
+            migrations = Path(__file__).resolve().parents[2] / "server/migrations"
+            with patch.dict(
+                ops, here=migrations, verify_image=Mock(), provider_schema=lambda: True,
+                sql=sql, crew_schema=lambda: True,
+            ), redirect_stdout(io.StringIO()):
+                ops["action"]("crew-migrate")
+            expected = ["004_crews.sql"] if fresh else []
+            expected.append("005_multi_crew.sql")
+            self.assertEqual(applied, [(migrations / name).read_text() for name in expected])
 
     def test_reject_bad_metadata(self):
         for value in (

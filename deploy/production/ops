@@ -21,7 +21,7 @@ here = Path(__file__).resolve().parent
 root = Path("/srv/skully-bones")
 private = root / "releases/private-001"
 keys = root / "app-secrets"
-image = "skully-bones:app-005"
+image = "skully-bones:app-006"
 app = ["compose", "-p", "skully-bones-app", "-f", here / "compose.yaml"]
 base = [
     "compose",
@@ -267,7 +267,7 @@ def migrate_apple():
 
 
 def crew_schema(query=sql):
-    if query("SELECT to_regnamespace('game_crew') IS NOT NULL") != "t":
+    if query("SELECT to_regclass('game_crew.memberships') IS NOT NULL") != "t":
         return False
     return query("""
         SELECT has_schema_privilege('skully_game','game_crew','USAGE')
@@ -277,12 +277,18 @@ def crew_schema(query=sql):
               AND has_schema_privilege(rolname,'game_crew','USAGE')
           )
           AND (SELECT count(*)=3 FROM information_schema.tables
-               WHERE table_schema='game_crew' AND table_name IN ('crews','members','invites')
+               WHERE table_schema='game_crew' AND table_name IN ('crews','memberships','invites')
                  AND has_table_privilege('skully_game',format('game_crew.%I',table_name),'SELECT')
                  AND has_table_privilege('skully_game',format('game_crew.%I',table_name),'INSERT')
                  AND has_table_privilege('skully_game',format('game_crew.%I',table_name),'DELETE'))
-          AND has_column_privilege('skully_game','game_crew.members','nickname','UPDATE')
+          AND has_column_privilege('skully_game','game_crew.memberships','nickname','UPDATE')
+          AND has_column_privilege('skully_game','game_crew.memberships','avatar','UPDATE')
           AND has_column_privilege('skully_game','game_crew.invites','digest','UPDATE')
+          AND EXISTS (
+            SELECT FROM pg_constraint WHERE conrelid='game_crew.invites'::regclass
+              AND confrelid='game_crew.memberships'::regclass AND contype='f'
+              AND cardinality(conkey)=2 AND confdeltype='c' AND convalidated
+          )
     """) == "t"
 
 
@@ -295,13 +301,15 @@ def migrate_crew():
     )
     if sql("SELECT to_regnamespace('game_crew') IS NULL") == "t":
         sql((here / "004_crews.sql").read_text())
-    require(crew_schema(), "Check migration 004 and crew permissions")
+    if sql("SELECT to_regclass('game_crew.members') IS NOT NULL") == "t":
+        sql((here / "005_multi_crew.sql").read_text())
+    require(crew_schema(), "Check migration 005 and crew permissions")
     print("Private crew schema and grants verified")
 
 
 def backup():
     """Extend the private-001 manual backup to include crew membership."""
-    require(crew_schema(), "Check migration 004 before taking a crew backup")
+    require(crew_schema(), "Check migration 005 before taking a crew backup")
     directory = root / "backups"
     directory.mkdir(mode=0o700, exist_ok=True)
     path = directory / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ.dump")
@@ -321,7 +329,7 @@ def backup():
             stdin=stream, capture_output=True, text=True,
         ).stdout
     for table in ("auth users", "private players", "private player_progress",
-                  "game_crew crews", "game_crew members", "game_crew invites"):
+                  "game_crew crews", "game_crew memberships", "game_crew invites"):
         require("TABLE DATA " + table + " " in listing, "Backup missing " + table)
     digest = hashlib.sha256()
     with temp.open("rb") as stream:
@@ -348,7 +356,7 @@ def configure_auth(apple=False):
                 capture=True,
             )
             == (here / "image.id").read_text().strip() + " healthy",
-            "Stage healthy app-005 first",
+            "Stage healthy app-006 first",
         )
         token = apple_credentials()
     cfg = json.loads(docker(*files, "config", "--format", "json", capture=True))
@@ -392,7 +400,7 @@ def enable_web():
 
 def start_web(files):
     verify_image()
-    require(crew_schema(), "Apply migration 004 and verify grants first")
+    require(crew_schema(), "Apply migration 005 and verify grants first")
     read("game")
     if (keys / "owner.env").exists():
         read("owner")
@@ -528,7 +536,7 @@ def main():
     command = parser.parse_args().command
     require(
         socket.gethostname().split(".")[0] == "galaxy-explorer-prod"
-        and here == root / "releases/app-005"
+        and here == root / "releases/app-006"
         and os.getuid() != 0
         and root.stat().st_uid == os.getuid()
         and not root.stat().st_mode & 0o077,

@@ -40,14 +40,14 @@ def smoke(folder):
         run(
             "image",
             "inspect",
-            "skully-bones:app-005",
+            "skully-bones:app-006",
             "--format",
             "{{.Os}}/{{.Architecture}} {{.Config.User}}",
         )
         == "linux/amd64 node",
         "Wrong app image",
     )
-    release = folder / "releases/app-005"
+    release = folder / "releases/app-006"
     release.mkdir(parents=True)
     config = release / "compose.yaml"
     config.write_bytes((here / "compose.yaml").read_bytes())
@@ -306,8 +306,10 @@ console.log('AMD64 web, DB health, guest, owner denial and GoTrue Google redirec
         ready = runtime["crew_schema"]
         check(not ready(sql), "Unexpected pre-existing crew schema")
         sql((server / "migrations/004_crews.sql").read_text())
+        check(not ready(sql), "Single-crew schema accepted")
+        sql((server / "migrations/005_multi_crew.sql").read_text())
         check(ready(sql), "Check private crew grants")
-        print("Migration 004 and private crew grants passed")
+        print("Migrations 004 and 005 and private crew grants passed")
         check(
             sql("SELECT provider FROM game_login.sessions WHERE digest='old'")
             == "google",

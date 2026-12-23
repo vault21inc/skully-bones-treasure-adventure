@@ -1,4 +1,30 @@
-# Skully Bones app-005 · Guild Ledger and map rewards
+# Skully Bones app-006 · Invitation links and multiple crews
+
+This upgrade from app-005 requires migration 005 and a web replacement. Existing pirates and unused codes keep their original crew. Allow a short interruption to My Crew between migration and replacement. Keep Auth, the worker, database and tunnel running.
+
+1. Run the game, API, guest, provider and crew tests. Build and rehearse locally with `python3 -B deploy/production/package.py`. From `deploy/production/dist`, run `shasum -a 256 -c skully-app-006.tar.gz.sha256`. Keep the digest independently.
+2. Verify app-005 status, web image, other container IDs and both public sites. Before migrating, run `./ops backup` from **app-005** and use `deploy/supabase/fetch-backup` on the Mac with the timestamp and a new private backup directory. Verify the off-host checksum and confirm that the app-004 fallback is available.
+3. Transfer the archive and checksum over verified SSH. On the host, compare the archive digest with the Mac digest and inspect its contents. Stop on a mismatch. Check each step before continuing.
+
+```sh
+cd "$HOME"
+sha256sum -c skully-app-006.tar.gz.sha256
+tar -tzf skully-app-006.tar.gz
+umask 077
+cd /srv/skully-bones/releases
+test ! -e app-006 && tar --no-same-owner -xzf "$HOME/skully-app-006.tar.gz"
+cd app-006
+./ops load
+./ops crew-migrate
+./ops apple-web
+./ops status
+```
+
+The migration command applies 004 only if no crew schema exists, then upgrades the original membership table with 005 in a transaction. It verifies permissions and the invitation foreign key on every run. Ask players with an old tab to reload. Verify the new image, unchanged services, both sites, guest and admin restrictions, sign-in chooser and an invitation round trip. For subsequent manual backups use **app-006** to check the renamed memberships table. Fetch and verify a fresh copy off-host.
+
+If 005 rolls back, app-005 can continue serving its original schema. After 005 commits, **app-005 is incompatible**. For emergency web rollback use `./ops apple-web` and `./ops status` in `/srv/skully-bones/releases/app-004`, which predates the ledger. Keep memberships and invitations intact, verify the prior image and public endpoints, then correct the web release and roll forward. Do not undo 005 or restore an old database over player progress.
+
+## Previous release · app-005 · Guild Ledger and map rewards
 
 This release adds My Record, solve times, private crews and skippable rewards. The upgrade from app-004 adds the `game_crew` schema and replaces only the web container. Expect a brief web interruption. Retain both sign-in providers, the existing Auth and database containers, mail worker and tunnel.
 
