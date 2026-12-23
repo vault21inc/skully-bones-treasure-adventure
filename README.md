@@ -1,6 +1,6 @@
 # Skully Bones Treasure Adventure
 
-**[Play the live game](https://skullybonesgame.com/) · app-006** adds invitation links and multiple private crews to [My Crew](#my-crew). [My Record](#my-record), personal best solve times and [map rewards](#map-rewards) remain available on all 50 maps. See [project status and production checks](docs/implementation-plan.md#app-006-verification).
+**[Play the live game](https://skullybonesgame.com/) · app-008** puts [crews](#my-crew) above **Continue** on the dock. One invitation link now works for a whole group for seven days. The [link preview](public/skully-bones-share.jpg), [My Record](#my-record), personal best solve times and [map rewards](#map-rewards) remain available. See [production checks](docs/implementation-plan.md#app-008-verification).
 
 Play 50 verified maps across Biscuit Beach, Shipwreck Shore, Crooked Cove, Dead Man’s Lagoon and the Buccaneer Isles as a guest. On Node 24 or newer, use `npm ci` and `npm run dev`. Open the local URL printed by Vite. Use the same browser and URL to resume. The small save lives in localStorage. Clearing site data clears progress. The standalone development build uses no accounts, remote requests or payments.
 
@@ -62,17 +62,17 @@ The [trial level calculation](docs/design-history.md#three-numbers-players-can-e
 
 ## My Crew
 
-In the live game, open **My Record → My Crew** from the dock or Guild book. Sign in to create a private crew, enter a friend's code or accept an invitation link. If you had the game open during the upgrade, reload once to get the new controls.
+In the connected game, tap **Create or join a crew** above **Continue** on the dock. Once you belong to a crew, the button reads **My Crews**. You can also open **My Crew** on the title screen before Bootcamp or from **My Record**. Sign in to create a private crew, enter a friend's code or accept an invitation link.
 
 Tap the [wooden sign](docs/concept-art/phase-3a-crew-sign-browser.webp) to [switch, join or create crews](docs/concept-art/phase-3a-crew-switch-browser.webp). You can choose a different nickname and portrait for each one. The game remembers the last crew you viewed on this device. All your crews count the same verified results. Each crew sees only its own members.
 
-1. Choose **Invite a pirate → Make invite link** in the crew you want to share. Send the link through Messages, email or another app, or copy the code. The game needs no contact details.
-2. Your friend opens the link, signs in if needed, checks the crew name and chooses a nickname and portrait. Only tapping [Join crew](docs/concept-art/phase-3a-crew-accept-browser.webp) uses the invitation.
-3. Each link and its code work once between them and expire after seven days. Making another invitation replaces yours for that crew only. Leaving a crew cancels your invitation for it and keeps your other memberships.
+1. Choose **Invite friends → Make invite link**. Send one link to the group or copy the code. Anyone with either can sign in, join and see the crew’s scores, so share only with people you trust.
+2. Each friend opens the same link, signs in if needed, checks the crew name, chooses a nickname and portrait and taps [Join crew](docs/concept-art/phase-3a-crew-accept-browser.webp). Existing members can go straight to the standings.
+3. The link and code expire together after seven days. To stop them sooner, open **Invite friends** and tap **Revoke my link** or **Replace my link**. Leaving the crew also cancels your link. Other members, their links and your other crews stay intact.
 
 Tap **Lifetime coins** to compare clears, stars, perfect solves or Unassisted seals. Ties share a place. The teal row marks your pirate. Scroll for more than three players. Tap the gear on the wooden sign to edit your pirate, refresh scores or leave. Only confirmed wins count here. Spending coins never changes your place.
 
-[See the browser capture](docs/concept-art/phase-3a-my-crew-browser.webp). The standalone build keeps My Record local. To exercise the connected flow without real accounts, run `npm run test:crew` with Playwright Chromium available or `npm run test:crew -- --webkit` for WebKit. The [test](tests/crew-browser.mjs) creates four isolated players and a guest in a disposable database. See [crew API and setup](server/API.md#private-crews).
+[See the browser capture](docs/concept-art/phase-3a-my-crew-browser.webp). The standalone build keeps My Record local. To exercise the connected flow without real accounts, run `npm run test:crew` with Playwright Chromium available or `npm run test:crew -- --webkit` for WebKit. The [test](tests/crew-browser.mjs) uses isolated players and a disposable database. See [crew API and setup](server/API.md#private-crews).
 
 ## Phase 1L playtest
 

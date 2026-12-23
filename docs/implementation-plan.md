@@ -2,7 +2,7 @@
 
 Browser implementation plan · December 23, 2026
 
-**[Live playtest](https://skullybonesgame.com/) · app-006 · December 23, 2026.** Players can now share invitation links and switch between private crews in [My Crew](#guild-ledger). All 50 maps, My Record, personal best solve times and skippable rewards remain live. Physical phone checks and the rest of Phase 3A remain open. [Release verification](#app-006-verification) · [Before Map 51](#before-starting-map-51)
+**[Live playtest](https://skullybonesgame.com/) · app-008 · December 23, 2026.** Open [crews](#guild-ledger) above **Continue** and share one invitation with a group. All 50 maps, My Record, personal best solve times and skippable rewards remain live. Physical phone checks and the rest of Phase 3A remain open. [Release verification](#app-008-verification) · [Before Map 51](#before-starting-map-51)
 
 [Roadmap](#production-sequence) · [Next checks](#next-checks) · [First ocean](#phase-3a--complete-the-first-ocean) · [Guild Ledger](#guild-ledger) · [Expansion](#phase-3b--decide-on-expansion) · [Launch](#phase-4--accounts-and-launch-dependencies) · [Design history](design-history.md)
 
@@ -91,7 +91,7 @@ The TypeScript generator reproduced the original 25 levels, proofs and grading r
 ### At Map 50, before producing Map 51
 
 1. **Live since app-005.** Compare [My Record in the browser](concept-art/phase-3a-my-record-browser.webp) with the [approved concepts](concept-art/phase-3a-ledger.md). Check the dock, Guild book and share preview on phones.
-2. **Updated in app-006.** Check the [My Crew switcher and invitation screens](concept-art/phase-3a-ledger.md#my-crew-in-the-browser) on phones. Verify score sync and account isolation across crews on the existing 50 maps.
+2. **Updated in app-008.** Check the dock shortcut and have two players join from the same group message on phones. Verify score sync and account isolation across crews on the existing 50 maps.
 3. Deliver the Senior Captain promotion, Mail Schooner and free ship switching from My Ship. Preserve the original sloop, its name, repairs and equipment. Migrate saves to stable map IDs and per-ship loadouts. Verify repeat migration, old attempts, earned seals, paid prices and storage failures.
 4. Calibrate the [trial XP formula and budget](design-history.md#three-numbers-players-can-explain) against existing records before fixing thresholds. My Record derives the displayed level from campaign bests and seals. Keep ranks tied to distinct clears and coins tied to best scores.
 5. Playtest the full 50-map experience. Watch for voluntary returns, record comparisons, replay improvements, savings goals and ship switching. Check whether players can explain rank, level, lifetime earnings and available coins.
@@ -116,7 +116,7 @@ The winning move saves progress before the rewards open. Players can tap through
 
 **[Multiple crews](concept-art/phase-3a-crew-switch-browser.webp).** Tap the wooden sign to switch crews, create another or join by code. Nicknames, portraits, invitations and membership are independent for each crew. The same confirmed map results count in all of them. Each device remembers the last crew viewed per account. Leaving one keeps the others intact.
 
-**[Invitation links](concept-art/phase-3a-crew-accept-browser.webp).** Select **Invite a pirate → Make invite link** to share a link or copy its code. A guest can sign in and return to the invitation. The recipient sees the crew name, chooses a pirate and confirms before joining. Previewing or cancelling leaves the invitation unused. Each member can have one single-use, seven-day invitation per crew.
+**Crew shortcuts and [group invitations](concept-art/phase-3a-crew-accept-browser.webp) · live in app-008.** Tap **My Crew** before Bootcamp or **Create or join a crew** above **Continue** on the dock. The dock button changes to **My Crews** after joining or creating a crew. Choose **Invite friends → Make invite link** to send one link to a group. Each recipient signs in, sees the crew name, chooses a pirate and confirms before joining. Each member can have one reusable, seven-day invitation per crew. They can replace or revoke their own link without removing existing members.
 
 The [browser playthrough](../tests/crew-browser.mjs) passed in Chromium and WebKit with simulated accounts and a disposable database. Coverage includes ties, long names, portrait and landscape layouts, pending progress, reconnecting, overlapping crews and a stale selection after leaving on another device. The [offline provider test](../tests/production-browser.mjs) returned to an invitation after cancelling and retrying Apple sign-in. The [API checks](../tests/api.mjs) also cover guest linking, a purchase, account isolation and expired, replaced and reused invitations. Real-device sign-in and sync checks remain open.
 
@@ -142,7 +142,7 @@ Decide whether to stop at 100, refine the first ocean or commission more voyages
 
 ### Approved production deployment
 
-Production runs [app-006](../deploy/production/upgrade.md) with Apple and Google sign-in. Migration 005 makes the previous web release, app-005, incompatible with the crew tables. Use app-004 for emergency web rollback and leave the upgraded data in place. The [initial deployment notes](../deploy/production/README.md) describe earlier provisioning.
+Production runs [app-008](../deploy/production/upgrade.md) with Apple and Google sign-in. For web rollback, use app-007 with the existing schema. Migration 005 makes app-005 incompatible with the crew tables. The [initial deployment notes](../deploy/production/README.md) describe earlier provisioning.
 
 1. Reuse DigitalOcean’s `galaxy-explorer-prod` droplet (2 vCPUs, 4 GB RAM, 80 GB disk) subject to measured headroom during play and backups.
 2. Route `skullybonesgame.com` through a dedicated Cloudflare Tunnel to `http://web:3100`. Redirect www to the apex. Keep Galaxy Explorer’s Caddy, ports, networks, releases and volumes unchanged. Preserve Resend DNS. Bypass caching for API, Auth and admin traffic.
@@ -163,6 +163,18 @@ Production runs [app-006](../deploy/production/upgrade.md) with Apple and Google
 - **11–12 — Recovery follow-up.** Verify automated off-host recovery before expanding testing.
 
 Recheck Galaxy HTTPS, API, database and resource use after infrastructure changes. Investigate sustained available memory below 1 GiB. Stop the new Skully application services for Galaxy degradation, sustained swapping, repeated restarts or available memory below 750 MiB. Roll back the affected Skully release independently. Whole-droplet restore would affect both applications.
+
+#### App-008 verification
+
+On December 23, 2026 at 22:43 UTC, app-008 replaced only the web container. The running image and crew API files matched the rehearsed build. The other 11 Skully and Galaxy containers kept their IDs and restart counts. Both sites passed health checks. Signed-out crew and admin requests returned 401 and 403 respectively. The app-007 rollback image remains available.
+
+The release passed 82 unit tests, the API, guest and provider checks, the full browser playthrough and the Chrome and WebKit crew tests. Two simultaneous joins and subsequent revocation passed against a disposable PostgreSQL database using the packaged server. The public HTML, game bundles, icons and preview image matched the release. WebKit repeated the shared-link playthrough using production static files and a local API with simulated players. No live invitations or accounts were used.
+
+#### App-007 verification
+
+On December 23, 2026 at 21:58 UTC, app-007 replaced only the web container. The image matched the rehearsed build. The other 11 Skully and Galaxy containers retained their IDs and restart counts. Game health and Galaxy checks passed. Signed-out crew and admin requests returned 401 and 403 respectively.
+
+The home page and `/?join` served the same public preview metadata. Chrome decoded both favicons, the touch icon and the [1200 × 630 preview](../public/skully-bones-share.jpg). All four downloads matched the build byte for byte. Apple’s Link Presentation framework retrieved the image and icon from the live URL and rendered the large preview. An Android messaging app check remains open.
 
 #### App-006 verification
 
@@ -198,7 +210,7 @@ Save locally immediately, sync about every 10 seconds during play and flush on c
 
 ### Sign in with Apple
 
-**Live on December 23, 2026.** [Apple sign-in](../deploy/local/apple.md) is disabled in the base configuration and enabled in production with the app-003 Auth configuration and the app-006 Apple-enabled web overlay. Migration 003 retained Google sessions. The owner approved activation before iOS publication, accepting the unresolved question of Apple web eligibility. The first successful provider stays fixed for each account even when Auth links identities. Only the pinned Google owner can access the dashboard.
+**Live on December 23, 2026.** [Apple sign-in](../deploy/local/apple.md) is disabled in the base configuration and enabled in production with the app-003 Auth configuration and the app-008 Apple-enabled web overlay. Migration 003 retained Google sessions. The owner approved activation before iOS publication, accepting the unresolved question of Apple web eligibility. The first successful provider stays fixed for each account even when Auth links identities. Only the pinned Google owner can access the dashboard.
 
 The owner verified Hide My Email, sign-out and repeat sign-in. Production had one Apple account and one Google account, each with one identity, one player and one accepted alert on a single attempt. Both alerts arrived. The queue and review list were empty. The existing app-002 worker remained in place. Galaxy HTTPS checks passed.
 
