@@ -133,7 +133,7 @@ export function training(
       advanced ? "practice advanced" : "practice",
       `<div class="campBanner">${advanced ? "<span>Advanced Bootcamp<small>Optional practice</small></span>" : level ? "Solo challenge" : "Bootcamp Beach"} ${btn("skip", leave)}</div>
    <div class="workshop"><div class="coach"><button id="coachClack" class="teacher"><span>Ask Clack<br>Free</span></button><div id="lesson" role="status"></div></div>
-   <div id="trainingGrid" role="group" aria-label="Practice map. Tap to dig, hold then drag to mark several squares, or right-click to toggle one. Arrow keys move, X marks, Enter digs."></div>
+   <div id="trainingGrid" role="group" aria-label="Practice map. Tap to toggle an X. Drag to mark, or drag from an X to erase. Double-tap an empty square to dig. Left-click digs, right-click marks. Arrow keys move, X marks, Enter digs."></div>
    <div class="trainingTools"><div id="tally"></div><div id="moves">${btn("pUndo", "↶ Undo")}</div>
    ${btn("advance", "Continue")}${btn("again", "Restart")}${btn("sweep", "Replay sweep")}${btn("recap", "Rules")}</div></div>`,
     );
@@ -158,7 +158,7 @@ export function training(
     get("again").onclick = () => practice(level);
     get("recap").onclick = () => {
       get("lesson").textContent =
-        "One per island, row and column. No touching. Tap to dig. Hold or right-click for a free X. Junk = miss.";
+        "One coin per island, row and column. No touching. Tap or right-click for an X. Double-tap or left-click to dig.";
     };
     get("pUndo").onclick = () => {
       undo(run, puzzle);
@@ -245,12 +245,12 @@ export function training(
         watch = stage >= 0,
         steps = sweepSteps();
       const tip = level
-        ? "Find four coins on your own. Hold or right-click to mark. Tap to dig."
+        ? "Find four coins. Tap or right-click for an X. Drag to mark several. Double-tap or left-click to dig."
         : n === 0
-          ? "Start small! Every island needs a coin. Find an island with just one square. Tap it for a sure find."
+          ? "Every island needs a coin. Double-tap or left-click the one-square island to dig. A single tap marks an X."
           : n === 1
             ? run.tokens[0] === 1 && !run.misses.includes(11)
-              ? "C has one opening. A coin there blocks the square below. Hold or right-click that lower square to mark it for free."
+              ? "C has one opening. A coin there blocks the square below. Tap or right-click that lower square to mark it for free."
               : "Find an island with one opening. Tap any skull to see why it’s blocked."
             : "Look for a row, column or island with one opening. Tap a skull to see why it’s blocked.";
       get("lesson").textContent =
@@ -289,18 +289,18 @@ export function training(
           get("advance").onclick = () => finish(true);
         } else if (clue) {
           const questions = [
-            "Investigate the blue dots. Island C needs Column 2. Which square outside C must be empty? Hold or right-click to mark it.",
+            "Investigate the blue dots. Island C needs Column 2. Which square outside C must be empty? Tap or right-click to mark it.",
             "A coin touching every blue dot would block Island C. Which square just left of C touches all three, even at corners?",
             "Same rule, other side. Mark the square just right of Island C that touches all three blue dots.",
             "Look at the two dotted squares in Row 3. Mark the square above the gap. A coin there would touch both corners.",
             "Now look below that gap. Which square would leave Row 3 without a coin? Mark it too.",
-            "Safe to dig! Three Xs in Column 3 leave one opening. Tap the green ring for your first guaranteed coin.",
+            "Safe to dig! Three Xs in Column 3 leave one opening. Double-tap or left-click the green ring to dig.",
           ];
           get("lesson").textContent =
             message ||
             (reveal && clue.family
               ? explainClue(clue, run) +
-                " Hold or right-click the yellow square."
+                " Tap or right-click the yellow square."
               : questions[run.marks.length]);
         }
       } else if (done)
@@ -365,7 +365,7 @@ export function training(
         }
         if (dig && clue.family) {
           paint(
-            "Don’t dig yet! Hold or right-click to mark. Ask Clack for a free demonstration.",
+            "Don’t dig yet! Tap or right-click to mark. Ask Clack for a free demonstration.",
           );
           return;
         }
@@ -373,7 +373,7 @@ export function training(
           paint(
             clue.family
               ? "Keep that square open for now. Ask Clack to see why another spot is impossible."
-              : "Look for the green ring. Tap it to dig.",
+              : "Look for the green ring. Double-tap or left-click it to dig.",
           );
           return;
         }
@@ -415,7 +415,9 @@ export function training(
       if (advanced && result === "marked") paint();
       else if (result === "marked") {
         if (!run.marks.includes(i))
-          paint("Shell X erased. You can tap that square to dig.");
+          paint(
+            "Shell X erased. Double-tap or left-click the empty square to dig.",
+          );
         else if (
           !level &&
           run.tokens.length === 1 &&
@@ -423,15 +425,15 @@ export function training(
           i === 11
         )
           paint(
-            "Exactly! Tap the opening on C to dig. Watch your shell X become a skull.",
+            "Exactly! Double-tap or left-click the opening on C to dig. Watch your shell X become a skull.",
           );
         else
           paint(
-            "Hold until you see an X, then drag to mark more squares. Start on an X to erase.",
+            "Tap or right-click an X to erase it. On touchscreens, drag to mark several squares or drag from an X to erase.",
           );
       }
       if (result === "clear")
-        paint("Hold or right-click to erase your shell X before digging.");
+        paint("Tap or right-click to erase your shell X before digging.");
       if (result === "found") {
         soundDig(false);
         chime([523, 784], 0.4, 0.23);

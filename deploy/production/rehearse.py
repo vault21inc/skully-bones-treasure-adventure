@@ -40,14 +40,14 @@ def smoke(folder):
         run(
             "image",
             "inspect",
-            "skully-bones:app-003",
+            "skully-bones:app-004",
             "--format",
             "{{.Os}}/{{.Architecture}} {{.Config.User}}",
         )
         == "linux/amd64 node",
         "Wrong app image",
     )
-    release = folder / "releases/app-003"
+    release = folder / "releases/app-004"
     release.mkdir(parents=True)
     config = release / "compose.yaml"
     config.write_bytes((here / "compose.yaml").read_bytes())

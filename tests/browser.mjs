@@ -17,6 +17,12 @@ try {
   });
   tester.setDefaultTimeout(5000);
   const base = server.resolvedUrls.local[0];
+  const doubleTap = async (cell) => {
+    await cell.tap();
+    await cell.tap();
+  };
+  const waitForMark = (cell) =>
+    cell.locator("xpath=self::*[@data-state='mark']").waitFor();
   // Decode every Skelly frame from the production build, including gestures
   // that short playthroughs and reduced motion would otherwise skip.
   const art = ["skelly-chart", "skelly-lookout", "skelly-title"];
@@ -734,43 +740,30 @@ try {
   await page.getByText("Restart map", { exact: true }).click();
   await tap("home");
   await tap("help");
+  const instructions = await page.locator("#panel").innerText();
+  assert.match(instructions, /Tap once.*Double-tap.*to dig/);
+  assert.match(instructions, /Drag from an empty square/);
+  assert.match(instructions, /Left-click to dig.*Right-click/);
   await page.getByText("Bootcamp Beach", { exact: true }).click();
   await tap("train");
   await tourShot("rules");
   await tap("tryIt");
+  assert.match(await page.locator("#lesson").innerText(), /Double-tap/);
+  await tap("recap");
+  assert.match(await page.locator("#lesson").innerText(), /Tap or right-click/);
   await tap("coachClack");
+  assert.match(await page.locator("#lesson").innerText(), /Double-tap/);
   assert.equal(await page.locator("#trainingGrid .clue").count(), 1);
   await tourShot("practice");
   await checkIslands("#trainingGrid");
   const practice = page.locator("#trainingGrid button");
-  // Use a real emulated touchscreen so release generates a native click.
-  const touch = await page.context().newCDPSession(page);
-  const hold = async (cell, move = false) => {
-    const box = await cell.boundingBox();
-    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [point],
-    });
-    if (move)
-      await touch.send("Input.dispatchTouchEvent", {
-        type: "touchMove",
-        touchPoints: [{ ...point, x: point.x + 16 }],
-      });
-    await page.waitForTimeout(620);
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-    await page.waitForTimeout(80);
-  };
   const outline = (cell) =>
     cell.evaluate((node) => getComputedStyle(node).outlineStyle);
   assert.equal(await outline(practice.first()), "none");
   await practice.first().press("ArrowRight");
   assert.equal(await outline(practice.nth(1)), "dashed");
   const beforeMiss = (await digCues()).length;
-  await practice.nth(0).tap();
+  await doubleTap(practice.first());
   assert.equal(await outline(practice.first()), "none");
   assert.deepEqual((await digCues()).slice(beforeMiss), [450, 470]);
   assert.equal(await practice.nth(0).locator("svg[data-junk]").count(), 1);
@@ -779,15 +772,17 @@ try {
   assert.equal(await practice.nth(0).getAttribute("data-state"), "miss");
   assert.equal((await digCues()).length, beforeMiss + 2);
   await tap("again");
-  await hold(practice.first());
+  await practice.first().tap();
+  await waitForMark(practice.first());
+  assert.match(await page.locator("#lesson").innerText(), /drag from an X/);
   assert.equal(await practice.first().locator("svg.pencil").count(), 1);
   assert.equal(await practice.first().getAttribute("data-state"), "mark");
-  await hold(practice.first());
+  await practice.first().tap();
   assert.equal(await practice.first().getAttribute("data-state"), "empty");
   await practice.first().click({ button: "right" });
   await tap("pUndo");
   assert.equal(await practice.first().getAttribute("data-state"), "empty");
-  await practice.nth(1).tap();
+  await doubleTap(practice.nth(1));
   assert.equal(await page.locator("#trainingGrid .seal").count(), 3);
   await tap("advance");
   assert.equal(await page.locator("#trainingGrid .seal").count(), 6);
@@ -799,9 +794,10 @@ try {
   assert.match(await page.locator("#lesson").innerText(), /corners/);
   await tap("sweep");
   for (let i = 0; i < 3; i++) await tap("advance");
-  await practice.nth(11).click({ button: "right" });
+  await practice.nth(11).tap();
+  await waitForMark(practice.nth(11));
   assert.match(await page.locator("#lesson").innerText(), /Exactly/);
-  await practice.nth(7).press("Enter");
+  await doubleTap(practice.nth(7));
   assert.equal(await practice.nth(11).getAttribute("data-state"), "seal");
   for (const i of [8, 14]) await practice.nth(i).press("Enter");
   await tap("advance");
@@ -1177,6 +1173,8 @@ try {
     /Guild will give you a brass spyglass/,
   );
   await page.getByRole("button", { name: "Done", exact: true }).click();
+  // A quick out-and-back stroke must visit each square once, without a hold.
+  const touch = await page.context().newCDPSession(page);
   const stroke = async () => {
     const box = await cells.first().boundingBox();
     for (const i of [0, 4, 2]) {
@@ -1186,22 +1184,29 @@ try {
           { x: box.x + (i + 0.5) * box.width, y: box.y + box.height / 2 },
         ],
       });
-      if (!i) await page.waitForTimeout(550);
     }
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
     });
   };
+  await cells.nth(2).tap();
+  await waitForMark(cells.nth(2));
   await stroke();
   assert.equal(await page.locator("#board .mark").count(), 5);
   await stroke();
   assert.equal(await page.locator("#board .mark").count(), 0);
   assert.equal(await page.locator("#board .miss,#board .token").count(), 0);
-  await hold(cells.first(), true);
-  assert.equal(await cells.first().getAttribute("data-state"), "empty");
-  await hold(cells.first());
+  // Interleaved taps aren't a double tap. Undo sees the last tap immediately.
+  for (const i of [0, 13, 0, 42]) await cells.nth(i).tap();
+  await page.locator("#undo").tap();
+  assert.equal(await page.locator("#board .mark").count(), 1);
+  assert.equal(await cells.nth(13).getAttribute("data-state"), "mark");
+  await cells.nth(13).tap();
+  assert.equal(await page.locator("#board .mark").count(), 0);
   await cells.first().tap();
+  await waitForMark(cells.first());
+  await cells.first().click();
   assert.equal(await cells.first().getAttribute("data-state"), "mark");
   await cells.first().click({ button: "right" });
   assert.equal(await cells.first().getAttribute("data-state"), "empty");
@@ -1270,7 +1275,7 @@ try {
   assert.equal(await cells.nth(1).getAttribute("data-state"), "mark");
   await page.keyboard.press("Control+z");
   for (let i = 0; i < 3; i++) {
-    await cells.nth(i).tap();
+    await doubleTap(cells.nth(i));
     assert.equal(await cells.nth(i).getAttribute("data-state"), "miss");
     assert.equal(await page.locator("#lives .full").count(), 2 - i);
     if (i === 2) await pose("defeat");
@@ -1377,7 +1382,7 @@ try {
         await cell.focus();
         await page.keyboard.press("Enter");
       } else {
-        await cell.tap();
+        await doubleTap(cell);
       }
       if (n === 1 && i === 0) {
         const active = await effects(page.locator("#board"));
@@ -1736,10 +1741,12 @@ try {
           await practice.nth(i).evaluate((c) => c.classList.contains("clue")),
           true,
         );
-        await practice.nth(i).press("x");
+        await practice.nth(i).tap();
+        await waitForMark(practice.nth(i));
       }
       assert.equal(await page.locator("#trainingGrid .mark").count(), 5);
-      await page.locator("#trainingGrid .safeDig").click();
+      assert.match(await page.locator("#lesson").innerText(), /Double-tap/);
+      await doubleTap(page.locator("#trainingGrid .safeDig"));
       await page.getByText("Play Map 04").click();
       assert.equal(
         await page.locator("#board .mark, #board .token").count(),

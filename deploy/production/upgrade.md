@@ -1,8 +1,31 @@
-# Skully Bones app-003 · Sign in with Apple
+# Skully Bones app-004 · Touch controls
+
+This web release changes marking, dragging, digging and training. It uses the existing app-003 schema, Google and Apple configuration, and app-002 mail worker. Leave Auth, the database, worker and tunnel running. Use `./ops apple-web` for web replacements. The base `./ops web` command disables the Apple option.
+
+Build and rehearse on the Mac with `python3 -B deploy/production/package.py`. In `deploy/production/dist`, run `shasum -a 256 -c skully-app-004.tar.gz.sha256`. Keep the digest separately and transfer only the archive and checksum over verified SSH. Check the running image, both sites, and `./ops status` in app-003. Expect a brief web interruption.
+
+On the droplet, verify the digest against the Mac value, inspect the archive and stage in a new release directory. Stop on any discrepancy.
+
+```sh
+cd "$HOME"
+sha256sum -c skully-app-004.tar.gz.sha256
+tar -tzf skully-app-004.tar.gz
+umask 077
+cd /srv/skully-bones/releases
+test ! -e app-004 && tar --no-same-owner -xzf "$HOME/skully-app-004.tar.gz"
+cd app-004
+./ops load
+./ops apple-web
+./ops status
+```
+
+Verify public HTTPS, health, the signed-out admin denial, both sign-in options, Bootcamp and the campaign controls. Confirm the other containers are unchanged. To roll back this release, run `./ops apple-web` from `/srv/skully-bones/releases/app-003` and repeat the health checks. Keep the existing sessions and schema.
+
+## Previous release · app-003
 
 **Live since December 23, 2026.** The owner activated Apple before iOS publication and accepted the remaining web eligibility risk. The app-003 web service uses migration 003 and both providers. The app-002 mail worker stayed in place. Hide My Email and repeat login passed with one player and one notification for the Apple account.
 
-**Ongoing operation.** Use `./ops status` for checks. When replacing web with Apple enabled, use `./ops apple-web` with both providers already configured in Auth. The base `./ops web` command disables the Apple option. The initial sequence below is for the original upgrade only. Do not repeat it on the live installation.
+The initial sequence below is for the original upgrade only. Do not repeat it on the live installation.
 
 ## Initial upgrade from app-002
 
@@ -36,4 +59,4 @@ Migration 003 labels existing sessions Google and grants the game read access to
 
 The owner renews on the Mac 30 days before expiry with a final check seven days before. The Auth secret lasts at most 180 days here. Validate the new signature locally, retain the previous still-valid client file privately, install the replacement atomically, rerun `./ops apple-auth` and verify both providers. Schedule new reminders for each expiry. Restore the previous file and rerun the same command if rotation fails while it is still valid.
 
-For an Apple issue run `./ops apple-off` from app-003. This replaces only web with the disabled configuration, clears Apple game sessions, verifies none remain and restores Google-only Auth. Check `./ops status` and both sites. Users may need to sign in again. Keep migration 003 and all player data. The normal `web` command alone does not remove existing sessions or change Auth. Keep app-003 provider checks in place now that real Apple logins exist. Never run a stack-wide stop, down, database restore or volume cleanup for an Apple rollback.
+For an Apple issue run `./ops apple-off` from the current web release. This replaces only web with the disabled configuration, clears Apple game sessions, verifies none remain and restores Google-only Auth. Check `./ops status` and both sites. Users may need to sign in again. Keep migration 003 and all player data. The normal `web` command alone does not remove existing sessions or change Auth. Keep the provider checks in place now that real Apple logins exist. Never run a stack-wide stop, down, database restore or volume cleanup for an Apple rollback.

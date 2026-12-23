@@ -140,12 +140,12 @@ export function explainClue(clue: Clue, run: Run) {
   if (run.marks.includes(clue.squares[0]))
     return (
       group +
-      " has only one possible spot. Erase the X in the green ring, then dig there."
+      " has only one possible spot. Erase the X in the green ring, then double-tap or left-click to dig."
     );
   return (
     group +
     " needs one coin. " +
     (clue.derived ? "Our marks leave" : "The rules leave") +
-    " just one possible square. Tap the green ring to dig."
+    " just one possible square. Double-tap or left-click the green ring to dig."
   );
 }

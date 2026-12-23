@@ -10,7 +10,13 @@ The browser stores moves in IndexedDB and briefly journals pending writes in ses
 
 **Playtest shortcuts** — Append `?playtest=09` through `?playtest=50` to jump directly to a challenge, even on a fresh device. Try `?playtest=26` for Hard, `?playtest=28` for 10×10 Master or `?playtest=50` for the evening Master finale. Tap the map number or Playtest badge to switch between them. Each attempt survives refreshes in that tab. Restart for a clean board. The main menu returns to the normal campaign. Test solves leave campaign progress, unlocks and rewards unchanged.
 
-**Tap or left-click** an empty square to dig. A miss costs one heart and leaves a random piece of junk with a red badge. **Hold or right-click** to toggle a pebble-and-shell X for free. After the X appears, drag to mark more squares. Start on an X to erase marks instead. Undo works one square at a time. Erase your note before digging. Undo only affects removable marks. Each island, row and column needs one token. Tokens cannot touch, even diagonally. Skulls are automatic. The gear opens rules, accessibility and audio settings. Use the map menu for scores and replay. Switching maps clears the active attempt after confirmation.
+## Controls
+
+- **Touch** · Tap once to add or erase a free shell X. Double-tap an empty square to dig. Drag from an empty square to mark several at once, or drag from an X to erase marks.
+- **Mouse** · Left-click to dig. Right-click to add or erase an X. Hold the left button until the first square changes, then drag to mark or erase more.
+- **Keyboard** · Move with the arrow keys. Press X to mark or erase, Enter to dig and Ctrl/⌘ Z to undo.
+
+Erase your X before digging. Undo changes one removable mark at a time. A miss costs one heart and leaves a random piece of junk with a red badge. Each island, row and column needs one token. Tokens cannot touch, even diagonally. Skulls are automatic. The gear opens rules, accessibility and audio settings. Use the map menu for scores and replay. Switching maps clears the active attempt after confirmation.
 
 Each new dig plays a sandy scoop. A miss adds a short fart and uncovers a boot, can, fish skeleton, sock, bottle or banana peel. The item stays put through reloads. Mute silences both sounds.
 

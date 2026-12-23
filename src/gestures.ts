@@ -1,5 +1,48 @@
-/** Keep taps and keyboard activation native. A hold chooses one operation for
- * the entire stroke, so crossing an existing X never toggles it by accident. */
+// Only an empty square can become a dig. Highlight the first tap immediately,
+// but keep it out of saves, undo, audio and replay until we know it's an X.
+const doubleTapMs = 300;
+let pending:
+  | {
+      cell: HTMLButtonElement;
+      pointerType: string;
+      timer: number;
+      mark: () => void;
+    }
+  | undefined;
+
+function takeTap() {
+  const tap = pending;
+  if (tap) {
+    pending = undefined;
+    clearTimeout(tap.timer);
+    delete tap.cell.dataset.tapped;
+  }
+  return tap;
+}
+
+function commitTap() {
+  const tap = takeTap();
+  if (tap?.cell.isConnected && tap.cell.dataset.state === "empty") tap.mark();
+}
+
+// A different square, Undo or a menu must see every preceding tap in order.
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (
+      pending &&
+      (e.target !== pending.cell || e.pointerType !== pending.pointerType)
+    )
+      commitTap();
+  },
+  true,
+);
+document.addEventListener("keydown", commitTap, true);
+document.addEventListener("visibilitychange", commitTap);
+window.addEventListener("pagehide", commitTap);
+
+/** Choose one operation for the entire stroke, so crossing an existing X
+ * never toggles it by accident. Mouse users can still hold to start a stroke. */
 export function bindSquare(
   cell: HTMLButtonElement,
   index: number,
@@ -21,9 +64,10 @@ export function bindSquare(
     let mode: string | undefined;
     let spacing = 1;
     const visited = new Set([index]);
-    const timer = window.setTimeout(() => {
+    const startStroke = () => {
       consumed = true;
       if (!cell.isConnected || !cell.getClientRects().length) return;
+      commitTap();
       const state = cell.dataset.state;
       if (
         !grid.classList.contains("survey") &&
@@ -31,9 +75,12 @@ export function bindSquare(
       ) {
         mode = state;
         spacing = Math.max(1, cell.getBoundingClientRect().width / 3);
+        act(index, false);
+      } else if (!touch) {
+        act(index, false);
       }
-      act(index, false);
-    }, 480);
+    };
+    const timer = touch ? undefined : window.setTimeout(startStroke, 480);
 
     // A second finger can rest on the board before native zoom cancels the pointer.
     const cancel = (other: PointerEvent) => {
@@ -43,18 +90,18 @@ export function bindSquare(
       mode = undefined;
       clearTimeout(timer);
     };
-    grid.addEventListener("pointerdown", cancel, true);
+    document.addEventListener("pointerdown", cancel, true);
     const move = (event: PointerEvent) => {
       if (event.pointerId !== e.pointerId) return;
       const dx = event.clientX - x,
         dy = event.clientY - y;
       const distance = Math.hypot(dx, dy);
       if (!mode) {
-        if (distance > 10) {
-          consumed = true;
-          clearTimeout(timer);
-        }
-        return;
+        if (consumed || distance <= 10) return;
+        clearTimeout(timer);
+        consumed = true;
+        if (touch) startStroke();
+        if (!mode) return;
       }
       // Sample between sparse events so quick swipes don't leave gaps.
       const steps = Math.ceil(distance / spacing);
@@ -77,12 +124,29 @@ export function bindSquare(
       if (event.type === "pointerup") move(event);
       else consumed = true;
       clearTimeout(timer);
-      grid.removeEventListener("pointerdown", cancel, true);
+      document.removeEventListener("pointerdown", cancel, true);
       cell.onpointermove =
         cell.onpointerup =
         cell.onpointercancel =
         cell.onlostpointercapture =
           null;
+      if (!touch || consumed) return;
+      const state = cell.dataset.state;
+      if (grid.classList.contains("survey") || state !== "empty") {
+        // Inspect tools and practice skulls with one tap. Erase Xs immediately.
+        act(index, state !== "mark");
+      } else if (pending?.cell === cell) {
+        takeTap();
+        act(index, true);
+      } else {
+        cell.dataset.tapped = "";
+        pending = {
+          cell,
+          pointerType: e.pointerType,
+          timer: window.setTimeout(commitTap, doubleTapMs),
+          mark: () => act(index, false),
+        };
+      }
     };
     cell.onpointermove = move;
     cell.onpointerup = cell.onpointercancel = cell.onlostpointercapture = end;
@@ -94,6 +158,7 @@ export function bindSquare(
     act(index, false);
   };
   cell.onclick = (e) => {
-    if (!e.detail || !consumed) act(index, true);
+    // Touch was handled on release. Keep mouse clicks and keyboard activation.
+    if (!e.detail || (!touch && !consumed)) act(index, true);
   };
 }

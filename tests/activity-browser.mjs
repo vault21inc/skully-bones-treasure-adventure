@@ -10,6 +10,7 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({
     viewport: { width: 360, height: 740 },
+    hasTouch: true,
     reducedMotion: "reduce",
   });
   const errors = [];
@@ -24,9 +25,14 @@ try {
   await viewer.getByText(/No local moves/).waitFor();
   await game.goto(base + "?playtest=09");
   const cell = game.locator("#board button").first();
-  await cell.click({ button: "right" });
-  await game.locator("#undo").click();
-  await cell.click();
+  await cell.tap();
+  await game.locator("#undo").tap();
+  await cell.tap();
+  await cell.tap();
+  assert.equal(
+    await game.locator("#undo").getAttribute("aria-disabled"),
+    "true",
+  );
   await game.reload();
   await cell.waitFor();
   await game.waitForFunction(
@@ -54,6 +60,9 @@ try {
   assert.equal(await viewer.locator("#grid span").first().innerText(), "×");
   await viewer.locator("#next").click();
   assert.match(await viewer.locator("#move").innerText(), /undo/);
+  // The two taps must produce one dig, without a temporary mark in the log.
+  await viewer.locator("#next").click();
+  assert.match(await viewer.locator("#move").innerText(), /found|miss/);
   await viewer.locator("#prev").click();
   await viewer.locator("#speed").selectOption("4");
   await viewer.locator("#playbackToggle").click();

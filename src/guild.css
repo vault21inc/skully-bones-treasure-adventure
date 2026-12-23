@@ -865,6 +865,11 @@ dialog:has(.spyglassHelp) {
   -webkit-touch-callout: none;
   user-select: none;
 }
+:is(#board, #trainingGrid) button[data-tapped] {
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    inset 0 0 0 5px #053451;
+}
 .practiceInvite {
   display: grid;
   justify-items: center;

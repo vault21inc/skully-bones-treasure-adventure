@@ -453,7 +453,8 @@ function act(i: number, dig: boolean) {
 
   let note = "";
   const previous = guild(data.best);
-  if (result === "clear") note = "Hold or right-click to erase your X.";
+  if (result === "clear")
+    note = "Tap or right-click to erase your X before digging.";
   if (result === "marked" || result === "found") {
     const ctx = soundContext();
     if (ctx)
@@ -764,7 +765,7 @@ function askClack() {
         explainClue(clue, run) +
         "</p>" +
         (clue.family
-          ? "<p><strong>Mark these</strong> · Hold or right-click the yellow outlines. Ask again for free until your next find.</p>"
+          ? "<p><strong>Mark these</strong> · Tap or right-click the yellow outlines. Ask again for free until your next find.</p>"
           : ""),
       { [clue.family ? "Let’s mark them" : "Show me on the map"]: close },
     );
@@ -799,7 +800,11 @@ el("askActor").onclick = el("askClack").onclick = askClack;
 function help() {
   panel(
     "How to Play",
-    `<p>Skelly hunts treasure for the Skully Bones Guild. Clack certifies her finds. Each new chest adds a find to the Treasure Museum. Visit My Ship to see her repairs. Spend earned coins at the Trading Post to decorate her ship.</p><p>Find one treasure per row, column and island. Find eight coins on an 8×8 board, ten on a 10×10, or twelve on a 12×12. They can’t touch, even at corners.</p><p><strong>Tap or click</strong> an empty square to dig. A miss costs one heart and leaves a piece of junk with a red badge. Skulls rule out squares automatically.</p><p><strong>Focus Mode</strong> pauses sound and hides the scenery. A dot rules out a square, an X is your mark, a check means a coin and a red diamond means a miss. Tap Adventure to switch back.</p><p><strong>Hold or right-click</strong> to add or erase a shell X for free. Hold until the X appears, then drag to mark more squares. Start on an X to erase. Undo removes one change at a time.</p><p>Start small. A one-square island must hide a coin. Easy finds refill all hearts. Medium finds restore one. Hard and Master give no refills. Master starts with two hearts. Mistakes still count.</p><p>Ask Clack for a hint. Free in Bootcamp, one heart for help until your next find. Master requires a deduction you must make yourself. He never takes your last heart.</p><p>0 mistakes · ★★★ · 100 coins<br>1–2 mistakes · ★★ · 60 coins<br>3+ mistakes · ★ · 30 coins</p><p>Arrow keys move · X marks · Enter digs · Ctrl/⌘ Z undoes.</p>`,
+    `<p>Skelly hunts treasure for the Skully Bones Guild. Clack certifies her finds. Each new chest adds a find to the Treasure Museum. Visit My Ship to see her repairs. Spend earned coins at the Trading Post to decorate her ship.</p><p>Find one treasure per row, column and island. Find eight coins on an 8×8 board, ten on a 10×10, or twelve on a 12×12. They can’t touch, even at corners.</p><p><strong>Tap once</strong> to add or erase a free shell X. <strong>Double-tap</strong> an empty square to dig.</p>
+    <p><strong>Drag</strong> from an empty square to mark several at once. Start on an X to erase instead. Undo changes one square at a time.</p>
+    <p><strong>Mouse</strong> · Left-click to dig. Right-click to add or erase an X. Hold the left button until the first square changes, then drag to mark or erase more.</p>
+    <p>Erase any X before digging. A miss costs one heart and leaves junk with a red badge. Skulls rule out squares automatically.</p>
+    <p><strong>Focus Mode</strong> pauses sound and hides the scenery. A dot rules out a square, an X is your mark, a check means a coin and a red diamond means a miss. Tap Adventure to switch back.</p><p>Start small. A one-square island must hide a coin. Easy finds refill all hearts. Medium finds restore one. Hard and Master give no refills. Master starts with two hearts. Mistakes still count.</p><p>Ask Clack for a hint. Free in Bootcamp, one heart for help until your next find. Master requires a deduction you must make yourself. He never takes your last heart.</p><p>0 mistakes · ★★★ · 100 coins<br>1–2 mistakes · ★★ · 60 coins<br>3+ mistakes · ★ · 30 coins</p><p>Arrow keys move · X marks · Enter digs · Ctrl/⌘ Z undoes.</p>`,
     {
       Done: close,
       "Bootcamp Beach": () => bootcamp(),
@@ -908,7 +913,7 @@ el("book").onclick = playtesting ? choose : fieldBook;
 const spyglassHelp =
   () => `<div class="spyglassHelp"><p>Tap any square to outline its row and column. Each needs one coin.</p>
   <p>${puzzleFor(run).solution.length === 8 ? "Seven" : puzzleFor(run).solution.length - 1} ${data.focusMode ? "dots" : "skulls"} leave just one possible spot for the coin. Check your own X marks before trusting them.</p>
-  <p>Looking costs no hearts. Tap <strong>Done</strong>, then tap a square to dig.</p></div>`;
+  <p>Looking costs no hearts. Tap <strong>Done</strong>, then double-tap or left-click an empty square to dig.</p></div>`;
 
 function inspect(t: Tool) {
   close();

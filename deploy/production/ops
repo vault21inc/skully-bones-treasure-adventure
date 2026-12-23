@@ -20,7 +20,7 @@ here = Path(__file__).resolve().parent
 root = Path("/srv/skully-bones")
 private = root / "releases/private-001"
 keys = root / "app-secrets"
-image = "skully-bones:app-003"
+image = "skully-bones:app-004"
 app = ["compose", "-p", "skully-bones-app", "-f", here / "compose.yaml"]
 base = [
     "compose",
@@ -280,7 +280,7 @@ def configure_auth(apple=False):
                 capture=True,
             )
             == (here / "image.id").read_text().strip() + " healthy",
-            "Stage healthy app-003 first",
+            "Stage healthy app-004 first",
         )
         token = apple_credentials()
     cfg = json.loads(docker(*files, "config", "--format", "json", capture=True))
@@ -452,7 +452,7 @@ def main():
     command = parser.parse_args().command
     require(
         socket.gethostname().split(".")[0] == "galaxy-explorer-prod"
-        and here == root / "releases/app-003"
+        and here == root / "releases/app-004"
         and os.getuid() != 0
         and root.stat().st_uid == os.getuid()
         and not root.stat().st_mode & 0o077,

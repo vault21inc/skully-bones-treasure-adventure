@@ -33,7 +33,7 @@ This plan tracks the browser project. **Implemented** means available in the loc
 - Share the attempt, scores and rewards between Adventure and Focus. Keep guest saves local through Phase 3. Preserve keyboard, touch, screen reader, high contrast and reduced-motion support.
 - Keep cosmetics optional. A purchase must never affect puzzle difficulty, tools, rank or access to the next map.
 
-See [controls and scoring](../README.md#hearts-and-scoring), the [full rules and fixtures](design-history.md#puzzle-contract) and [generator verification](phase-2.md).
+See [controls](../README.md#controls), [hearts and scoring](../README.md#hearts-and-scoring), the [full rules and fixtures](design-history.md#puzzle-contract) and [generator verification](phase-2.md).
 
 ## Completed work and design decisions
 
