@@ -197,19 +197,25 @@ export function routes(app: FastifyInstance, options: Options) {
     nickname: { type: "string", minLength: 1, maxLength: 14 },
     avatar: { type: "integer", minimum: 0, maximum: 3 },
   };
-  app.get(root + "/crew", player(crewState));
+  app.get(
+    root + "/crew",
+    player((tx, owner) => crewState(tx, owner)),
+  );
+  app.get(
+    root + "/crew/:crewId",
+    player((tx, owner, req) => crewState(tx, owner, uuid(req.params.crewId))),
+  );
+  const code = { type: "string", pattern: "^[A-HJ-NP-Z2-9]{12}$" };
   const crewActions = {
     create: {
       ...pirate,
       name: { type: "string", minLength: 1, maxLength: 20 },
     },
-    join: {
-      ...pirate,
-      code: { type: "string", pattern: "^[A-HJ-NP-Z2-9]{12}$" },
-    },
-    profile: pirate,
-    invite: {},
-    leave: {},
+    preview: { code },
+    join: { ...pirate, code },
+    profile: { ...pirate, crewId: id },
+    invite: { crewId: id },
+    leave: { crewId: id },
   };
   for (const action of Object.keys(
     crewActions,

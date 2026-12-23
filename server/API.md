@@ -50,22 +50,28 @@ Upload all frames through lastEventId before requesting a save or win. The guest
 
 ### Private crews
 
-The connected game requires [004_crews.sql](migrations/004_crews.sql) once as the migration owner after the runtime roles exist, before serving a build with My Crew. The local Google preview applies it during setup. Production applied migration 004 with [app-005](../deploy/production/upgrade.md) on December 23, 2026. Use that release's backup command to include the crew tables. The new `game_crew` schema grants access to the game role. It adds no columns to saved campaigns or sign-in sessions.
+The connected build requires [004_crews.sql](migrations/004_crews.sql) followed by [005_multi_crew.sql](migrations/005_multi_crew.sql) once as the migration owner after the runtime roles exist. The local Google preview applies them during setup. Production applied 004 with app-005. [The app-006 upgrade](../deploy/production/upgrade.md) uses 005, which preserves each membership and assigns each invitation to its issuer's original crew without changing the digest or expiry. Campaign saves and sign-in sessions are unchanged.
 
-All routes below are relative to `/api/v1` and require a verified account. The browser sends the expected player ID on both reads and writes. The server determines which crew that account can access. There is no lookup by name or player ID. Each account can belong to one crew.
+All routes below are relative to `/api/v1` and require a verified account. The browser sends the expected player ID on reads and writes. The server checks membership on every crew selection or change. A crew ID alone grants no access. There is no directory or lookup by name. An account can have one membership per crew.
 
 | Request | Body | Result |
 | --- | --- | --- |
-| GET /crew | — | Own crew and members, or `{crew: null}` |
+| GET /crew | — | The caller's memberships and the oldest crew's standings, or `{crew: null, crews: []}` |
+| GET /crew/:crewId | — | The caller's memberships and the selected crew's standings, or 404 for nonmembers |
 | POST /crew/create | name, nickname, avatar | Create a private crew with the caller as its first member |
+| POST /crew/preview | code | Check the invitation without consuming it. Return the crew name and `joinedId` (null unless already a member) |
 | POST /crew/join | code, nickname, avatar | Consume an unexpired invitation and return the new standings |
-| POST /crew/profile | nickname, avatar | Update the caller's pirate and return standings |
-| POST /crew/invite | `{}` | Issue a single-use code valid for seven days, replacing the caller's previous code |
-| POST /crew/leave | `{}` | Revoke the caller's code, remove membership and delete an empty crew |
+| POST /crew/profile | crewId, nickname, avatar | Update the caller's pirate for this crew and return standings |
+| POST /crew/invite | crewId | Issue a single-use code valid for seven days, replacing the caller's previous code in this crew |
+| POST /crew/leave | crewId | Revoke the caller's code for this crew, remove this membership, delete an empty crew and return the oldest remaining crew |
+
+The response to reads, creation, joining, profile changes and leaving contains `crews: [{id, name, nickname, avatar}]` for the caller and `crew: {id, name, members}` for the selected crew, or null. Each device remembers the selected ID per account. A stale selection falls back to the oldest remaining membership.
+
+The shared URL has the form `/?join#XXXX-XXXX-XXXX`. The browser removes it from the address bar and holds the code in tab storage only across a sign-in redirect. The initial HTTP request and the provider receive no code. Opening a link, checking a preview, cancelling or viewing an existing membership never redeems it. Manual entry and the link redeem the same invitation.
 
 Crew names allow 20 characters. Pirate nicknames allow 14 and must be unique within the crew ignoring case. Portraits use indices 0–3. The client removes spaces and hyphens and uppercases the 12-character code. Only its digest is stored. A rejected join rolls back the invitation change.
 
-[Standings](crews.ts) include the crew name, each nickname and portrait, a self marker and five totals derived from confirmed campaign wins. The ledger never accepts client totals. Lifetime coins sum the payout for each map's best stars. Tied scores share a place in join order. Account names, IDs, purchases, available balances and individual solve times stay out of the response. Run `npm run test:api` and `npm run test:crew` for isolated integration checks.
+[Standings](crews.ts) include the crew name, each nickname and portrait, a self marker and five totals derived from confirmed campaign wins. The ledger never accepts client totals. Lifetime coins sum the payout for each map's best stars. Tied scores share a place in join order. Account names, player IDs, other members' affiliations, purchases, available balances and individual solve times stay out of the response. Run `npm run test:api` and `npm run test:crew` for isolated integration checks.
 
 ### Personal solve times
 

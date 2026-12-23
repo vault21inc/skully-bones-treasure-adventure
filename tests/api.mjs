@@ -86,7 +86,8 @@ try {
   player = created.json().playerId;
   assert.equal((await request("GET", "/me")).json().id, guest);
   await request("GET", "/crew", undefined, 403);
-  await request("POST", "/crew/invite", {}, 403);
+  await request("POST", "/crew/invite", { crewId: uid() }, 403);
+  await request("POST", "/crew/preview", { code: "ABCDEFGHJKLM" }, 403);
   await request("POST", "/guests", { guestId: guest });
   await request("POST", "/guests", { guestId: guest }, 409, { cookie: "" });
   assert.equal(
@@ -313,12 +314,12 @@ try {
   // and personal times never appear in the private standings.
   const originalPlayer = player;
   const readCrew = async () => (await request("GET", "/crew")).json().crew;
-  const invite = async () =>
-    (await request("POST", "/crew/invite", {})).json().code;
+  const invite = async (crewId) =>
+    (await request("POST", "/crew/invite", { crewId })).json().code;
   const pirate = { nickname: "Skelly", avatar: 2 };
   assert.equal(await readCrew(), null);
   await assert.rejects(
-    db.reports.query("SELECT * FROM game_crew.members"),
+    db.reports.query("SELECT * FROM game_crew.memberships"),
     /permission denied/,
   );
   await assert.rejects(
@@ -337,8 +338,23 @@ try {
     { name: "Family Crew", ...pirate, nickname: "<Skelly>" },
     400,
   );
-  await request("POST", "/crew/create", { name: "Family Crew", ...pirate });
-  await request("POST", "/crew/create", { name: "Duplicate", ...pirate }, 409);
+  const family = (
+    await request("POST", "/crew/create", { name: "Family Crew", ...pirate })
+  ).json().crew.id;
+  const fleet = (
+    await request("POST", "/crew/create", { name: "Work Fleet", ...pirate })
+  ).json();
+  const work = fleet.crew.id;
+  assert.deepEqual(fleet.crews, [
+    { id: family, name: "Family Crew", ...pirate },
+    { id: work, name: "Work Fleet", ...pirate },
+  ]);
+  await request("POST", "/crew/leave", {}, 400);
+  await request("POST", "/crew/profile", {
+    crewId: work,
+    nickname: "Captain",
+    avatar: 3,
+  });
   const captain = {
     ...pirate,
     you: true,
@@ -349,11 +365,16 @@ try {
     unassisted: 1,
   };
   assert.deepEqual(await readCrew(), {
+    id: family,
     name: "Family Crew",
     members: [captain],
   });
-  const old = await invite(),
-    expired = await invite();
+  assert.deepEqual(
+    (await request("GET", "/crew/" + work)).json().crew.members,
+    [{ ...captain, nickname: "Captain", avatar: 3 }],
+  );
+  const old = await invite(family),
+    expired = await invite(family);
   await db.query(
     "UPDATE game_crew.invites SET expires_at=now()-interval '1 minute' WHERE issuer=$1",
     [player],
@@ -371,16 +392,35 @@ try {
   await request("GET", "/crew", undefined, 409, {
     "x-skully-player": originalPlayer,
   });
-  await request("POST", "/crew/invite", {}, 404);
+  await request("GET", "/crew/" + family, undefined, 404);
+  await request("POST", "/crew/invite", { crewId: family }, 404);
+  await request("POST", "/crew/profile", { crewId: work, ...pirate }, 404);
+  await request("POST", "/crew/leave", { crewId: family }, 404);
   const biscuit = { nickname: "Biscuit", avatar: 1 };
   await request("POST", "/crew/join", { ...biscuit, code: old }, 404);
   await request("POST", "/crew/join", { ...biscuit, code: expired }, 404);
   const applePlayer = player;
   verified = account;
   player = originalPlayer;
-  const code = await invite();
+  const code = await invite(family);
+  const workCode = await invite(work);
+  assert.deepEqual((await request("POST", "/crew/preview", { code })).json(), {
+    name: "Family Crew",
+    joinedId: family,
+  });
+  await request(
+    "POST",
+    "/crew/join",
+    { code, nickname: "Other", avatar: 2 },
+    409,
+  );
   verified = apple;
   player = applePlayer;
+  assert.deepEqual((await request("POST", "/crew/preview", { code })).json(), {
+    name: "Family Crew",
+    joinedId: null,
+  });
+  assert.equal(await readCrew(), null);
   await request(
     "POST",
     "/crew/join",
@@ -400,16 +440,40 @@ try {
       unassisted: 0,
     },
   ]);
-  await request("POST", "/crew/profile", { nickname: "Redbeard", avatar: 0 });
-  const revoked = await invite();
-  await request("POST", "/crew/leave", {});
+  await request("POST", "/crew/preview", { code }, 404);
+  assert.deepEqual((await request("GET", "/crew")).json().crews, [
+    { id: family, name: "Family Crew", ...biscuit },
+  ]);
+  await request("GET", "/crew/" + work, undefined, 404);
+  await request("POST", "/crew/profile", {
+    crewId: family,
+    nickname: "Redbeard",
+    avatar: 0,
+  });
+  const revoked = await invite(family);
+  const second = (
+    await request("POST", "/crew/join", { code: workCode, ...biscuit })
+  ).json();
+  assert.equal(second.crew.id, work);
+  assert.equal(second.crews.length, 2);
+  assert.deepEqual(
+    second.crew.members.map((m) => m.nickname),
+    ["Captain", "Biscuit"],
+  );
+  const keep = await invite(work);
+  await request("POST", "/crew/leave", { crewId: family });
+  assert.equal((await readCrew()).id, work);
+  await request("POST", "/crew/preview", { code: revoked }, 404);
+  await request("POST", "/crew/preview", { code: keep });
+  await request("POST", "/crew/leave", { crewId: work });
   assert.equal(await readCrew(), null);
   await request("POST", "/crew/join", { ...biscuit, code }, 404);
   await request("POST", "/crew/join", { ...biscuit, code: revoked }, 404);
   verified = account;
   player = originalPlayer;
   assert.deepEqual((await readCrew()).members, [captain]);
-  await request("POST", "/crew/leave", {});
+  await request("POST", "/crew/leave", { crewId: work });
+  await request("POST", "/crew/leave", { crewId: family });
   assert.equal(await readCrew(), null);
   verified = null;
   await request("GET", "/me", undefined, 401);

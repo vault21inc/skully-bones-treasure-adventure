@@ -68,6 +68,7 @@ export async function localDatabase(production = false, apple = false) {
       );
     }
     await db.exec(sql("migrations/004_crews.sql"));
+    await db.exec(sql("migrations/005_multi_crew.sql"));
     await Promise.race([
       socket.start(),
       new Promise((_, reject) =>
