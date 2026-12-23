@@ -1,4 +1,4 @@
-Current release instructions are in [the app-004 upgrade guide](upgrade.md). The app-001 notes below are historical. Do not repeat initial provisioning.
+Current release instructions are in [the app-005 upgrade guide](upgrade.md). The app-001 notes below are historical. Do not repeat initial provisioning.
 
 # Skully Bones production • app-001
 

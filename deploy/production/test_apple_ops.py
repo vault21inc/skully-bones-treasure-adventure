@@ -42,6 +42,25 @@ def credentials(days=90):
 
 
 class AppleOps(unittest.TestCase):
+    def test_missing_crew_schema_blocks_web_before_replacement(self):
+        with patch.dict(
+            ops, verify_image=Mock(), crew_schema=lambda: False,
+            docker=Mock(side_effect=AssertionError),
+        ), self.assertRaisesRegex(SystemExit, "migration 004"):
+            ops["action"]("web")
+
+    def test_existing_schema_is_checked_without_reapplying(self):
+        statements = []
+        def sql(statement):
+            statements.append(statement)
+            return "f" if "to_regnamespace" in statement else "t"
+        with patch.dict(
+            ops, verify_image=Mock(), provider_schema=lambda: True, sql=sql,
+            crew_schema=lambda: False,
+        ), self.assertRaisesRegex(SystemExit, "migration 004"):
+            ops["action"]("crew-migrate")
+        self.assertTrue(all(query.startswith("SELECT") for query in statements))
+
     def test_reject_bad_metadata(self):
         for value in (
             credentials(-1),

@@ -1,4 +1,32 @@
-# Skully Bones app-004 · Touch controls
+# Skully Bones app-005 · Guild Ledger and map rewards
+
+This release adds My Record, solve times, private crews and skippable rewards. The upgrade from app-004 adds the `game_crew` schema and replaces only the web container. Expect a brief web interruption. Retain both sign-in providers, the existing Auth and database containers, mail worker and tunnel.
+
+1. Run the game, API, guest, provider and crew tests. Build and rehearse on the Mac using `python3 -B deploy/production/package.py`. From `deploy/production/dist` run `shasum -a 256 -c skully-app-005.tar.gz.sha256`. Keep the digest independently.
+2. On the host, verify app-004 with `./ops status`, its running web image ID and the public game and Galaxy endpoints. Record the other container IDs. Run `./ops backup` in the private-001 release. Use `deploy/supabase/fetch-backup` on the Mac with the returned timestamp and a new private backup directory. Verify the off-host checksum before migrating.
+3. Transfer just the archive and checksum over verified SSH. Run the following on the host, checking each step. Compare against the Mac digest and inspect the archive before extracting. Stop on a mismatch.
+
+```sh
+cd "$HOME"
+sha256sum -c skully-app-005.tar.gz.sha256
+tar -tzf skully-app-005.tar.gz
+umask 077
+cd /srv/skully-bones/releases
+test ! -e app-005 && tar --no-same-owner -xzf "$HOME/skully-app-005.tar.gz"
+cd app-005
+./ops load
+./ops crew-migrate
+./ops apple-web
+./ops status
+```
+
+The migration command applies `004_crews.sql` once as the migration owner and checks game permissions and role isolation. If the namespace exists, it only verifies the result. The web replacement checks the crew grants and the current Apple and Google configuration. Avoid the base `web` command because it disables the Apple option.
+
+Verify the image ID, unchanged containers, both sites, game health, production assets, signed-out crew and admin denial, and guest sign-in chooser. Run `./ops backup` from **app-005** after rollout and for subsequent manual copies. It checks the dump for Auth, game progress, crews, members and invitations. Fetch and verify off-host as above. The earlier private-001 backup omits crews. Keep credentials and role provisioning separate. Login sessions are excluded.
+
+For web rollback run `./ops apple-web` and `./ops status` in `/srv/skully-bones/releases/app-004`, verify the prior image and repeat the public checks. Preserve migration 004, existing sessions and crew data.
+
+## Previous release · app-004 · Touch controls
 
 This web release changes marking, dragging, digging and training. It uses the existing app-003 schema, Google and Apple configuration, and app-002 mail worker. Leave Auth, the database, worker and tunnel running. Use `./ops apple-web` for web replacements. The base `./ops web` command disables the Apple option.
 

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import time
 import fcntl
 import getpass
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ here = Path(__file__).resolve().parent
 root = Path("/srv/skully-bones")
 private = root / "releases/private-001"
 keys = root / "app-secrets"
-image = "skully-bones:app-004"
+image = "skully-bones:app-005"
 app = ["compose", "-p", "skully-bones-app", "-f", here / "compose.yaml"]
 base = [
     "compose",
@@ -265,6 +266,73 @@ def migrate_apple():
     print("Provider-aware schema ready")
 
 
+def crew_schema(query=sql):
+    if query("SELECT to_regnamespace('game_crew') IS NOT NULL") != "t":
+        return False
+    return query("""
+        SELECT has_schema_privilege('skully_game','game_crew','USAGE')
+          AND NOT EXISTS (
+            SELECT FROM pg_roles WHERE rolname IN
+              ('anon','authenticated','service_role','skully_reports','skully_mail')
+              AND has_schema_privilege(rolname,'game_crew','USAGE')
+          )
+          AND (SELECT count(*)=3 FROM information_schema.tables
+               WHERE table_schema='game_crew' AND table_name IN ('crews','members','invites')
+                 AND has_table_privilege('skully_game',format('game_crew.%I',table_name),'SELECT')
+                 AND has_table_privilege('skully_game',format('game_crew.%I',table_name),'INSERT')
+                 AND has_table_privilege('skully_game',format('game_crew.%I',table_name),'DELETE'))
+          AND has_column_privilege('skully_game','game_crew.members','nickname','UPDATE')
+          AND has_column_privilege('skully_game','game_crew.invites','digest','UPDATE')
+    """) == "t"
+
+
+def migrate_crew():
+    verify_image()
+    require(provider_schema(), "Apply migration 003 first")
+    require(
+        sql("SELECT current_user='supabase_admin' AND current_database()='postgres'") == "t",
+        "Check migration owner and database",
+    )
+    if sql("SELECT to_regnamespace('game_crew') IS NULL") == "t":
+        sql((here / "004_crews.sql").read_text())
+    require(crew_schema(), "Check migration 004 and crew permissions")
+    print("Private crew schema and grants verified")
+
+
+def backup():
+    """Extend the private-001 manual backup to include crew membership."""
+    require(crew_schema(), "Check migration 004 before taking a crew backup")
+    directory = root / "backups"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    path = directory / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ.dump")
+    temp = path.with_suffix(".partial")
+    checksum = path.with_suffix(".sha256")
+    require(not path.exists() and not checksum.exists(), "Backup already exists")
+    db = ["docker", "--host", "unix:///var/run/docker.sock", "exec", "-i", "skully-bones-prod-db-1"]
+    with temp.open("xb") as stream:
+        subprocess.run(
+            [*db, "pg_dump", "-U", "supabase_admin", "-d", "postgres", "-Fc",
+             "-n", "auth", "-n", "private", "-n", "game_crew"],
+            env=env, check=True, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.PIPE,
+        )
+    with temp.open("rb") as stream:
+        listing = subprocess.run(
+            [*db, "pg_restore", "--list"], env=env, check=True,
+            stdin=stream, capture_output=True, text=True,
+        ).stdout
+    for table in ("auth users", "private players", "private player_progress",
+                  "game_crew crews", "game_crew members", "game_crew invites"):
+        require("TABLE DATA " + table + " " in listing, "Backup missing " + table)
+    digest = hashlib.sha256()
+    with temp.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    temp.rename(path)
+    with checksum.open("x") as stream:
+        stream.write(digest.hexdigest() + "  " + path.name + "\n")
+    print("Verified Auth, game and crew archive", path.name, path.stat().st_size, "bytes")
+
+
 def configure_auth(apple=False):
     read("auth")
     files = apple_overlay if apple else overlay
@@ -280,7 +348,7 @@ def configure_auth(apple=False):
                 capture=True,
             )
             == (here / "image.id").read_text().strip() + " healthy",
-            "Stage healthy app-004 first",
+            "Stage healthy app-005 first",
         )
         token = apple_credentials()
     cfg = json.loads(docker(*files, "config", "--format", "json", capture=True))
@@ -324,6 +392,7 @@ def enable_web():
 
 def start_web(files):
     verify_image()
+    require(crew_schema(), "Apply migration 004 and verify grants first")
     read("game")
     if (keys / "owner.env").exists():
         read("owner")
@@ -361,6 +430,12 @@ def disable_apple():
 
 
 def action(command):
+    if command == "crew-migrate":
+        migrate_crew()
+        return
+    if command == "backup":
+        backup()
+        return
     if command == "stop":
         docker(*app, "--profile", "*", "stop", "tunnel", "worker", "web")
         return
@@ -432,6 +507,7 @@ def action(command):
         docker(*app, "up", "-d", "--no-deps", "--wait", "--wait-timeout", "90", command)
     elif command == "status":
         docker(*app, "--profile", "*", "ps")
+        print("Crew schema and permissions ready:", crew_schema())
         if (keys / "apple.env").exists():
             apple_credentials()
         print(
@@ -447,12 +523,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "command",
-        choices="status init migrate google auth load web owner delivery worker connector tunnel stop auth-rollback apple-migrate apple-auth apple-web apple-off".split(),
+        choices="status init migrate google auth load web owner delivery worker connector tunnel stop auth-rollback apple-migrate apple-auth apple-web apple-off crew-migrate backup".split(),
     )
     command = parser.parse_args().command
     require(
         socket.gethostname().split(".")[0] == "galaxy-explorer-prod"
-        and here == root / "releases/app-004"
+        and here == root / "releases/app-005"
         and os.getuid() != 0
         and root.stat().st_uid == os.getuid()
         and not root.stat().st_mode & 0o077,
@@ -473,6 +549,7 @@ def main():
             "stop",
             "auth-rollback",
             "apple-migrate",
+            "crew-migrate",
             "apple-auth",
             "apple-web",
             "apple-off",

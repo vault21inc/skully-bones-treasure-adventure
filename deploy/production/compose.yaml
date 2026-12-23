@@ -12,7 +12,7 @@ x-service: &service
 services:
   web:
     <<: *service
-    image: skully-bones:app-004
+    image: skully-bones:app-005
     pull_policy: never
     platform: linux/amd64
     env_file:
@@ -33,7 +33,7 @@ services:
   worker:
     <<: *service
     profiles: [mail]
-    image: skully-bones:app-004
+    image: skully-bones:app-005
     platform: linux/amd64
     pull_policy: never
     command: ["node","server/worker.mjs"]

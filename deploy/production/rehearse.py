@@ -40,14 +40,14 @@ def smoke(folder):
         run(
             "image",
             "inspect",
-            "skully-bones:app-004",
+            "skully-bones:app-005",
             "--format",
             "{{.Os}}/{{.Architecture}} {{.Config.User}}",
         )
         == "linux/amd64 node",
         "Wrong app image",
     )
-    release = folder / "releases/app-004"
+    release = folder / "releases/app-005"
     release.mkdir(parents=True)
     config = release / "compose.yaml"
     config.write_bytes((here / "compose.yaml").read_bytes())
@@ -265,6 +265,9 @@ async function request(path, payload) {
 }
 assert.equal((await request('/'))[0],200);
 assert.equal((await request('/apple-sign-in.png'))[0],200);
+for(const file of ['/my-record.webp','/my-crew.webp','/crew-badges.webp','/skelly/ledger.webp'])
+  assert.equal((await request(file))[0],200);
+assert.equal((await request('/api/v1/crew'))[0],401);
 assert.equal((await request('/api/v1/auth/apple',{}))[0],404);
 assert.equal((await request('/admin'))[0],403);
 assert.equal((await request('/api/v1/guests',{guestId:crypto.randomUUID()}))[0],201);
@@ -299,6 +302,12 @@ console.log('AMD64 web, DB health, guest, owner denial and GoTrue Google redirec
             ('old','00000000-0000-4000-8000-000000000001','dummy','dummy',now(),now())"""
         )
         sql((server / "migrations/003_session_provider.sql").read_text())
+        # Run the same permission checks as the staged release against this DB.
+        ready = runtime["crew_schema"]
+        check(not ready(sql), "Unexpected pre-existing crew schema")
+        sql((server / "migrations/004_crews.sql").read_text())
+        check(ready(sql), "Check private crew grants")
+        print("Migration 004 and private crew grants passed")
         check(
             sql("SELECT provider FROM game_login.sessions WHERE digest='old'")
             == "google",
