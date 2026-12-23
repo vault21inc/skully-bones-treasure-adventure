@@ -258,6 +258,31 @@ try {
     4,
   );
   await db.exec(check);
+  // A link made from an old manual code must still work after the upgrade.
+  await db.exec("CREATE ROLE skully_game NOLOGIN");
+  await db.exec(sql("migrations/004_crews.sql"));
+  const crew = await scalar(
+    "INSERT INTO game_crew.crews(name) VALUES ('Original') RETURNING id",
+  );
+  await query(
+    "INSERT INTO game_crew.members(player_id,crew_id,nickname,avatar) VALUES ($1,$2,'First',2)",
+    target,
+    crew,
+  );
+  await query(
+    "INSERT INTO game_crew.invites(issuer,digest,expires_at) VALUES ($1,decode('aa','hex'),now()+interval '1 day')",
+    target,
+  );
+  await db.exec(sql("migrations/005_multi_crew.sql"));
+  assert.deepEqual(
+    await query(
+      `SELECT m.crew_id,m.nickname,m.avatar FROM game_crew.memberships m
+       JOIN game_crew.invites i ON i.issuer=m.player_id AND i.crew_id=m.crew_id
+       WHERE m.player_id=$1 AND i.digest=decode('aa','hex') AND i.expires_at>now()`,
+      target,
+    ),
+    [{ crew_id: crew, nickname: "First", avatar: 2 }],
+  );
   console.log("schema checks passed");
 } finally {
   await db.close();

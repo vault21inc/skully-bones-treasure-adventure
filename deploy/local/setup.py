@@ -69,5 +69,7 @@ if query("SELECT to_regnamespace('private') IS NULL")=='t':
 query((root/'server/check.sql').read_text())
 if query("SELECT to_regnamespace('game_crew') IS NULL")=='t':
     query((root/'server/migrations/004_crews.sql').read_text())
+if query("SELECT to_regclass('game_crew.memberships') IS NULL")=='t':
+    query((root/'server/migrations/005_multi_crew.sql').read_text())
 query((root/"deploy/local/sessions.sql").read_text())
 print('Local Auth and Skully schema ready.')
