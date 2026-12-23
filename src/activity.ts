@@ -194,7 +194,12 @@ export function recorder(
   if (pending.length) void flush();
   /** Snapshot before later actions mutate the run. Only the short journal
    * is synchronous, never a database read or a network request. */
-  return function capture(run: Run, action: Action, cell?: number) {
+  return function capture(
+    run: Run,
+    action: Action,
+    cell?: number,
+    solveMs?: number,
+  ) {
     if (disabled || (!session && action !== "start" && action !== "resume"))
       return;
     if ((action === "resume" || action === "pause") && finished(run)) return;
@@ -214,6 +219,7 @@ export function recorder(
         cell,
         at: new Date().toISOString(),
         activeMs,
+        solveMs,
         board: snapshot(run),
       };
       pending.push({ move, previous });

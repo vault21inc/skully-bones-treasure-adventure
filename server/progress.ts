@@ -170,10 +170,27 @@ export async function gameState(db: Db, pid: string) {
     ).rows;
   return {
     ...(await balance(db, pid)),
-    progress: await read(
-      "player_progress",
-      "map_id,best_layout,best_stars,unassisted,best_ms,first_win,last_win",
-    ),
+    // The existing best_ms measures active time. Read solve times only from
+    // the first completed board of each awarded attempt, so later uploads
+    // cannot change an already recorded time. Guest links move these rows too.
+    progress: (
+      await db.query(
+        `SELECT p.map_id,p.best_layout,p.best_stars,p.unassisted,p.best_ms,p.first_win,p.last_win,
+          (SELECT min((win.payload->>'solveMs')::bigint)::float8
+           FROM private.puzzle_attempts a
+           JOIN private.puzzle_versions v USING (map_id,layout_version)
+           CROSS JOIN LATERAL (
+             SELECT e.payload FROM private.activity e
+             WHERE e.attempt=a.id AND e.player_id=a.player_id AND e.action='found'
+               AND jsonb_array_length(e.payload#>'{board,tokens}')=v.grid_size
+             ORDER BY e.sequence LIMIT 1
+           ) win
+           WHERE a.player_id=p.player_id AND a.map_id=p.map_id
+             AND a.mode='campaign' AND a.stars>0) AS best_solve_ms
+         FROM private.player_progress p WHERE p.player_id=$1`,
+        [pid],
+      )
+    ).rows,
     saves: await read(
       "active_saves",
       "attempt,revision::integer,state - 'lastEventId' AS state,updated_at",

@@ -1,4 +1,5 @@
 import { restoreShop } from "./trade.ts";
+import { keepBest, type SolveBests } from "./solveTime.ts";
 import { junk, pickJunk } from "./beachFinds.ts";
 import {
   fresh,
@@ -12,6 +13,8 @@ const initial = {
   started: false,
   run: fresh(),
   best: maps.map(() => 0),
+  solveBests: {} as SolveBests,
+  solveMs: 0 as number | null,
   gain: 0,
   shipName: "",
   shop: restoreShop(),
@@ -31,6 +34,7 @@ const initial = {
 // A complete guest save is tiny. Commit it synchronously before the next input
 // or navigation. Each attempt records its layout version.
 const key = "skully-biscuit-v1";
+let lastCampaignSave: string | null = null;
 const requested = new URLSearchParams(globalThis.location?.search).get(
   "playtest",
 );
@@ -71,11 +75,16 @@ function loadCampaign(profile?: string): typeof initial {
     const raw = localStorage.getItem(storageKey(key, profile));
     // Existing saves predate the title screen.
     if (raw) {
+      const saved = JSON.parse(raw);
       const data = {
         ...structuredClone(initial),
         started: true,
-        ...JSON.parse(raw),
+        ...saved,
       };
+      data.solveBests = {};
+      for (const [id, ms] of Object.entries(saved.solveBests ?? {})) {
+        if (typeof ms === "number") keepBest(data.solveBests, id, ms);
+      }
       // Earlier versions saved lives but not the coordinates of failed digs.
       data.shop = restoreShop(data.shop);
       data.run.misses ??= [];
@@ -114,6 +123,15 @@ function loadCampaign(profile?: string): typeof initial {
         data.run.misses.length,
         health[puzzleFor(data.run).band].capacity - data.run.lives,
       );
+      // Older saves can reveal a past dig only through a lost heart.
+      // Start a new timer only on a board with no evidence of earlier play.
+      const untouched = !inProgress && !data.run.assisted && !data.run.mistakes;
+      data.solveMs =
+        Number.isSafeInteger(saved.solveMs) && saved.solveMs >= 0
+          ? saved.solveMs
+          : saved.solveMs === undefined && untouched
+            ? 0
+            : null;
       // Older giveaway hints outlined the entire group.
       if (data.run.clue && !data.run.clue.family)
         data.run.clue = clueFor(data.run, puzzleFor(data.run).regions);
@@ -128,11 +146,25 @@ function loadCampaign(profile?: string): typeof initial {
 function storageKey(base: string, profile?: string) {
   return profile ? base + "-" + profile : base;
 }
+
+/** Hiding a tab must never overwrite a newer campaign from another tab. */
+export function savePausedTime(data: typeof initial, profile?: string) {
+  if (playtestLevel !== undefined || !lastCampaignSave) return;
+  try {
+    if (localStorage.getItem(storageKey(key, profile)) === lastCampaignSave)
+      save(data, profile);
+  } catch {
+    warn();
+  }
+}
+
 export function save(data: typeof initial, profile?: string) {
   try {
-    if (playtestLevel === undefined)
-      localStorage.setItem(storageKey(key, profile), JSON.stringify(data));
-    else
+    if (playtestLevel === undefined) {
+      const serialized = JSON.stringify(data);
+      localStorage.setItem(storageKey(key, profile), serialized);
+      lastCampaignSave = serialized;
+    } else
       sessionStorage.setItem(
         storageKey(testKey, profile),
         JSON.stringify(data),

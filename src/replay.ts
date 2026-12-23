@@ -21,6 +21,8 @@ export type Frame = {
   sequence: number;
   at: string;
   activeMs: number;
+  /** Total visible puzzle time on a timed campaign win, independent of activeMs. */
+  solveMs?: number;
   action: Action;
   cell?: number;
   board: Run;
@@ -29,7 +31,15 @@ export type Frame = {
 };
 export type Move = Pick<
   Frame,
-  "id" | "at" | "activeMs" | "action" | "cell" | "board" | "scope" | "session"
+  | "id"
+  | "at"
+  | "activeMs"
+  | "solveMs"
+  | "action"
+  | "cell"
+  | "board"
+  | "scope"
+  | "session"
 >;
 
 /** Copy only board data. Playback needs the resulting marks, never a mutable undo stack. */

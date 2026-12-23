@@ -61,6 +61,7 @@ function validate(event, owner) {
     scope,
     at,
     activeMs,
+    solveMs,
     action,
     cell,
     outcome,
@@ -129,6 +130,19 @@ function validate(event, owner) {
     )
   )
     throw Error("Invalid board");
+  // Optional for old clients and pre-timer saves. Keep this observation
+  // separate from the capped active interval used by every analytics report.
+  if (
+    solveMs !== undefined &&
+    (!Number.isSafeInteger(solveMs) ||
+      solveMs <= 0 ||
+      scope !== "campaign" ||
+      action !== "found" ||
+      outcome !== "won" ||
+      tokens.length !== Math.sqrt(size) ||
+      lives <= 0)
+  )
+    throw Error("Invalid solve time");
   if (clue && (!cells(clue.squares) || !cells(clue.evidence ?? [])))
     throw Error("Invalid clue");
   return {
@@ -139,6 +153,7 @@ function validate(event, owner) {
     scope,
     at,
     activeMs,
+    ...(solveMs === undefined ? {} : { solveMs }),
     action,
     cell,
     outcome,
