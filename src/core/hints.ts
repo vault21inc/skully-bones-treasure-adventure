@@ -1,4 +1,4 @@
-import type { Run } from "./game.ts";
+import type { Run } from "./rules.ts";
 /** Explain exclusions from visible tokens alone, including on smaller training boards. */
 export function conflict(a: number, b: number, regions: number[]) {
   const size = Math.sqrt(regions.length);

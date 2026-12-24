@@ -1,6 +1,6 @@
 import { restoreShop } from "./trade.ts";
 import { keepBest, type SolveBests } from "./solveTime.ts";
-import { junk, pickJunk } from "./beachFinds.ts";
+import { junkNames, pickJunk } from "./core/junk.ts";
 import {
   fresh,
   health,
@@ -110,7 +110,7 @@ function loadCampaign(profile?: string): typeof initial {
       let previous: number | undefined;
       for (const cell of data.run.misses) {
         const id = data.run.junkByCell[cell];
-        if (!Number.isInteger(id) || !junk[id])
+        if (!Number.isInteger(id) || !junkNames[id])
           data.run.junkByCell[cell] = pickJunk(previous);
         previous = data.run.junkByCell[cell];
       }

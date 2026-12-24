@@ -1,19 +1,7 @@
+import { islandColors } from "./islandColors.ts";
+
 // A tile measures 100 drawing units. Trace only exposed sides, clockwise
 // with land on the right, so adjacent squares share a single continuous beach.
-const colors = [
-  "#79e7a1",
-  "#ffab74",
-  "#87caff",
-  "#c5a0ff",
-  "#ffe365",
-  "#ff8fb7",
-  "#69e7e4",
-  "#c5ef67",
-  "#ff8370",
-  "#b1b9ed",
-  "#f2a7ea",
-  "#57c6a2",
-];
 const dx = [1, 0, -1, 0],
   dy = [0, 1, 0, -1];
 
@@ -78,7 +66,7 @@ export function islandMap(regions: number[], palette?: number[]) {
     .filter((id) => id >= 0)
     .map((id) => {
       const d = coastline(regions, id);
-      const color = colors[palette?.[id] ?? id];
+      const color = islandColors[palette?.[id] ?? id];
       // Put scenery at the corners of the coast and leave the dig targets clear.
       const columns = size / 100;
       const last = regions.lastIndexOf(id);
