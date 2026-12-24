@@ -1,16 +1,16 @@
 # Skully Bones Treasure Adventure
 
-Browser implementation plan · December 23, 2026
+Browser, iOS and Android implementation plan · December 23, 2026
 
 **[Live playtest](https://skullybonesgame.com/) · app-008 · December 23, 2026.** Open [crews](#guild-ledger) above **Continue** and share one invitation with a group. All 50 maps, My Record, personal best solve times and skippable rewards remain live. Physical phone checks and the rest of Phase 3A remain open. [Release verification](#app-008-verification) · [Before Map 51](#before-starting-map-51)
 
-[Roadmap](#production-sequence) · [Next checks](#next-checks) · [First ocean](#phase-3a--complete-the-first-ocean) · [Guild Ledger](#guild-ledger) · [Expansion](#phase-3b--decide-on-expansion) · [Launch](#phase-4--accounts-and-launch-dependencies) · [Design history](design-history.md)
+[Roadmap](#production-sequence) · [iOS and Android](#ios-and-android) · [Next checks](#next-checks) · [First ocean](#phase-3a--complete-the-first-ocean) · [Guild Ledger](#guild-ledger) · [Expansion](#phase-3b--decide-on-expansion) · [Launch](#phase-4--accounts-and-launch-dependencies) · [Design history](design-history.md)
 
 ## Project overview
 
 Skelly hunts treasure to earn her captain’s hat. Clack, the Guild accountant, certifies each find. A ridiculous object can still repair a ship. Keep the puzzle readable, let players skip celebrations and give them a reason to open the next chest.
 
-This plan tracks the browser project. **Implemented** means available in the local build. Deployment and physical-device acceptance are separate checks. The [design history](design-history.md) preserves the earlier plan, experiments, art and decisions. Update this roadmap when a milestone changes.
+This plan tracks the browser game and the native apps. **Implemented** means available in the local build for the named platform. Deployment and physical-device acceptance are separate checks. The [design history](design-history.md) preserves the earlier plan, experiments, art and decisions. Update this roadmap when a milestone changes.
 
 ## Production sequence
 
@@ -25,6 +25,87 @@ This plan tracks the browser project. **Implemented** means available in the loc
 | 3A | Guild Ledger, invitation links, multiple crews and map rewards live | Verify invitations and sync on phones. Deliver the second ship and progression updates before Map 51, then complete Maps 51–100. |
 | 3B | Conditional | Review player evidence before authorizing Maps 101–500 |
 | 4 | Playtest accounts live | Apple and Google sign-in are live. Complete recovery, privacy, support and launch checks. |
+| M1–M6 | M1 complete · [M2 in progress](#m2-progress) alongside Phase 3A | [Prioritize native iOS](#mobile-checkpoints). Deliver the iPhone experience, run a TestFlight beta and prepare the App Store release. Schedule Android separately. |
+
+## iOS and Android
+
+Build one [React Native](https://reactnative.dev/docs/intro-react-native-components) app with [Expo](https://reactnative.dev/docs/environment-setup) for iOS and Android. Keep the browser game available throughout. The TypeScript engine already drives browser play and [server verification](../server/progress.ts). Share it with mobile so a move, hint or reward has the same result everywhere. Dart remains available for offline puzzle work. This replaces the early Flutter proposal.
+
+Use the same verified maps, stable IDs, layout revisions and art sources. Share the rules, progression, score calculations and replay format. Each client owns its rendering, input, audio, storage and account session. Keep the existing backend and private web dashboard. Players can start as guests, play offline and choose to sign in for cross-device saves and crews.
+
+| Milestone | Scope and acceptance | Estimated effort |
+| --- | --- | --- |
+| **M1 · Foundation** | [Complete](#m1-progress). Isolate the engine from browser APIs. Scaffold [the mobile app](../apps/mobile/README.md). Check the existing web game, legacy saves and server replay. Type-check mobile, bundle both targets and launch the same map preview on an iOS simulator and Android emulator. | 2–3 days |
+| **M2 · Playable prototype** | [In progress](#m2-progress). Play Maps 01, 15 and 25 on a physical iPhone. Verify marks, drag, double-tap digs, undo, hearts, Clack, Skelly, sound, haptics and local resume. Compare final states and scores to the browser. Repeat on Android separately. | 4–6 days |
+| **M3 · Full experience** | Bring over the full campaign, Bootcamp, Adventure and Focus, dock, rewards, ship, Museum, Trading Post and My Record. Add the browser’s per-map [background music](../src/scores.ts) with its own switch. Bundle the content for offline play. Test restart, interruptions, upgrades and purchases with earned coins. | 1–2 weeks |
+| **M4 · Connected play** | Add Apple and Google sign-in, explicit guest linking, save recovery, queued replay uploads, private crews and invitation links. Test browser ↔ iPhone first, including conflicts, cancellation, logout and retry without duplicate rewards. Repeat with Android before its release. | 1 week |
+| **M5 · Device polish** | Check small iPhones, supported iPads, safe areas, audio interruption, VoiceOver, reduced motion and haptic preferences. Revisit the [iPhone Duo layout](#physical-phone-checks). Measure mark sweeps against 60 fps in release builds. Repeat on a mid-range Android phone with TalkBack and Android Back. | 1 week |
+| **M6 · Distribution** | Run TestFlight first. Resolve beta findings and complete the App Store listing, privacy and support pages, account deletion, pricing and restoration if paid. Run Google Play testing and submission separately. | 3–5 days |
+
+Allow roughly **5–7 weeks of focused work**, excluding external testing and store review. Re-estimate after M2. The map counts are planning targets. Keep shipping and testing browser changes while mobile work proceeds.
+
+### M1 progress
+
+**Complete · December 23, 2026 · Local only.** The browser, server and [native preview](../apps/mobile/App.tsx) use the same [game entry point](../src/game.ts). The [core](../src/core/) handles current and legacy layouts, rules, scoring, miss selection and Clack’s deductions. The browser still draws its own SVGs. The M1 preview switched between real campaign maps without creating an attempt or writing a save.
+
+- **Passed locally.** The core type-checks without browser or Node globals. All 86 Node tests, the browser build, the 50-map Chromium playthrough and the disposable database API checks passed. The [mobile regression tests](../tests/mobile.test.mjs) cover portrait and landscape sizing, preview layouts, saved miss IDs, server reconstruction and repeat rewards.
+- **Bundled.** Mobile type-checking and both Expo exports passed. Each Hermes bundle contained all 50 map IDs. Each export included Skelly's original portrait. Mobile dependencies and their lockfile live under `apps/mobile`.
+
+| Virtual device | Runtime | Map 25 evidence |
+| --- | --- | --- |
+| iPhone 17 simulator | iOS 26.3.1 · Expo Go 58.0.9 | [Portrait](mobile/m1-iphone-17.png) · [Landscape](mobile/m1-iphone-17-landscape.png) |
+| Pixel 9 emulator · Skully_M1 | Android 16 · API 36 · ARM64 · Expo Go 58.0.7 | [Portrait](mobile/m1-pixel-9.png) · [Landscape](mobile/m1-pixel-9-landscape.png) |
+
+**Observed on both platforms.** Skelly rendered and Maps 01, 15 and 25 matched the [map table](../apps/mobile/README.md#gameplay-checks). Buttons changed the selected map and displayed the correct size, chapter, difficulty and starting hearts. Board taps left the preview unchanged. The first iPhone landscape run showed only the top rows. Moving the controls beside the chart and sizing it inside the safe area kept the full square visible in both orientations. Map 25 stayed selected through rotation.
+
+**Accessibility.** The iOS accessibility tree exposed the selected button and one labeled chart. Android exposed decorative letters, so the preview now hides those descendants. TalkBack 16 focused the selected button and [the entire chart](mobile/m1-talkback.png). A forward swipe moved from the chart to the chapter name. Focus was checked visually. Spoken output and VoiceOver remain untested. M2 replaces that single chart with individual square actions.
+
+**Scope.** These were local Expo Go sessions. The M1 check covered the read-only preview. Offline Metro warned about manifest assets during development. Both exports included the portrait and both devices displayed it. Verify the standalone icon and fonts when building the app for distribution.
+
+### M2 progress
+
+**In progress · December 23, 2026 · Local only.** The [playable app](../apps/mobile/README.md) uses the browser engine for moves, undo, clues, hearts, stars and incremental rewards. Expo SQLite keeps one attempt per map, the selected map, best scores and settings on this device. The app uses the original chapter art, Skelly reactions, Clack and short sound effects. The prototype does not read or write browser profiles, campaign balances or server data.
+
+| Test case | iPhone 17 simulator · iOS 26.3.1 | Pixel 9 emulator · Android 16 | Browser comparison |
+| --- | --- | --- | --- |
+| Map 01 · one miss, then full refill | [8/8 · 2 stars · 60 coins](mobile/m2-iphone-17.png) | 8/8 · 2 stars · 60 coins | Matched |
+| Map 15 · Clack, no mistakes | 10/10 · 3 stars · 100 coins | 10/10 · 3 stars · 100 coins · [Free follow-up](mobile/m2-pixel-9.png) | Matched |
+| Map 25 · clean solve | [12/12 · 3 stars · 100 coins](mobile/m2-iphone-17-landscape.png) | 12/12 · 3 stars · 100 coins · [Landscape replay](mobile/m2-pixel-9-landscape.png) | Matched |
+
+- **Touch and results.** Tested tap, drag, erase, undo, double-tap, clues, map switches and rotation. A trace showed the first tap could expire during a timely second press. The [handler](../apps/mobile/touch.ts) now measures the gap to the second press and cancels the dig on a drag, interruption or long second hold. After reloading the final version, both devices registered 12 consecutive Map 25 digs and paid zero for a repeat perfect score. The Android loss and retry kept the prior best.
+- **Resume.** The iPhone reopened the completed Map 01 after terminating Expo Go. Android restored Map 15 after a force-stop, including six marks, a paid hint, two hearts, both feedback switches off and a free follow-up. Both test clients were returned to fresh attempts with sound and haptics enabled. Test bests remain locally.
+- **Checks.** All 94 Node tests, the browser build, shared-core and mobile type checks, and both mobile exports passed. [Gesture and save tests](../tests/mobile-play.test.mjs) include the iPhone timing trace. The [Chromium comparison](../tests/mobile-browser.mjs) matched the saved browser run, best stars and payout after every dig on all three maps. Random junk is compared by location. Each export contained 12 WAV files and nine WebP images. Offline Metro still warned about development manifest assets.
+- **Feedback and accessibility.** The iPhone simulator reported completed sound playback and accepted haptic requests. Its accessibility Dig action found a coin. Android exposed 64 individually labeled, clickable cells on Map 01. These checks used the existing M1 Expo Go clients. The Android emulator ran without audio output.
+
+#### Physical phone checks
+
+**Layout priority.** Target conventional iPhone proportions for M2. The iPhone Duo is useful for gameplay checks. In the two player screenshots, the same board remained playable, but the bottom control row was partly cut off in one view and visible in the other. Revisit the Duo in M5 and check both layouts, safe areas, scrolling and usable board space. Keep the iPhone 17 simulator evidence separate from physical results.
+
+| Device | Status | Observed results |
+| --- | --- | --- |
+| iPhone Duo · December 23, 2026 | Gameplay passed · VoiceOver skipped | Player tested via [Expo Go on Wi-Fi](../apps/mobile/README.md#run-on-a-physical-iphone). iOS and client versions were not recorded. |
+| Android phone | Paused before testing | Resume with a physical phone on the same private network. Check whether Expo Go is already installed and ask before any installation or update. |
+
+**iPhone results reported by the player**
+
+- **Map 01.** Tap, drag, erase, undo, double-tap, missed dig, refill, sound effects and haptics worked. The exact payout and switch isolation were not confirmed. The player chose to add background music in M3.
+- **Map 15.** Clack charged one heart and offered a free follow-up. The map selection, five marks, two hearts, latest clue and undo history survived a force-close and reopen. The player reported no trouble with the no-refill, last-heart and assisted-clear steps.
+- **Map 25.** The player passed the gesture, rotation, loss, retry and clean solve test with the Duo layout caveat above. The repeat solve paid zero extra coins. Spoken navigation remains unverified.
+
+**Open for M2.** Run the [gameplay checklist](../apps/mobile/README.md#gameplay-checks) on a conventional iPhone. Record the device, OS and client version. Confirm the Map 01 payout, independent sound and haptic switches, VoiceOver actions and access to the bottom controls in both orientations. Keep physical Android testing on its own schedule.
+
+### Mobile checkpoints
+
+**Launch native iOS first.** Keep the shared React Native project and the live browser game. Android testing and store readiness can proceed independently of the iOS release.
+
+- **Now at 50 maps.** Finish the [physical iPhone checks](#physical-phone-checks). Keep dependencies separate from the web release. Ask the owner before installing software, dependencies or device tooling. Record source, bundle, simulator and physical-phone results separately.
+- **Before Map 51.** Complete the [existing browser checks](#before-starting-map-51) and the M2 iPhone playtest. Compare the 8×8, 10×10 and 12×12 boards. Check accidental digs, edge accuracy, audio, haptics and resuming a force-closed game.
+- **First standalone iOS build.** Confirm the bundle identifier and signing setup. Verify a cold launch without Expo Go or Metro, offline play, safe areas and save recovery after an update. Check the app icon and bundled fonts on device.
+- **By Map 75.** Target a friends-and-family beta through [TestFlight](https://developer.apple.com/testflight/). Verify browser and iPhone account continuity, then test a group invitation shared through Messages. Revisit consent and retention before widening the audience.
+- **At Map 100.** Target an App Store release with a complete first ocean once device checks, recovery, privacy disclosures and [Apple account deletion](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage) are verified. Keep further oceans conditional on Phase 3B.
+- **Android follow-up.** Resume the physical phone playtest, verify cross-device saves and complete [Google Play testing](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) and [deletion requests](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en) before the Android release.
+
+**Save and account continuity.** Keep native saves and queued moves in durable local storage. A browser guest's data stays in that browser until the player explicitly links it. The [web API](../server/API.md) uses same-origin cookies and checks the write origin. Keep those protections. Design a separate mobile sign-in and session flow in M4 using platform sign-in or a system browser. Confirm the Apple App ID association before signing builds. Test existing account identities, guest isolation, reusable crew invitations, confirmed scores and exactly one first-sign-in alert across clients.
 
 ## Puzzle contract
 
@@ -95,6 +176,7 @@ The TypeScript generator reproduced the original 25 levels, proofs and grading r
 3. Deliver the Senior Captain promotion, Mail Schooner and free ship switching from My Ship. Preserve the original sloop, its name, repairs and equipment. Migrate saves to stable map IDs and per-ship loadouts. Verify repeat migration, old attempts, earned seals, paid prices and storage failures.
 4. Calibrate the [trial XP formula and budget](design-history.md#three-numbers-players-can-explain) against existing records before fixing thresholds. My Record derives the displayed level from campaign bests and seals. Keep ranks tied to distinct clears and coins tied to best scores.
 5. Playtest the full 50-map experience. Watch for voluntary returns, record comparisons, replay improvements, savings goals and ship switching. Check whether players can explain rank, level, lifetime earnings and available coins.
+6. Complete the [M2 iPhone playtest](#mobile-checkpoints) on the three representative maps.
 
 ### Guild Ledger
 
