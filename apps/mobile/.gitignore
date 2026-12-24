@@ -1,0 +1,8 @@
+.expo/
+ios/
+android/
+*.tsbuildinfo
+*.mobileprovision
+*.p12
+*.keystore
+*.jks
