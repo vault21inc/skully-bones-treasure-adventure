@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "allowJs": false
+  },
+  "include": [
+    "src/core",
+    "src/game.ts",
+    "src/islandColors.ts",
+    "apps/mobile/preview.ts",
+    "apps/mobile/voyage.ts",
+    "apps/mobile/touch.ts"
+  ]
+}
